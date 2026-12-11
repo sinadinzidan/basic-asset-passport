@@ -45,6 +45,7 @@ const EXTERNAL_BOOLEAN_NAMES = [
   'loading',
   'getDmsInstances',
   'attributes',
+  'enableSorting',
   'useFlexibleCameraManager',
   'logMetrics',
 ];

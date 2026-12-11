@@ -89,3 +89,4 @@ export const TAGS_FACT_KEY = 'Tags';
 export const ALIASES_FACT_KEY = 'Aliases';
 export const FACT_LIST_SEPARATOR = ', ';
 export const DOCUMENT_CLASS_ATTRIBUTE = 'class';
+export const SHOW_IN_THREE_D_COLUMN_HEADER = '3D';

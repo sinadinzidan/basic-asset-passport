@@ -13,6 +13,7 @@ import {
 import { makeOfflineSdkClient, stubModelViews } from '../__mocks__/cogniteClient';
 import { makeMockAgentContext } from '../__mocks__/mockAgentContext';
 import { makeMockAssetContext, makeMockDocumentFileContext } from '../__mocks__/mockAssetContext';
+import { makeMockThreeDContext } from '../__mocks__/mockThreeDContext';
 import { makeMockTimeseriesContext } from '../__mocks__/mockTimeseriesContext';
 import { makeQueryClientWrapper } from '../__mocks__/QueryClientWrapper';
 import App from '../App';
@@ -251,6 +252,7 @@ function makeMockContexts(): MockContexts {
     documentFileContext: makeMockDocumentFileContext(assetContext),
     timeseriesContext: makeMockTimeseriesContext(),
     agentContext: makeMockAgentContext(),
+    threeDContext: makeMockThreeDContext(),
   };
 }
 

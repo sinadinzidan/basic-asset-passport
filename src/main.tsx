@@ -25,6 +25,7 @@ async function loadMockContexts(): Promise<MockContexts | undefined> {
     await import('./__mocks__/mockAssetContext');
   const { makeMockTimeseriesContext } = await import('./__mocks__/mockTimeseriesContext');
   const { makeMockAgentContext } = await import('./__mocks__/mockAgentContext');
+  const { makeMockThreeDContext } = await import('./__mocks__/mockThreeDContext');
   const assetContext = makeMockAssetContext();
 
   return {
@@ -32,6 +33,7 @@ async function loadMockContexts(): Promise<MockContexts | undefined> {
     documentFileContext: makeMockDocumentFileContext(assetContext),
     timeseriesContext: makeMockTimeseriesContext(),
     agentContext: makeMockAgentContext(),
+    threeDContext: makeMockThreeDContext(),
   };
 }
 

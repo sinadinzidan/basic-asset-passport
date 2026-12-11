@@ -11,6 +11,7 @@ import { makeLimitedList } from '../../../__mocks__/lists';
 import { makeNavigationStore } from '../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../__mocks__/QueryClientWrapper';
 import { MODEL } from '../../../config/model';
+import { AppView } from '../../../enums/appView';
 import { AssetTab } from '../../../enums/assetTab';
 import { UseAssetEquipmentContext } from '../../../hooks/assets/equipment/useAssetEquipment';
 import { AssetClientContext } from '../../../hooks/assets/useAssetClient';
@@ -113,6 +114,18 @@ describe(AssetDetails.name, () => {
     expect(
       screen.getByText('A - High criticality', { selector: '[data-tone]' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows the asset in 3D from the header and keeps the asset selected', async () => {
+    renderAssets();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Show in 3D' }));
+
+    expect(store.getState().navigationState).toMatchObject({
+      activeView: AppView.THREE_D,
+      threeDAsset: assetIdentifier,
+      selectedAsset: assetIdentifier,
+    });
   });
 
   it('shows a status other than Operating as neutral', async () => {

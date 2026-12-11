@@ -7,6 +7,7 @@ import {
   makeMockAssetContext,
   makeMockDocumentFileContext,
 } from '../../../__mocks__/mockAssetContext';
+import { makeMockThreeDContext } from '../../../__mocks__/mockThreeDContext';
 import { makeMockTimeseriesContext } from '../../../__mocks__/mockTimeseriesContext';
 import { makeQueryClientWrapper } from '../../../__mocks__/QueryClientWrapper';
 import { ASSISTANT_LABEL } from '../../../constants/agents';
@@ -35,6 +36,16 @@ describe(MockAppContent.name, () => {
     );
   });
 
+  it('shows no scenes in the 3D view', async () => {
+    const user = userEvent.setup();
+
+    renderContent();
+
+    await user.click(await screen.findByRole('tab', { name: '3D' }));
+
+    expect(await screen.findByText('No scenes found')).toBeInTheDocument();
+  });
+
   it('keeps the assistant, whose panel says it is not available', async () => {
     const user = userEvent.setup();
 
@@ -54,5 +65,6 @@ function makeMockContexts(): MockContexts {
     documentFileContext: makeMockDocumentFileContext(assetContext),
     timeseriesContext: makeMockTimeseriesContext(),
     agentContext: makeMockAgentContext(),
+    threeDContext: makeMockThreeDContext(),
   };
 }

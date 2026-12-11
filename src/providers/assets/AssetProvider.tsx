@@ -8,10 +8,12 @@ import {
   DocumentPreviewRendererContext,
   type RenderDocumentPreview,
 } from '../../hooks/assets/documents/useDocumentPreviewRenderer';
+import { ThreeDClientContext } from '../../hooks/assets/three-d/useThreeDClient';
 import { TimeseriesClientContext } from '../../hooks/assets/timeseries/useTimeseriesClient';
 import { AssetClientContext } from '../../hooks/assets/useAssetClient';
 import { limitCdfCalls } from '../../lib/limitedCdfClient';
 import { createDocumentFileContext } from '../../services/assets/documents/documentFileContext';
+import { createThreeDContext } from '../../services/assets/three-d/threeDContext';
 import { createTimeseriesContext } from '../../services/assets/timeseries/timeseriesContext';
 
 const DocumentPreview = lazy(() =>
@@ -39,14 +41,17 @@ export function AssetProvider({ children }: AssetProviderProps) {
     [limitedClient],
   );
   const timeseriesContext = useMemo(() => createTimeseriesContext(limitedClient), [limitedClient]);
+  const threeDContext = useMemo(() => createThreeDContext(client), [client]);
 
   return (
     <AssetClientContext.Provider value={limitedClient}>
       <DocumentFileClientContext.Provider value={documentFileContext}>
         <TimeseriesClientContext.Provider value={timeseriesContext}>
-          <DocumentPreviewRendererContext.Provider value={renderDocumentPreview}>
-            {children}
-          </DocumentPreviewRendererContext.Provider>
+          <ThreeDClientContext.Provider value={threeDContext}>
+            <DocumentPreviewRendererContext.Provider value={renderDocumentPreview}>
+              {children}
+            </DocumentPreviewRendererContext.Provider>
+          </ThreeDClientContext.Provider>
         </TimeseriesClientContext.Provider>
       </DocumentFileClientContext.Provider>
     </AssetClientContext.Provider>

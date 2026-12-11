@@ -4,7 +4,9 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { makeAssetListItem } from '../../../__mocks__/assets';
+import { makeNavigationStore } from '../../../__mocks__/navigation';
 import { FUNCTIONAL_LOCATION_LABEL } from '../../../constants/labels';
+import { NavigationStoreContext } from '../../../hooks/general/useNavigationState';
 import type { AssetListItem } from '../../../types/asset';
 import { ASSET_COLUMNS } from '../AssetColumns';
 
@@ -13,7 +15,11 @@ function renderCell(columnIndex: number, asset: AssetListItem) {
     row: { original: asset },
   } as Partial<CellContext<AssetListItem, unknown>> as CellContext<AssetListItem, unknown>;
 
-  return render(<>{flexRender(ASSET_COLUMNS[columnIndex].cell, context)}</>);
+  return render(
+    <NavigationStoreContext.Provider value={makeNavigationStore()}>
+      {flexRender(ASSET_COLUMNS[columnIndex].cell, context)}
+    </NavigationStoreContext.Provider>,
+  );
 }
 
 describe('ASSET_COLUMNS', () => {
@@ -29,6 +35,7 @@ describe('ASSET_COLUMNS', () => {
       'description',
       'flocStatus',
       'abcIndicatorName',
+      undefined,
     ]);
   });
 
@@ -109,6 +116,12 @@ describe('ASSET_COLUMNS', () => {
     expect(screen.getByText('Not provided')).toBeInTheDocument();
   });
 
+  it('ends with a Show in 3D button for the asset', () => {
+    renderCell(6, makeAssetListItem());
+
+    expect(screen.getByRole('button', { name: 'Show in 3D' })).toBeInTheDocument();
+  });
+
   it('says the status is not provided when it is missing', () => {
     renderCell(4, makeAssetListItem({ flocStatus: null }));
 
@@ -123,6 +136,7 @@ describe('ASSET_COLUMNS', () => {
       'Description',
       'Status',
       'Criticality',
+      '3D',
     ]);
   });
 });

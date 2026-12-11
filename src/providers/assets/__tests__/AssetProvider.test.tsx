@@ -10,6 +10,7 @@ import {
 } from '../../../components/assets/documents/documentViewerContext';
 import { useDocumentFileClient } from '../../../hooks/assets/documents/useDocumentFileClient';
 import { useDocumentPreviewRenderer } from '../../../hooks/assets/documents/useDocumentPreviewRenderer';
+import { useThreeDClient } from '../../../hooks/assets/three-d/useThreeDClient';
 import { useTimeseriesClient } from '../../../hooks/assets/timeseries/useTimeseriesClient';
 import { useAssetClient } from '../../../hooks/assets/useAssetClient';
 import { NavigationProvider } from '../../general/NavigationProvider';
@@ -62,6 +63,21 @@ describe(AssetProvider.name, () => {
     );
 
     expect(await screen.findByText('Timeseries of my-project')).toBeInTheDocument();
+  });
+
+  it('gives its children the 3D context of the signed-in project', async () => {
+    function ThreeDProbe() {
+      return <p>3D of {useThreeDClient().project}</p>;
+    }
+
+    render(
+      <AssetProvider>
+        <ThreeDProbe />
+      </AssetProvider>,
+      { wrapper: makeCogniteSdkWrapper(client) },
+    );
+
+    expect(await screen.findByText('3D of my-project')).toBeInTheDocument();
   });
 
   it('gives its children the upload links of the signed-in client', async () => {
