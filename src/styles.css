@@ -3476,3 +3476,38 @@
 .timeseries-chart-dialog [data-slot='alert'][data-variant] [data-slot='alert-icon'] {
   color: var(--alert-color) !important;
 }
+
+.neon-stage {
+  --three-d-background: var(--neon-surface-deep);
+}
+
+.callout-leader {
+  stroke: var(--hud-accent);
+}
+
+.hud-pin {
+  width: 0.75rem;
+  height: 0.75rem;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid var(--hud-accent);
+  background: color-mix(in srgb, var(--hud-accent) 40%, transparent);
+  box-shadow: 0 0 12px var(--hud-accent);
+}
+
+.callout-head {
+  background: linear-gradient(
+    120deg,
+    var(--neon-surface-deep),
+    color-mix(in srgb, var(--hud-accent) 35%, var(--neon-surface-deep))
+  );
+  color: var(--base-foreground);
+}
+
+.three-d-tools {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  gap: 0.5rem;
+}

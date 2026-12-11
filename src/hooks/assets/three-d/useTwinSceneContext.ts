@@ -34,7 +34,7 @@ export function useTwinSceneContext(references: TwinModelReference[]): TwinScene
   return useQueries({
     queries: references.map((reference) => ({
       queryKey: [
-        ThreeDQueryKey.CONTEXT,
+        ThreeDQueryKey.THREE_D_CONTEXT,
         client.project,
         reference.modelId,
         reference.revisionId,

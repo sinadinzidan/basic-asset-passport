@@ -24,7 +24,7 @@ export function useTwinNode(reference: TwinModelReference | undefined, nodeId: n
 
   const query = useQuery({
     queryKey: [
-      ThreeDQueryKey.NODE,
+      ThreeDQueryKey.THREE_D_NODE,
       client.project,
       reference?.modelId,
       reference?.revisionId,

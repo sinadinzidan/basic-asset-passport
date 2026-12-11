@@ -1,6 +1,7 @@
 export { AppAlert } from './AppAlert';
 export { AppLogo } from './AppLogo';
 export { AppTopbar } from './AppTopbar';
+export { CalloutAnchor } from './CalloutAnchor';
 export { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 export { CursorPagination } from './CursorPagination';
 export { EmptyStateMessage } from './EmptyStateMessage';

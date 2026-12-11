@@ -1,5 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@cognite/aura/components/tooltip';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 import { IconActionVariant } from '../../enums/iconActionVariant';
 
@@ -13,8 +13,9 @@ const BUTTON_VARIANT_BY_ACTION_VARIANT = {
 type IconActionButtonProps = {
   label: string;
   icon: ReactNode;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   isDisabled?: boolean;
+  isPressed?: boolean;
   variant?: IconActionVariant;
   className?: string;
 };
@@ -24,6 +25,7 @@ export function IconActionButton({
   icon,
   onClick,
   isDisabled = false,
+  isPressed,
   variant = IconActionVariant.OUTLINE,
   className,
 }: IconActionButtonProps) {
@@ -33,6 +35,7 @@ export function IconActionButton({
         render={
           <GeneralButton
             aria-label={label}
+            aria-pressed={isPressed}
             className={className}
             disabled={isDisabled}
             onClick={onClick}

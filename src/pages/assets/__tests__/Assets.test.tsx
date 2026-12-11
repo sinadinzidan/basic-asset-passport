@@ -9,11 +9,14 @@ import { makeAssetSummaryContext } from '../../../__mocks__/assetSummary';
 import { makeMockClient } from '../../../__mocks__/cogniteClient';
 import { makeAssetDocument } from '../../../__mocks__/documents';
 import { makeLimitedList } from '../../../__mocks__/lists';
+import { makeMockThreeDContext } from '../../../__mocks__/mockThreeDContext';
 import { makeQueryClientWrapper } from '../../../__mocks__/QueryClientWrapper';
+import { AppView } from '../../../enums/appView';
 import { AssetTab } from '../../../enums/assetTab';
 import { UseAssetDocumentsContext } from '../../../hooks/assets/documents/useAssetDocuments';
 import { DocumentFileClientContext } from '../../../hooks/assets/documents/useDocumentFileClient';
 import { DocumentPreviewRendererContext } from '../../../hooks/assets/documents/useDocumentPreviewRenderer';
+import { ThreeDClientContext } from '../../../hooks/assets/three-d/useThreeDClient';
 import { AssetClientContext } from '../../../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../../../hooks/assets/useAssetDetails';
 import { UseAssetDetailsTabCountsContext } from '../../../hooks/assets/useAssetDetailsTabCounts';
@@ -40,6 +43,15 @@ describe(Assets.name, () => {
   let api: StateSyncApi;
   let assetsContext: AssetService;
   let wrapper: ComponentType<{ children: ReactNode }>;
+
+  function renderWithThreeD(initialState?: string) {
+    return render(
+      <ThreeDClientContext.Provider value={makeMockThreeDContext()}>
+        <AssetsWithState api={api} initialState={initialState} />
+      </ThreeDClientContext.Provider>,
+      { wrapper },
+    );
+  }
 
   beforeEach(() => {
     const client = makeMockClient();
@@ -134,6 +146,29 @@ describe(Assets.name, () => {
     );
   });
 
+  it('shows the 3D view instead of the asset pages when it is the active view', async () => {
+    const initialState = JSON.stringify({ activeView: AppView.THREE_D });
+
+    renderWithThreeD(initialState);
+
+    expect(await screen.findByRole('heading', { name: '3D view' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Asset register' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps the selected asset while the 3D view is shown and returns to it from the tabs', async () => {
+    const initialState = JSON.stringify({ selectedAsset, activeView: AppView.THREE_D });
+
+    renderWithThreeD(initialState);
+    await screen.findByRole('heading', { name: '3D view' });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Assets' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Cooling Water Pump' }),
+    ).toBeInTheDocument();
+  });
+
   it('syncs a typed search to the host and searches for it', async () => {
     render(<AssetsWithState api={api} />, { wrapper });
 
@@ -179,6 +214,22 @@ describe(Assets.name, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Assets' }));
 
     expect(await screen.findByRole('searchbox', { name: 'Search assets' })).toHaveValue('pump');
+  });
+
+  it('syncs the switch to the 3D view to the host', async () => {
+    renderWithThreeD();
+
+    await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
+
+    await waitFor(() =>
+      expect(api.syncInternalState).toHaveBeenLastCalledWith(
+        JSON.stringify({
+          selectedAsset: null,
+          activeAssetTab: AssetTab.PROPERTIES,
+          activeView: AppView.THREE_D,
+        }),
+      ),
+    );
   });
 
   it('pages forward and syncs the page to the host', async () => {

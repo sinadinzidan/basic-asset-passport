@@ -88,3 +88,4 @@ export const DISMISS_NOTICE_LABEL = 'Dismiss';
 export const TAGS_FACT_KEY = 'Tags';
 export const ALIASES_FACT_KEY = 'Aliases';
 export const FACT_LIST_SEPARATOR = ', ';
+export const DOCUMENT_CLASS_ATTRIBUTE = 'class';

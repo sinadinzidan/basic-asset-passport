@@ -19,7 +19,7 @@ export function useTwinScenes() {
   const sceneRepository = createSceneRepository(client);
 
   const query = useQuery({
-    queryKey: [ThreeDQueryKey.SCENES, client.project],
+    queryKey: [ThreeDQueryKey.THREE_D_SCENES, client.project],
     queryFn: () => sceneRepository.listScenes(),
     staleTime: THREE_D_QUERY_STALE_TIME_MS,
   });

@@ -1,0 +1,166 @@
+import { IconFocusCentered, IconGhost2, IconHome } from '@tabler/icons-react';
+import type { ReactNode } from 'react';
+
+import {
+  CAD_ONLY_DESCRIPTION,
+  CAD_ONLY_TITLE,
+  CONNECTION_HINT,
+  FIT_SCENE_LABEL,
+  RENDERER_FAILED_DESCRIPTION,
+  RENDERER_FAILED_TITLE,
+  SCENE_LOAD_FAILED_TITLE,
+  SCENE_LOADING_MESSAGE,
+  TOOLBAR_LABEL,
+  XRAY_LABEL,
+  ZOOM_TO_PICK_LABEL,
+} from '../../../constants/threeD';
+import { AppAlertVariant } from '../../../enums/appAlertVariant';
+import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
+import { TwinLoadPhase } from '../../../enums/twinLoadPhase';
+import { useThreeDViewportViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDViewportViewModel';
+import { getErrorReason } from '../../../lib/errorReason';
+import type { TwinNodeSelection, TwinSceneContent } from '../../../types/scene';
+import type { TwinPick } from '../../../types/twin';
+import type { HoverResolver } from '../../../types/twinViewer';
+import { AppAlert } from '../../general/AppAlert';
+import { CalloutAnchor } from '../../general/CalloutAnchor';
+import { EmptyStateMessage } from '../../general/EmptyStateMessage';
+import { IconActionButton } from '../../general/IconActionButton';
+import { LoadingNotice } from '../../general/LoadingNotice';
+import { RetryAlert } from '../../general/RetryAlert';
+
+type TwinViewportProps = {
+  scene?: TwinSceneContent;
+  selectedNode?: TwinNodeSelection;
+  isGhosted: boolean;
+  onToggleGhost: () => void;
+  onPick: (pick: TwinPick | undefined) => void;
+  callout?: ReactNode;
+  resolveHover?: HoverResolver;
+};
+
+const HOVER_LABEL_CLASSES =
+  'hud-frame pointer-events-none invisible absolute left-0 top-0 z-20 -translate-x-1/2 -translate-y-[calc(100%+6px)] whitespace-nowrap px-2 py-0.5 font-mono text-xs text-popover-foreground [--hud-cut:4px]';
+
+const OVERLAY_CLASSES = 'absolute inset-0 flex items-center justify-center bg-base-background/70';
+
+export function TwinViewport({
+  scene,
+  selectedNode,
+  isGhosted,
+  onToggleGhost,
+  onPick,
+  callout,
+  resolveHover,
+}: TwinViewportProps) {
+  const {
+    setContainerElement,
+    setCalloutElement,
+    setHoverLabelElement,
+    phase,
+    isReady,
+    loadError,
+    hasRendererError,
+    retryLoad,
+    focusSelection,
+    focusModel,
+  } = useThreeDViewportViewModel({
+    scene,
+    selectedNode,
+    isGhosted,
+    onPick,
+    resolveHover,
+  });
+  const hasCallout = isReady && callout !== undefined && selectedNode !== undefined;
+
+  if (hasRendererError) {
+    return (
+      <div className="p-4">
+        <AppAlert variant={AppAlertVariant.ERROR} title={RENDERER_FAILED_TITLE}>
+          <p>{RENDERER_FAILED_DESCRIPTION}</p>
+        </AppAlert>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-viewer-workspace
+      className="relative size-full min-h-[420px] overflow-hidden bg-(--three-d-background)"
+    >
+      <div className="absolute inset-0">
+        <div ref={setContainerElement} data-twin-canvas className="size-full" />
+      </div>
+
+      {hasCallout ? (
+        <div
+          ref={setCalloutElement}
+          data-twin-callout
+          className="pointer-events-none invisible absolute left-0 top-0 z-10"
+        >
+          <CalloutAnchor>{callout}</CalloutAnchor>
+        </div>
+      ) : null}
+
+      {isReady ? (
+        <span
+          ref={setHoverLabelElement}
+          data-twin-hover-label
+          aria-hidden
+          className={HOVER_LABEL_CLASSES}
+        />
+      ) : null}
+
+      {phase === TwinLoadPhase.LOADING ? (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <LoadingNotice message={SCENE_LOADING_MESSAGE} variant={LoadingNoticeVariant.CARD} />
+        </div>
+      ) : null}
+
+      {phase === TwinLoadPhase.UNSUPPORTED ? (
+        <div className={OVERLAY_CLASSES}>
+          <EmptyStateMessage title={CAD_ONLY_TITLE} description={CAD_ONLY_DESCRIPTION} />
+        </div>
+      ) : null}
+
+      {phase === TwinLoadPhase.FAILED ? (
+        <div className={OVERLAY_CLASSES}>
+          <RetryAlert
+            title={SCENE_LOAD_FAILED_TITLE}
+            description={CONNECTION_HINT}
+            reason={getErrorReason(loadError)}
+            isRetrying={false}
+            onRetry={retryLoad}
+          />
+        </div>
+      ) : null}
+
+      {isReady ? (
+        <div
+          role="toolbar"
+          aria-label={TOOLBAR_LABEL}
+          aria-orientation="horizontal"
+          className="three-d-tools"
+        >
+          <IconActionButton
+            label={ZOOM_TO_PICK_LABEL}
+            icon={<IconFocusCentered aria-hidden className="size-4" />}
+            isDisabled={selectedNode === undefined}
+            onClick={focusSelection}
+          />
+          <IconActionButton
+            label={FIT_SCENE_LABEL}
+            icon={<IconHome aria-hidden className="size-4" />}
+            onClick={focusModel}
+          />
+          <IconActionButton
+            label={XRAY_LABEL}
+            icon={<IconGhost2 aria-hidden className="size-4" />}
+            isPressed={isGhosted}
+            onClick={onToggleGhost}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
