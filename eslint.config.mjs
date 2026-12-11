@@ -43,6 +43,7 @@ const EXTERNAL_BOOLEAN_NAMES = [
   'childList',
   'subtree',
   'loading',
+  'getDmsInstances',
 ];
 
 const sharedRules = {

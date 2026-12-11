@@ -1,0 +1,90 @@
+export const TWIN = {
+  REVEAL_CAD_MODEL_TYPE: 'cad',
+  FOCUS_DURATION_MILLISECONDS: 900,
+  FOCUS_RADIUS_FACTOR: 2.2,
+  DIMENSION_DECIMALS: 1,
+  CAD_NODE_LIMIT: 100_000,
+  MAPPING_PAGE_LIMIT: 1000,
+  MAPPING_LIMIT: 100_000,
+  DMS_ONLY_ERROR: /dms only/i,
+  INSTANCE_RETRIEVE_LIMIT: 1000,
+  QUERY_PAGE_LIMIT: 5000,
+  ASSET_MATCH_LIMIT: 50,
+  CALLOUT_FACT_COUNT: 6,
+  HOVER_TINT: 0x9be7ff,
+} as const;
+
+export const SCENE = {
+  PAGE_LIMIT: 100,
+  MODEL_PAGE_LIMIT: 10000,
+  UNIT_SCALE: 1,
+  CAMERA_LOOK_DISTANCE: 50,
+} as const;
+
+export const CALLOUT_LAYOUT = {
+  EDGE_MARGIN: 8,
+  TOP_INSET: 12,
+  BOTTOM_INSET: 64,
+  STEM_LENGTH: 28,
+} as const;
+
+export const THREE_D_QUERY_STALE_TIME_MS = Infinity;
+export const LOADING_INDICATOR_OPACITY = 0.6;
+export const THREE_D_BACKGROUND_TOKEN = '--three-d-background';
+export const THREE_D_PAGE_TITLE = '3D view';
+export const THREE_D_PAGE_KICKER = 'Asset intelligence';
+export const THREE_D_PAGE_DESCRIPTION =
+  'A CDF scene, its 3D models and their contextualized assets. Pick an asset to see it and its details in the model.';
+
+export const SCENE_PICKER_LABEL = 'Scene';
+export const LOADING_SCENES_MESSAGE = 'Loading scenes…';
+export const SCENES_UNAVAILABLE_MESSAGE = 'Scenes unavailable';
+export const NO_SCENES_PLACEHOLDER = 'No scenes';
+export const SCENES_ERROR_TITLE = 'The scenes could not be listed.';
+export const NO_SCENES_TITLE = 'No scenes found';
+export const NO_SCENES_DESCRIPTION =
+  'Create a scene in CDF and add at least one CAD model to it, then come back here.';
+export const NO_SCENE_MODELS_TITLE = 'This scene has no model to show';
+export const NO_SCENE_MODELS_DESCRIPTION =
+  'Add a CAD model to the scene in CDF or pick another scene.';
+export const CAD_ONLY_TITLE = 'Only CAD models are supported here';
+export const CAD_ONLY_DESCRIPTION =
+  'This scene holds point clouds or 360° images only; the 3D view needs a CAD model.';
+export const SCENE_LOAD_FAILED_TITLE = 'The scene did not load';
+export const SCENE_LOADING_MESSAGE = "Streaming the scene's models from CDF…";
+export const RENDERER_FAILED_TITLE = '3D view unavailable';
+export const RENDERER_FAILED_DESCRIPTION =
+  'The 3D view needs WebGL, which this browser or device does not provide.';
+export const CONNECTION_HINT =
+  'Check your connection and your access to this CDF project, then try again.';
+
+export const ASSET_SEARCH_PLACEHOLDER = 'Find an asset or tag';
+export const ASSET_SEARCH_LABEL = 'Search assets in this scene';
+export const ASSETS_PANEL_TITLE = 'Assets';
+export const ASSETS_LOADING_MESSAGE = 'Loading contextualized assets…';
+export const ASSETS_FAILED_TITLE = 'The assets linked to this scene could not be loaded.';
+export const NO_ASSETS_MESSAGE =
+  'No CDF assets are contextualized to the models of this scene yet.';
+export const ASSET_QUALIFIER = 'contextualized';
+
+export const TOOLBAR_LABEL = '3D view tools';
+export const ZOOM_TO_PICK_LABEL = 'Zoom to the picked asset';
+export const FIT_SCENE_LABEL = 'Fit the whole scene';
+export const XRAY_LABEL = 'X-ray: show the other parts as ghosts';
+export const CLOSE_CALLOUT_LABEL = 'Close';
+
+export const CALLOUT_ASSET_BADGE = 'Asset';
+export const CALLOUT_FALLBACK_DESCRIPTION = 'CDF asset';
+export const CALLOUT_SIZE_LABEL = 'Size';
+export const CALLOUT_MAPPED_PARTS_LABEL = 'Mapped parts';
+export const CALLOUT_ASSET_ID_LABEL = 'Asset id';
+export const CALLOUT_DETAILS_LABEL = 'Asset details';
+export const CALLOUT_FOOTER_LABEL = 'Contextualized in 3D';
+export const CALLOUT_NO_SIZE = '—';
+
+export const SHOW_IN_THREE_D_LABEL = 'Show in 3D';
+export const DISMISS_NOTICE_LABEL = 'Dismiss';
+
+export const TAGS_FACT_KEY = 'Tags';
+export const ALIASES_FACT_KEY = 'Aliases';
+export const FACT_LIST_SEPARATOR = ', ';
