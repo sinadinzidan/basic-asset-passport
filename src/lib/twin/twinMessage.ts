@@ -1,4 +1,4 @@
-import { formatCount } from '../formatCount';
+import { formatCount } from '../countBadge';
 
 type AssetSearchCount = {
   shownCount: number;
