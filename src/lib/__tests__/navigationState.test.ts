@@ -30,6 +30,17 @@ describe(parseNavigationState.name, () => {
     });
   });
 
+  it('restores the chosen site, trimmed', () => {
+    expect(parseNavigationState(JSON.stringify({ site: ' Ruwais ' }))).toMatchObject({
+      site: 'Ruwais',
+    });
+  });
+
+  it('drops a blank or non-text site', () => {
+    expect(parseNavigationState(JSON.stringify({ site: '  ' }))).not.toHaveProperty('site');
+    expect(parseNavigationState(JSON.stringify({ site: 3 }))).not.toHaveProperty('site');
+  });
+
   it('drops a blank or non-text search', () => {
     expect(parseNavigationState(JSON.stringify({ searchQuery: '   ' }))).not.toHaveProperty(
       'searchQuery',

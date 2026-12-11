@@ -1,4 +1,4 @@
-import type { ViewDefinition } from '@cognite/sdk';
+import type { ViewDefinition, ViewReference } from '@cognite/sdk';
 
 import { MODEL } from '../../config/model';
 import {
@@ -17,19 +17,20 @@ import {
   findAssetPassportView,
   getNodeViewProperties,
   isNodeInstance,
+  toViewPropertyPath,
   toViewReference,
   type NodeInstance,
 } from './viewHelpers';
 
 export interface AssetService {
-  listAssets(cursor?: string): Promise<AssetPage>;
-  searchAssets(searchText: string): Promise<AssetPage>;
+  listAssets(cursor?: string, site?: string): Promise<AssetPage>;
+  searchAssets(searchText: string, site?: string): Promise<AssetPage>;
 }
 
 class CdfAssetService implements AssetService {
   constructor(private readonly client: AssetContextType) {}
 
-  listAssets = async (cursor?: string): Promise<AssetPage> => {
+  listAssets = async (cursor?: string, site?: string): Promise<AssetPage> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
     const viewReference = toViewReference(assetView);
 
@@ -37,7 +38,7 @@ class CdfAssetService implements AssetService {
       ...(cursor ? { cursors: { assets: cursor } } : {}),
       with: {
         assets: {
-          nodes: { filter: { hasData: [viewReference] } },
+          nodes: { filter: buildAssetFilter(assetView, viewReference, site) },
           limit: ASSET_QUERY_LIMIT,
         },
       },
@@ -57,7 +58,7 @@ class CdfAssetService implements AssetService {
     return { items, nextCursor, hasMore: nextCursor !== null };
   };
 
-  searchAssets = async (searchText: string): Promise<AssetPage> => {
+  searchAssets = async (searchText: string, site?: string): Promise<AssetPage> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
 
     const response = await this.client.instances.search({
@@ -66,6 +67,7 @@ class CdfAssetService implements AssetService {
       instanceType: INSTANCE_TYPE_NODE,
       properties: [...ASSET_SEARCH_PROPERTIES],
       limit: getRequestLimit(ASSET_SEARCH_LIMIT),
+      ...(site ? { filter: buildSiteFilter(assetView, site) } : {}),
     });
 
     const matches = response.items
@@ -78,6 +80,25 @@ class CdfAssetService implements AssetService {
 
 export function createAssetService(client: AssetContextType): AssetService {
   return new CdfAssetService(client);
+}
+
+function buildSiteFilter(assetView: ViewDefinition, site: string) {
+  return {
+    equals: {
+      property: toViewPropertyPath(assetView, MODEL.properties.asset.plantName),
+      value: site,
+    },
+  };
+}
+
+function buildAssetFilter(
+  assetView: ViewDefinition,
+  viewReference: ViewReference,
+  site: string | undefined,
+) {
+  return site
+    ? { and: [{ hasData: [viewReference] }, buildSiteFilter(assetView, site)] }
+    : { hasData: [viewReference] };
 }
 
 function toAssetListItem(node: NodeInstance, assetView: ViewDefinition): AssetListItem {

@@ -6,7 +6,10 @@ import {
   ASSETS_EMPTY_TITLE,
   ASSETS_NO_MATCH_TITLE,
 } from '../../../constants/assets';
-import { formatNoMatchingAssetsMessage } from '../../../lib/assetMessage';
+import {
+  formatNoAssetsAtSiteMessage,
+  formatNoMatchingAssetsMessage,
+} from '../../../lib/assetMessage';
 import { AssetTableEmptyState } from '../AssetTableEmptyState';
 
 describe(AssetTableEmptyState.name, () => {
@@ -22,6 +25,18 @@ describe(AssetTableEmptyState.name, () => {
 
     expect(screen.getByText(ASSETS_NO_MATCH_TITLE)).toBeInTheDocument();
     expect(screen.getByText(formatNoMatchingAssetsMessage('pump'))).toBeInTheDocument();
+  });
+
+  it('names the site when the search matched nothing there', () => {
+    render(<AssetTableEmptyState searchQuery="pump" site="Ruwais" />);
+
+    expect(screen.getByText(formatNoMatchingAssetsMessage('pump', 'Ruwais'))).toBeInTheDocument();
+  });
+
+  it('says the site has no assets when nothing is searched for', () => {
+    render(<AssetTableEmptyState searchQuery="" site="Ruwais" />);
+
+    expect(screen.getByText(formatNoAssetsAtSiteMessage('Ruwais'))).toBeInTheDocument();
   });
 
   it('sits in a grid cell, so the heading is allowed inside the grid', () => {

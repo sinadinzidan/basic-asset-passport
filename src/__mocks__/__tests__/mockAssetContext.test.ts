@@ -9,6 +9,7 @@ import { createAssetService } from '../../services/assets/asset';
 import { createAssetDetailsService } from '../../services/assets/assetDetails';
 import { createAssetDetailsTabCountService } from '../../services/assets/assetDetailsTabCounts';
 import { createAssetEquipmentService } from '../../services/assets/assetEquipment';
+import { createAssetSiteService } from '../../services/assets/assetSites';
 import { createAssetSummaryService } from '../../services/assets/assetSummary';
 import { createAssetDocumentService } from '../../services/assets/documents/assetDocument';
 import { createAssetNoteService } from '../../services/assets/notes/assetNote';
@@ -30,6 +31,7 @@ import {
   MOCK_EQUIPMENT_BY_ASSET_ID,
 } from '../mockAssetData';
 
+const RUWAIS = 'Ruwais';
 const NEW_DOCUMENT_NAME = 'new report.pdf';
 
 // The real services run against the mock, so these tests show the dummy data
@@ -69,6 +71,28 @@ describe(makeMockAssetContext.name, () => {
           .includes('cooling water'),
       ),
     ).toBe(true);
+  });
+
+  it('lists the plants of the assets as sites', async () => {
+    await expect(createAssetSiteService(client).listSites()).resolves.toEqual([
+      'North Plant',
+      'Ruwais',
+      'South Plant',
+    ]);
+  });
+
+  it('lists only the assets of a site', async () => {
+    const page = await createAssetService(client).listAssets(undefined, 'Ruwais');
+
+    expect(page.items.length).toBeGreaterThan(0);
+    expect(page.items.every((item) => item.plantName === RUWAIS)).toBe(true);
+  });
+
+  it('searches only the assets of a site', async () => {
+    const page = await createAssetService(client).searchAssets('process', 'Ruwais');
+
+    expect(page.items.length).toBeGreaterThan(0);
+    expect(page.items.every((item) => item.plantName === RUWAIS)).toBe(true);
   });
 
   it('finds nothing for text no asset holds', async () => {

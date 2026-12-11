@@ -19,6 +19,7 @@ export function createNavigationStore({
       const {
         timeseriesChart,
         searchQuery,
+        site,
         assetTableCursors,
         isAssistantOpen,
         activeView,
@@ -32,6 +33,7 @@ export function createNavigationStore({
         ...rest,
         ...(activeView === AppView.THREE_D ? { activeView } : {}),
         ...(searchQuery ? { searchQuery } : {}),
+        ...(site ? { site } : {}),
         ...(timeseriesChart ? { timeseriesChart } : {}),
         ...(assetTableCursors && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
         ...(isAssistantOpen ? { isAssistantOpen } : {}),
@@ -48,6 +50,11 @@ export function createNavigationStore({
           if (searchQuery === (get().navigationState.searchQuery ?? '')) return;
 
           update({ searchQuery, assetTableCursors: undefined });
+        },
+        changeSite: (site) => {
+          if (site === (get().navigationState.site ?? '')) return;
+
+          update({ site, assetTableCursors: undefined });
         },
         goToNextAssetTablePage: (nextCursor) =>
           update({

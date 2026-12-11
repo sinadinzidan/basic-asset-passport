@@ -20,6 +20,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     activeAssetTab,
     activeView,
     searchQuery,
+    site,
     assetTableCursors,
     timeseriesChart,
   } = parsed.data;
@@ -29,6 +30,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     activeAssetTab,
     ...(activeView === AppView.THREE_D ? { activeView } : {}),
     ...(searchQuery ? { searchQuery } : {}),
+    ...(site ? { site } : {}),
     ...(selectedAsset && timeseriesChart ? { timeseriesChart } : {}),
     ...(!searchQuery && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
     ...(parsed.data.isAssistantOpen ? { isAssistantOpen: true } : {}),

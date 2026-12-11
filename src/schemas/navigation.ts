@@ -10,6 +10,7 @@ export const NavigationStateSchema = z.object({
   activeAssetTab: z.enum(AssetTab).catch(AssetTab.PROPERTIES),
   activeView: z.enum(AppView).catch(AppView.ASSETS),
   searchQuery: z.string().trim().catch(''),
+  site: z.string().trim().catch(''),
   assetTableCursors: z.array(z.string().min(1)).catch([]),
   timeseriesChart: z
     .record(z.string(), z.string())

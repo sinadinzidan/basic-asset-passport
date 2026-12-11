@@ -83,6 +83,10 @@ export function makeMockAssetContext(latencyMs: number = MOCK_LATENCY_MS): Asset
 }
 
 function answerCount(request: AggregationRequest, stored: StoredInstances): AggregationResponse {
+  if (request.groupBy?.includes(MODEL.properties.asset.plantName)) {
+    return answerCountsByPlant();
+  }
+
   if (request.groupBy?.includes(MODEL.properties.asset.status)) {
     return answerCountsByStatus();
   }
@@ -97,6 +101,66 @@ function answerCount(request: AggregationRequest, stored: StoredInstances): Aggr
       },
     ],
   };
+}
+
+function answerCountsByPlant(): AggregationResponse {
+  const countsByPlant = new Map<string, number>();
+
+  for (const asset of MOCK_ASSETS) {
+    const plant = readMockAssetPlant(asset);
+
+    if (plant === undefined) continue;
+
+    countsByPlant.set(plant, (countsByPlant.get(plant) ?? 0) + 1);
+  }
+
+  return {
+    items: [...countsByPlant].map(([plant, value]) => ({
+      instanceType: 'node',
+      group: { [MODEL.properties.asset.plantName]: plant },
+      aggregates: [{ aggregate: 'count', value }],
+    })),
+  };
+}
+
+function readMockAssetPlant(asset: NodeInstance): string | undefined {
+  for (const viewProperties of Object.values(asset.properties ?? {})) {
+    for (const properties of Object.values(viewProperties)) {
+      const plant = properties[MODEL.properties.asset.plantName];
+
+      if (typeof plant === 'string') return plant;
+    }
+  }
+
+  return undefined;
+}
+
+function readNodesFilter(expression: unknown): unknown {
+  return isRecord(expression) && isRecord(expression.nodes) ? expression.nodes.filter : undefined;
+}
+
+function findSiteInFilter(filter: unknown): string | undefined {
+  if (!isRecord(filter)) return undefined;
+
+  if (Array.isArray(filter.and)) {
+    return filter.and.map(findSiteInFilter).find((site) => site !== undefined);
+  }
+
+  const { equals } = filter;
+
+  if (!isRecord(equals) || !Array.isArray(equals.property)) return undefined;
+
+  return equals.property[equals.property.length - 1] === MODEL.properties.asset.plantName &&
+    typeof equals.value === 'string'
+    ? equals.value
+    : undefined;
+}
+
+function filterAssetsBySite(
+  assets: readonly NodeInstance[],
+  site: string | undefined,
+): readonly NodeInstance[] {
+  return site === undefined ? assets : assets.filter((asset) => readMockAssetPlant(asset) === site);
 }
 
 function answerCountsByStatus(): AggregationResponse {
@@ -170,7 +234,11 @@ function findNodesCounted(
 
 function answerQuery(request: QueryRequest, stored: StoredInstances): QueryResponse {
   if ('assets' in request.with) {
-    return answerPage(request, 'assets', MOCK_ASSETS);
+    return answerPage(
+      request,
+      'assets',
+      filterAssetsBySite(MOCK_ASSETS, findSiteInFilter(readNodesFilter(request.with.assets))),
+    );
   }
 
   if ('asset' in request.with) return answerAssetDetails(request);
@@ -534,20 +602,22 @@ function answerAssetSearch(
   const searched = request.properties;
   const limit = request.limit ?? DEFAULT_SEARCH_LIMIT;
 
-  const matching = MOCK_ASSETS.filter((node) => {
-    const text = Object.values(node.properties ?? {})
-      .flatMap(Object.values)
-      .flatMap((values) =>
-        Object.entries(values)
-          .filter(([name]) => searched === undefined || searched.includes(name))
-          .map(([, value]) => value),
-      )
-      .filter((value): value is string => typeof value === 'string')
-      .join(' ')
-      .toLowerCase();
+  const matching = filterAssetsBySite(MOCK_ASSETS, findSiteInFilter(request.filter)).filter(
+    (node) => {
+      const text = Object.values(node.properties ?? {})
+        .flatMap(Object.values)
+        .flatMap((values) =>
+          Object.entries(values)
+            .filter(([name]) => searched === undefined || searched.includes(name))
+            .map(([, value]) => value),
+        )
+        .filter((value): value is string => typeof value === 'string')
+        .join(' ')
+        .toLowerCase();
 
-    return words.every((word) => text.includes(word));
-  });
+      return words.every((word) => text.includes(word));
+    },
+  );
 
   return { items: matching.slice(0, limit) };
 }

@@ -8,6 +8,7 @@ export type NavigationState = {
   activeAssetTab: AssetTab;
   activeView?: AppView;
   searchQuery?: string;
+  site?: string;
   timeseriesChart?: TimeseriesChartOptions;
   assetTableCursors?: string[];
   isAssistantOpen?: boolean;
@@ -15,6 +16,7 @@ export type NavigationState = {
 
 type NavigationActions = {
   changeSearchQuery: (searchQuery: string) => void;
+  changeSite: (site: string) => void;
   goToNextAssetTablePage: (nextCursor: string) => void;
   goToPreviousAssetTablePage: () => void;
   goToFirstAssetTablePage: () => void;

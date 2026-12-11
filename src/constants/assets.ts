@@ -6,6 +6,12 @@ export const ASSET_SEARCH_LIMIT = 100;
 
 export const ASSET_SEARCH_DEBOUNCE_MS = 300;
 export const ASSET_QUERY_STALE_TIME_MS = 30_000;
+export const ASSET_SITE_GROUP_LIMIT = 1000;
+export const ASSET_SITE_QUERY_STALE_TIME_MS = 300_000;
+export const ALL_SITES_LABEL = 'All sites';
+export const SITE_FILTER_LABEL = 'Site';
+export const SITES_ERROR_MESSAGE = 'Sites could not be loaded.';
+export const SITES_LOADING_LABEL = 'Loading sites…';
 export const COUNT_QUERY_STALE_TIME_MS = 30_000;
 export const COUNT_QUERY_KEY_PART = 'count';
 export const SUMMARY_ASSETS_LABEL = 'Assets';

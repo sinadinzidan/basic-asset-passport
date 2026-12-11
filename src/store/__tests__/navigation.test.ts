@@ -147,6 +147,41 @@ describe(createNavigationStore.name, () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('changes the site, reports it and returns to the first page', () => {
+    const store = makeStore({ assetTableCursors: ['cursor-2'] });
+
+    store.getState().actions.changeSite('Ruwais');
+
+    expect(store.getState().navigationState.site).toBe('Ruwais');
+    expect(store.getState().navigationState).not.toHaveProperty('assetTableCursors');
+    expect(onChange).toHaveBeenCalledWith({ ...FIRST_PAGE_STATE, site: 'Ruwais' });
+  });
+
+  it('leaves a cleared site out of the state', () => {
+    const store = makeStore({ site: 'Ruwais' });
+
+    store.getState().actions.changeSite('');
+
+    expect(store.getState().navigationState).not.toHaveProperty('site');
+  });
+
+  it('does not report a site that did not change', () => {
+    const store = makeStore({ site: 'Ruwais' });
+
+    store.getState().actions.changeSite('Ruwais');
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the site when an asset is opened and closed', () => {
+    const store = makeStore({ site: 'Ruwais' });
+
+    store.getState().actions.selectAsset(selectedAsset);
+    store.getState().actions.clearSelectedAsset();
+
+    expect(store.getState().navigationState.site).toBe('Ruwais');
+  });
+
   it('keeps the search when an asset is opened and closed', () => {
     const store = makeStore({ searchQuery: 'pump' });
 

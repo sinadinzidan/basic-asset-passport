@@ -1,14 +1,17 @@
 import type { AssetIdentifier, AssetListItem } from '../../../types/asset';
 import { useNavigationState } from '../../general/useNavigationState';
 import { useAssets } from '../useAssets';
+import { useAssetSites } from '../useAssetSites';
 
 const NO_ASSETS: AssetListItem[] = [];
 
 export function useAssetTableViewModel() {
   const searchQuery = useNavigationState((store) => store.navigationState.searchQuery ?? '');
+  const site = useNavigationState((store) => store.navigationState.site ?? '');
   const assetTableCursors = useNavigationState((store) => store.navigationState.assetTableCursors);
   const {
     changeSearchQuery,
+    changeSite,
     goToNextAssetTablePage,
     goToPreviousAssetTablePage,
     goToFirstAssetTablePage,
@@ -21,7 +24,8 @@ export function useAssetTableViewModel() {
     isFetching,
     isPending,
     retry,
-  } = useAssets(assetTableCursors?.[assetTableCursors.length - 1], searchQuery);
+  } = useAssets(assetTableCursors?.[assetTableCursors.length - 1], searchQuery, site);
+  const sites = useAssetSites();
 
   const pageCursors = assetTableCursors ?? [];
   const isSearching = searchQuery !== '';
@@ -38,6 +42,8 @@ export function useAssetTableViewModel() {
   return {
     assets: assetPage?.items ?? NO_ASSETS,
     searchQuery,
+    site,
+    sites,
     isSearching,
     isSearchTruncated: isSearching && assetPage?.hasMore === true,
     pageNumber: pageCursors.length + 1,
@@ -49,6 +55,7 @@ export function useAssetTableViewModel() {
     isPending,
     retry,
     changeSearchQuery,
+    changeSite,
     goToNextPage,
     goToPreviousPage: goToPreviousAssetTablePage,
     goToFirstPage: goToFirstAssetTablePage,

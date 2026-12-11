@@ -12,11 +12,13 @@ import type { NavigationState, NavigationStore } from '../../../../types/navigat
 import { NavigationStoreContext } from '../../../general/useNavigationState';
 import { AssetClientContext } from '../../useAssetClient';
 import { UseAssetsContext } from '../../useAssets';
+import { UseAssetSitesContext } from '../../useAssetSites';
 import { useAssetTableViewModel } from '../useAssetTableViewModel';
 
 describe(useAssetTableViewModel.name, () => {
   const client = makeMockClient();
   let assetService: AssetService;
+  let listSites: () => Promise<string[]>;
   let store: StoreApi<NavigationStore>;
   let wrapper: ComponentType<{ children: ReactNode }>;
 
@@ -25,14 +27,17 @@ describe(useAssetTableViewModel.name, () => {
       listAssets: vi.fn(() => Promise.resolve(makeAssetPage([makeAssetListItem()], 'cursor-2'))),
       searchAssets: vi.fn(() => Promise.resolve(makeAssetPage([makeAssetListItem()], null, true))),
     };
+    listSites = vi.fn(() => Promise.resolve(['North Plant', 'Ruwais']));
     const QueryWrapper = makeQueryClientWrapper();
 
     wrapper = ({ children }) => (
       <NavigationStoreContext.Provider value={store}>
         <UseAssetsContext.Provider value={{ createAssetService: () => assetService }}>
-          <QueryWrapper>
-            <AssetClientContext.Provider value={client}>{children}</AssetClientContext.Provider>
-          </QueryWrapper>
+          <UseAssetSitesContext.Provider value={{ createAssetSiteService: () => ({ listSites }) }}>
+            <QueryWrapper>
+              <AssetClientContext.Provider value={client}>{children}</AssetClientContext.Provider>
+            </QueryWrapper>
+          </UseAssetSitesContext.Provider>
         </UseAssetsContext.Provider>
       </NavigationStoreContext.Provider>
     );
@@ -50,6 +55,36 @@ describe(useAssetTableViewModel.name, () => {
     expect(result.current.isPending).toBe(true);
     expect(result.current.assets).toEqual([]);
     await waitFor(() => expect(result.current.isPending).toBe(false));
+  });
+
+  it('lists the assets of the chosen site', async () => {
+    const { result } = renderViewModel({ site: 'Ruwais' });
+
+    await waitFor(() => expect(result.current.assets).toEqual([makeAssetListItem()]));
+    expect(result.current.site).toBe('Ruwais');
+    expect(assetService.listAssets).toHaveBeenCalledWith(undefined, 'Ruwais');
+  });
+
+  it('searches within the chosen site', async () => {
+    const { result } = renderViewModel({ site: 'Ruwais', searchQuery: 'pump' });
+
+    await waitFor(() => expect(result.current.assets).toEqual([makeAssetListItem()]));
+    expect(assetService.searchAssets).toHaveBeenCalledWith('pump', 'Ruwais');
+  });
+
+  it('gives the sites to choose from', async () => {
+    const { result } = renderViewModel();
+
+    await waitFor(() => expect(result.current.sites.data).toEqual(['North Plant', 'Ruwais']));
+  });
+
+  it('changes the site and goes back to the first page', async () => {
+    const { result } = renderViewModel({ assetTableCursors: ['cursor-2'] });
+
+    act(() => result.current.changeSite('Ruwais'));
+
+    await waitFor(() => expect(result.current.site).toBe('Ruwais'));
+    expect(result.current.isOnLaterPage).toBe(false);
   });
 
   it('gives the first page, its number and whether another follows', async () => {

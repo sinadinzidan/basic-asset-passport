@@ -26,6 +26,7 @@ import {
 import { ASSET_COLUMNS } from './AssetColumns';
 import { ASSET_GRID_CLASS_NAME } from './assetGridClassName';
 import { AssetSearchField } from './AssetSearchField';
+import { AssetSiteFilter } from './AssetSiteFilter';
 import { AssetSummary } from './AssetSummary';
 import { AssetTableEmptyState } from './AssetTableEmptyState';
 
@@ -33,6 +34,8 @@ export function AssetTable() {
   const {
     assets,
     searchQuery,
+    site,
+    sites,
     isSearching,
     isSearchTruncated,
     pageNumber,
@@ -44,6 +47,7 @@ export function AssetTable() {
     isPending,
     retry,
     changeSearchQuery,
+    changeSite,
     goToNextPage,
     goToPreviousPage,
     goToFirstPage,
@@ -70,8 +74,16 @@ export function AssetTable() {
             <h2 className="text-base font-semibold">Assets</h2>
             <p className="text-sm text-muted-foreground">Select a row to open the asset.</p>
           </div>
-          <div className="w-full sm:w-96">
-            <AssetSearchField value={searchQuery} onChange={changeSearchQuery} />
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <AssetSiteFilter
+              value={site}
+              sites={sites.data ?? []}
+              isLoading={sites.isPending}
+              onChange={changeSite}
+            />
+            <div className="w-full sm:w-96">
+              <AssetSearchField value={searchQuery} onChange={changeSearchQuery} />
+            </div>
           </div>
         </div>
         {isError ? (
@@ -100,7 +112,7 @@ export function AssetTable() {
               columns={ASSET_COLUMNS}
               className={ASSET_GRID_CLASS_NAME}
               data={assets}
-              emptyState={<AssetTableEmptyState searchQuery={searchQuery} />}
+              emptyState={<AssetTableEmptyState searchQuery={searchQuery} site={site} />}
               enableSorting
               emphasizeHeader
               getRowId={getInstanceKey}

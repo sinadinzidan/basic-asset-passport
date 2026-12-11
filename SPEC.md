@@ -48,6 +48,22 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   Try again, or go back to the first page." and offers "Go to first page"
   beside Retry; the reason CDF gave shows under it, as for any failed load of
   the register.
+- A "Site" dropdown beside the search box filters the register by plant. It
+  lists "All sites" and each distinct plant name of the `Asset` view (the server
+  groups the view by `plantName`, up to 1,000 groups; names are trimmed and
+  sorted, and assets with no plant belong to no site). While the sites load it is
+  disabled and reads "Loading sites…". Choosing a site lists only that site's assets
+  (the same list query with an extra `plantName` equals filter) and the search
+  then searches only within it; choosing "All sites" lists every asset again.
+  Changing the site returns to the first page. The chosen site (`site`, only
+  written when one is chosen) is host-synced with the rest of the navigation
+  state and is kept when an asset is opened and the user returns, so a reload or
+  shared link restores it. A site the list no longer holds stays shown so the
+  filter still reads true. The summary cards keep counting the whole register.
+  A site with no assets reads "<site> has no assets. Choose another site or all
+  sites."; a search with no matches inside a site names it ("No asset at Ruwais
+  matches ..."). If the sites cannot be loaded the dropdown stays usable with
+  "All sites" and the register still lists.
 - A search box above the table searches the Asset view's name, description and
   plant with CDF's full-text search. What is typed shows at once and is applied
   after a short pause (300 ms), on Enter, or when cleared with the clear button;

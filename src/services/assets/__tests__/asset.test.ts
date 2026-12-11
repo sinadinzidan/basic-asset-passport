@@ -52,6 +52,38 @@ describe('listAssets', () => {
     });
   });
 
+  it('lists only the assets of the given site', async () => {
+    stubModelViews(client, [assetView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    await createAssetService(client).listAssets(undefined, 'Ruwais');
+
+    expect(query).toHaveBeenCalledWith(
+      expect.objectContaining({
+        with: {
+          assets: {
+            nodes: {
+              filter: {
+                and: [
+                  { hasData: [assetReference] },
+                  {
+                    equals: {
+                      property: [assetView.space, `Asset/${assetView.version}`, 'plantName'],
+                      value: 'Ruwais',
+                    },
+                  },
+                ],
+              },
+            },
+            limit: ASSET_QUERY_LIMIT,
+          },
+        },
+      }),
+    );
+  });
+
   it('continues from the given cursor', async () => {
     stubModelViews(client, [assetView]);
     const query = vi
@@ -165,6 +197,24 @@ describe('searchAssets', () => {
       properties: ['name', 'description', 'plantName'],
       limit: ASSET_SEARCH_LIMIT + 1,
     });
+  });
+
+  it('searches only the assets of the given site', async () => {
+    stubModelViews(client, [assetView]);
+    const search = vi.spyOn(client.instances, 'search').mockResolvedValue({ items: [] });
+
+    await createAssetService(client).searchAssets('pump', 'Ruwais');
+
+    expect(search).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filter: {
+          equals: {
+            property: [assetView.space, `Asset/${assetView.version}`, 'plantName'],
+            value: 'Ruwais',
+          },
+        },
+      }),
+    );
   });
 
   it('maps the matches to list items and has no further page', async () => {

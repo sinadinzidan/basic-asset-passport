@@ -226,6 +226,7 @@ describe('NavigationStateSchema', () => {
       activeAssetTab: AssetTab.NOTES,
       activeView: AppView.THREE_D,
       searchQuery: 'pump',
+      site: 'Ruwais',
       assetTableCursors: ['c2'],
       timeseriesChart: { sig: 'ts:PI.1' },
       isAssistantOpen: true,
@@ -241,6 +242,7 @@ describe('NavigationStateSchema', () => {
         activeAssetTab: 'NOPE',
         activeView: 'MAP',
         searchQuery: 7,
+        site: 7,
         assetTableCursors: ['c2', ''],
         timeseriesChart: {},
         isAssistantOpen: 'yes',
@@ -250,6 +252,7 @@ describe('NavigationStateSchema', () => {
       activeAssetTab: AssetTab.PROPERTIES,
       activeView: AppView.ASSETS,
       searchQuery: '',
+      site: '',
       assetTableCursors: [],
     });
   });

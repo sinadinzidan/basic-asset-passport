@@ -13,7 +13,7 @@ const defaultDeps = { createAssetService };
 export type UseAssetsContextType = typeof defaultDeps;
 export const UseAssetsContext = createContext<UseAssetsContextType>(defaultDeps);
 
-export function useAssets(cursor?: string, searchText: string = '') {
+export function useAssets(cursor?: string, searchText: string = '', site: string = '') {
   const { createAssetService } = useContext(UseAssetsContext);
   const client = useAssetClient();
   const assetService = createAssetService(client);
@@ -31,9 +31,16 @@ export function useAssets(cursor?: string, searchText: string = '') {
       MODEL.views.asset,
       pageCursor,
       searchQuery,
+      site,
     ],
     queryFn: () =>
-      searchQuery ? assetService.searchAssets(searchQuery) : assetService.listAssets(pageCursor),
+      searchQuery
+        ? site
+          ? assetService.searchAssets(searchQuery, site)
+          : assetService.searchAssets(searchQuery)
+        : site
+          ? assetService.listAssets(pageCursor, site)
+          : assetService.listAssets(pageCursor),
     staleTime: ASSET_QUERY_STALE_TIME_MS,
   });
 

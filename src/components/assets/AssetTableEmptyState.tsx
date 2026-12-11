@@ -3,21 +3,35 @@ import {
   ASSETS_EMPTY_TITLE,
   ASSETS_NO_MATCH_TITLE,
 } from '../../constants/assets';
-import { formatNoMatchingAssetsMessage } from '../../lib/assetMessage';
+import { formatNoAssetsAtSiteMessage, formatNoMatchingAssetsMessage } from '../../lib/assetMessage';
 import { EmptyStateMessage } from '../general';
 
 type AssetTableEmptyStateProps = {
   searchQuery: string;
+  site?: string;
 };
 
-export function AssetTableEmptyState({ searchQuery }: AssetTableEmptyStateProps) {
+export function AssetTableEmptyState({ searchQuery, site = '' }: AssetTableEmptyStateProps) {
   if (searchQuery !== '') {
     return (
       <div role="row">
         <div role="gridcell">
           <EmptyStateMessage
             title={ASSETS_NO_MATCH_TITLE}
-            description={formatNoMatchingAssetsMessage(searchQuery)}
+            description={formatNoMatchingAssetsMessage(searchQuery, site)}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (site !== '') {
+    return (
+      <div role="row">
+        <div role="gridcell">
+          <EmptyStateMessage
+            title={ASSETS_NO_MATCH_TITLE}
+            description={formatNoAssetsAtSiteMessage(site)}
           />
         </div>
       </div>
