@@ -84,7 +84,7 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   asset's properties in the same grid of label and value cells as each equipment), Equipment (the
   `Equipment` nodes whose `asset` relation points to the asset, sorted by name on the server, the first 1000,
   loaded when the tab opens, with a count badge on the tab; when the asset has more than 1,000, the tab says "Showing the
-  first 1,000 equipment, sorted by name. This asset has more."), Timeseries (see below), Notes and Documents (see below), and for Ruwais assets 3D (see below). Each equipment is a card with its name,
+  first 1,000 equipment, sorted by name. This asset has more."), Timeseries (see below), Notes and Documents (see below). Each equipment is a card with its name,
   "Equipment ID: <external ID>" and its properties as a grid of label and value
   cells. With no linked equipment the tab shows
   "No equipment linked"; a failed load shows "Equipment could not be loaded" with the reason and Retry. The Timeseries, Notes and Documents tabs carry a count badge too. The server counts all four lists (an aggregate request per list, with the same filter the list uses and no row read), so each badge is the whole number, with a thousands separator and no "+": the equipment of the asset, the series linked to it, the notes, and the uploaded documents plus the files already linked to the asset. The counts start together with the request for the asset itself, without waiting for it. While a tab's list is being counted the tab is disabled and shows no badge, except the tab that is open (Properties is never disabled). A list that could not be counted shows no badge and its tab stays open; a list with nothing in it shows "0". Adding, editing or deleting a note or document counts again.
@@ -261,80 +261,6 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   here.", centred in a padded section of its own under a crossed-out eye
   icon; the document list, upload and delete still work.
 
-## Asset 3D
-
-- A sub header under the topbar has two tabs, "Assets" and "3D", on every
-  screen of the app. "Assets" is the register or the open asset. "3D" replaces
-  the page with the same Platform VPH model described below, for any user and
-  without an asset: a "3D model" kicker, the model's name as the title and the
-  view. The selected asset is kept while 3D is shown, and choosing "Assets"
-  returns to it. The chosen view (`activeView`, only written when it is 3D) is
-  host-synced like the tabs, so a reload or shared link reopens it.
-- An asset whose plant is Ruwais (compared ignoring case and surrounding spaces)
-  gets a sixth tab, "3D", after Documents. Assets of other plants have no such
-  tab; a link that asks for it on another plant opens Properties instead. The
-  chosen tab is synced to the URL like the others.
-- The tab shows the 3D model "Platform VPH", read directly by its ids (model
-  2784752287179751, revision 1423667588626776) with no search: the app reads the
-  revision (its rotation, scale and translation; its processing must be done,
-  published or not), then the revision's newest `gltf-directory` output and its
-  `scene.json` (version 9 only). The same model is shown for every Ruwais
-  asset; it is not yet tied to the asset.
-- The model is drawn by the app itself with three.js, not by the Cognite viewer.
-  The sector `.glb` files are read, their shape collections (boxes, circles,
-  cones, eccentric cones, cylinders, rings, quads, torus segments, trapeziums,
-  nuts, ellipsoid segments and triangle meshes) are turned into triangles in
-  the browser, and each sector is added to the scene as it arrives. Up to six
-  sectors download at once and downloads stop at 200 MB; the remaining sectors
-  are counted as skipped. A sector that cannot be read is counted as failed and
-  the others still show. The revision's rotation, scale and translation and the
-  scene's unit are applied, with the CDF Z-up axes turned to the viewer's Y-up.
-- The view starts as an orbit view: drag (or one finger) rotates, scroll or pinch zooms, right-drag or two fingers
-  move the view, and the middle button zooms. Two toggle buttons, "Orbit" and "Move", pick what a left-button
-  drag or one finger does: Orbit rotates, Move pans (right-drag then rotates). Pinch and two-finger moving work
-  in both modes. The mode is kept while the app is open and is not host-synced.
-  The camera starts framed on the whole model.
-- Five icon buttons sit in the view's top right corner (Orbit, Move, then three more), each with a tooltip and
-  a label: "Zoom in" and "Zoom out" move the camera 20% closer to or 25% further
-  from the point it orbits, and "Reset view" frames the whole model again. They
-  show only while a model is shown, and they are not host-synced.
-- Contextualised assets are always shown tinted cyan, so the parts of the model that are linked to an asset stand
-  out without hovering. Hovering one turns all of its geometry near-white and draws a dark teal outline, about 3 pixels wide, around it; moving off it, leaving the view or
-  pressing a mouse button to drag restores the cyan. Assets come from the model's CogniteCADNode instances for the
-  revision (space energy_instances), each mapping an object to the tree ranges it owns; the innermost range wins
-  where ranges nest. Geometry that no node maps (only about 94 nodes in Platform VPH, mostly small instruments) is
-  neither tinted nor picked. The asset under the pointer is found on the graphics card by drawing each asset's id
-  into one pixel. If the nodes cannot be loaded the model still shows, without any tint. The tint is not
-  host-synced.
-- Every contextualised asset whose geometry has loaded also carries a static marker: a dot coloured by the asset's
-  criticality (A red, B amber, C green) and a frosted dark badge beside it with the asset's name and a small
-  coloured A, B or C chip. The criticality is dummy data for now: a stable class derived from the asset's name,
-  not read from CDF. The marker sits fixed at the centre of its geometry and following it as the camera
-  moves. Markers hide when their asset is behind the camera and appear as sectors load. A marker is a button
-  ("Zoom to <name>", reachable with Tab, Enter or Space): clicking it flies the camera in about 0.6 seconds to
-  look at that asset's centre, keeping the current viewing direction, from a distance that fits the asset
-  (at least 0.5 metres); dragging or Reset view cancels the flight. The rest of the marker layer lets mouse
-  events through to the model.
-  Markers of nearby assets overlap at the default view and separate as you zoom in; markers are not hidden by
-  geometry in front of them.
-- While an asset is hovered a small label with its name (for example WMT:23-TI-92524) follows the pointer,
-  14 pixels down and to the right of it; it never takes mouse events and goes when the pointer leaves the
-  asset or the view.
-- A line under the view reads "Platform VPH · N of M parts" with ", K failed" and
-  ", S skipped" when there are any, then " · loading" or " · loaded". Shapes the
-  reader cannot draw are listed under it ("Unsupported shapes skipped: name:
-  count") so gaps can be traced.
-- While the model is being loaded the tab shows "Loading 3D model…"; a failure
-  (including a model or revision that does not exist) shows "Could not load the
-  3D model." with the reason and Retry.
-- Known limits: slanted cylinder end planes are drawn flat; textured meshes are
-  drawn untextured; the model's nodes are not yet linked to the app's own assets, so the open
-  asset is not highlighted; sectors load in order
-  from coarse to fine, and each is parsed and tessellated in a pool of web
-  workers (up to four, fewer on small machines) so the page stays responsive
-  while the model fills in; loading time is mostly the download.
-- In mock mode the tab shows a small synthetic model made of six boxes.
-
 ## Agent helper
 
 - A small robot mascot floats in the bottom-left corner of every screen (it is
@@ -432,8 +358,7 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 - The selected asset, the active tab, the register's search, the
   register's page and whether the assistant's panel is open are host-synced: they are restored
   from the Fusion `initialState` and pushed with `syncInternalState` on every
-  change, so reloads and shared links open the same screen. The sub header's
-  view (`ASSETS`, `THREE_D`) is synced too. Tab values are
+  change, so reloads and shared links open the same screen. Tab values are
   `PROPERTIES`, `EQUIPMENTS`, `TIMESERIES`, `NOTES` and `DOCUMENTS`; unknown or malformed state falls back to the
   register on the Properties tab. A failed sync is logged and does not block
   navigation.
