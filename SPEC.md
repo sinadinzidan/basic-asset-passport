@@ -277,6 +277,33 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   here.", centred in a padded section of its own under a crossed-out eye
   icon; the document list, upload and delete still work.
 
+## Asset 3D
+
+- A sub header under the topbar, on every screen, has two tabs: **Assets** (the register and the asset pages) and **3D**. Assets is open unless the shared state says otherwise. Switching tabs keeps the open asset, so returning to Assets shows the same page.
+- The 3D tab shows a CDF scene in a Reveal viewer, with the assets contextualized to its models. It is the 3D tab of the 3D and P&ID Viewer app, without its P&ID, trend chart, time series and "See details" page.
+  - A **Scene** dropdown lists the scenes of the project (`SceneConfiguration` in the `scene` space, with the `RevisionProperties` on their `model3ds` edges). The first scene is open until one is chosen. While the scenes load the dropdown says "Loading scenes…"; when they could not be listed it says "Scenes unavailable" and the page shows "The scenes could not be listed." with the reason and Retry; with no scenes at all the page says "No scenes found". A scene with no model says "This scene has no model to show"; a scene with point clouds or 360° images only says "Only CAD models are supported here".
+  - The viewer draws the CAD models of the scene at the transforms and the saved camera of the scene (or fits them when it has no camera). While it streams the models it says "Streaming the scene's models from CDF…"; a model that does not load shows "The scene did not load" with the reason and Retry; a browser without WebGL shows "3D view unavailable". The background follows the theme and changes with it. Reveal is loaded on demand, so it is not part of the first page load.
+  - Assets are joined across the models of the scene from their asset mappings or, when CDF reports a model as data-modeling only, through the data model (`CogniteCADNode` and the asset each node links to). An asset mapped to several parts counts them as its "mapped parts" and takes the largest part to fly to.
+  - Hovering over a contextualized asset tints it and shows its name in a label at the pointer. Clicking one picks it: the camera flies to it, it is highlighted, and a callout is pinned to it (a diamond pin, a leader line and a card that follow the pick as the camera moves and keep inside the viewer). Clicking elsewhere, the close button of the callout or Escape clears the pick.
+  - The callout shows the asset's name, its description (or "CDF asset"), an "Asset" badge, its size in metres, its mapped parts, its asset id, the first six metadata fields with "+N more fields" for the rest, and "Contextualized in 3D" as its footer. It has no time series and no link to the asset page.
+  - The toolbar, "3D view tools", has three buttons: **Zoom to the picked asset** (disabled until an asset is picked), **Fit the whole scene** and an **X-ray** toggle that shows the other parts as ghosts (it shows as pressed while on).
+  - A panel "Find an asset or tag" lists the first 50 contextualized assets of the scene, ranked by how well the name matches (exact, then starting with the text, then containing it, ignoring spaces and punctuation in tags), then the description, and by size within a rank; with nothing typed they are the first 50 by name, with a count line ("First 50 of 1,240 contextualized assets", or "3 of 7 matches · 1,240 contextualized assets"). The down arrow moves from the search box into the list, and the arrow keys, Home and End move in it. Choosing an asset picks it. It shows "Loading contextualized assets…", "No assets match “…”." or "No CDF assets are contextualized to the models of this scene yet.", and a failed load shows the reason and Retry.
+- Host-synced state of the 3D tab, restored from `initialState` and pushed with `syncInternalState`, each left out when it has its default:
+  - `activeView`: `THREE_D` while the 3D tab is open (left out for Assets);
+  - `twinScene`: the key of the chosen scene;
+  - `twinRevisionId` and `twinNodeId`: the picked asset's model revision and node, kept only as a pair; opening the page from a shared link flies to it and pins the callout;
+  - `twinAssetSearch`: the text of the asset search;
+  - `isTwinGhost`: whether X-ray is on;
+  - `threeDAsset`: the asset waiting to be shown (see below), kept only while the 3D tab is open.
+  Choosing another scene clears the pick and the search. Unknown or malformed values fall back to their defaults.
+- **Show in 3D**: an icon button labelled "Show in 3D" is the last column of the asset register (clicking it does not also open the row) and sits in the header of an open asset's page. It opens the 3D tab with that asset pending (`threeDAsset`), keeps the open asset, and clears the previous pick and search. Once the open scene's assets are loaded:
+  - the asset is matched by instance id first (the space and external ID of the asset equal those of the scene's asset), otherwise by its name or tag, normalised (case, spaces and punctuation ignored; the largest match wins);
+  - on a match it is picked (the camera flies to it and the callout is pinned) and the request is cleared;
+  - with no match the 3D tab shows "<asset name> is not contextualized in the open 3D scene." with a Dismiss button, which clears the request;
+  - while the scenes or assets still load the request stays pending.
+- In mock mode the 3D tab has no scenes and says "No scenes found"; there is no viewer in mock mode.
+- Known limits: no P&ID, no time series on the callout and no "See details" page; the asset is matched by instance id, then name or tag, and only in the open scene (another scene is not searched); only CAD models are drawn.
+
 ## Agent helper
 
 - A small robot mascot floats in the bottom-left corner of every screen (it is
@@ -561,4 +588,4 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 CDF writes other than adding, editing and deleting notes and uploading or deleting documents
 (notes or documents on equipment or TFN row items,
 renaming documents), search beyond the asset register (equipment, notes, documents), signals and time series,
-SAP integration, health or risk scoring, reports and 3D.
+SAP integration, health or risk scoring, reports and 3D beyond the Asset 3D section.
