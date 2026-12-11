@@ -44,6 +44,8 @@ const EXTERNAL_BOOLEAN_NAMES = [
   'subtree',
   'loading',
   'getDmsInstances',
+  'useFlexibleCameraManager',
+  'logMetrics',
 ];
 
 const sharedRules = {

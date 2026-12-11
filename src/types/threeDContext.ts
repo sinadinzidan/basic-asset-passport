@@ -38,7 +38,7 @@ export type ThreeDContextType = {
   assetMappings3D: {
     list(modelId: number, revisionId: number, scope: AssetMappingScope): AutoPaged<AssetMapping>;
   };
-  createViewer: (container: HTMLElement) => TwinViewerPort;
+  createViewer: (container: HTMLElement) => Promise<TwinViewerPort>;
   frames: FrameScheduler;
 };
 
