@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AppView } from '../enums/appView';
 import { AssetTab } from '../enums/assetTab';
 
 import { AssetIdentifierSchema } from './asset';
@@ -16,4 +17,11 @@ export const NavigationStateSchema = z.object({
     .optional()
     .catch(undefined),
   isAssistantOpen: z.literal(true).optional().catch(undefined),
+  activeView: z.enum(AppView).optional().catch(undefined),
+  twinScene: z.string().trim().catch(''),
+  twinRevisionId: z.number().int().positive().optional().catch(undefined),
+  twinNodeId: z.number().int().nonnegative().optional().catch(undefined),
+  twinAssetSearch: z.string().catch(''),
+  isTwinGhost: z.literal(true).optional().catch(undefined),
+  threeDAsset: AssetIdentifierSchema.optional().catch(undefined),
 });

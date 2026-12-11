@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { NOTE_BODY_MAX_LENGTH, NOTE_TITLE_MAX_LENGTH } from '../../constants/notes';
+import { AppView } from '../../enums/appView';
 import { AssetTab } from '../../enums/assetTab';
 import {
   AgentListResponseSchema,
@@ -228,6 +229,13 @@ describe('NavigationStateSchema', () => {
       assetTableCursors: ['c2'],
       timeseriesChart: { sig: 'ts:PI.1' },
       isAssistantOpen: true,
+      activeView: AppView.THREE_D,
+      twinScene: 'scene:a',
+      twinRevisionId: 4,
+      twinNodeId: 9,
+      twinAssetSearch: 'P-101',
+      isTwinGhost: true,
+      threeDAsset: { space: 's', externalId: 'y' },
     };
 
     expect(NavigationStateSchema.parse(state)).toEqual(state);
@@ -243,6 +251,13 @@ describe('NavigationStateSchema', () => {
         assetTableCursors: ['c2', ''],
         timeseriesChart: {},
         isAssistantOpen: 'yes',
+        activeView: 'NOPE',
+        twinScene: 7,
+        twinRevisionId: 'x',
+        twinNodeId: -3,
+        twinAssetSearch: 7,
+        isTwinGhost: 'yes',
+        threeDAsset: 'x',
       }),
     ).toEqual({
       selectedAsset: null,
@@ -250,6 +265,8 @@ describe('NavigationStateSchema', () => {
       searchQuery: '',
       site: '',
       assetTableCursors: [],
+      twinScene: '',
+      twinAssetSearch: '',
     });
   });
 
