@@ -53,4 +53,10 @@ describe(useAssetDetails.name, () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
+
+  it('waits, without loading, while no asset is given', () => {
+    renderHook(() => useAssetDetails(undefined), { wrapper });
+
+    expect(mockContext.getAssetDetails).not.toHaveBeenCalled();
+  });
 });
