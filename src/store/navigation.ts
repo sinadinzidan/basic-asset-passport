@@ -1,6 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
-import { AppView } from '../enums/appView';
 import { AssetTab } from '../enums/assetTab';
 import { DEFAULT_NAVIGATION_STATE } from '../lib/navigationState';
 import type { NavigationState, NavigationStore } from '../types/navigation';
@@ -16,22 +15,13 @@ export function createNavigationStore({
 }: NavigationStoreOptions = {}): StoreApi<NavigationStore> {
   return createStore<NavigationStore>()((set, get) => {
     function update(patch: Partial<NavigationState>): void {
-      const {
-        timeseriesChart,
-        searchQuery,
-        site,
-        assetTableCursors,
-        isAssistantOpen,
-        activeView,
-        ...rest
-      } = {
+      const { timeseriesChart, searchQuery, site, assetTableCursors, isAssistantOpen, ...rest } = {
         ...get().navigationState,
         ...patch,
       };
 
       const navigationState: NavigationState = {
         ...rest,
-        ...(activeView === AppView.THREE_D ? { activeView } : {}),
         ...(searchQuery ? { searchQuery } : {}),
         ...(site ? { site } : {}),
         ...(timeseriesChart ? { timeseriesChart } : {}),
@@ -72,7 +62,6 @@ export function createNavigationStore({
             timeseriesChart: undefined,
           }),
         clearSelectedAsset: () => update({ selectedAsset: null, timeseriesChart: undefined }),
-        changeAppView: (activeView) => update({ activeView }),
         changeAssetTab: (activeAssetTab) => update({ activeAssetTab, timeseriesChart: undefined }),
         changeTimeseriesChart: (timeseriesChart) =>
           update({ timeseriesChart: timeseriesChart ?? undefined }),

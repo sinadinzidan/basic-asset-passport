@@ -31,7 +31,7 @@ import {
   MOCK_EQUIPMENT_BY_ASSET_ID,
 } from '../mockAssetData';
 
-const RUWAIS = 'Ruwais';
+const EAST_PLANT = 'East Plant';
 const NEW_DOCUMENT_NAME = 'new report.pdf';
 
 // The real services run against the mock, so these tests show the dummy data
@@ -75,24 +75,24 @@ describe(makeMockAssetContext.name, () => {
 
   it('lists the plants of the assets as sites', async () => {
     await expect(createAssetSiteService(client).listSites()).resolves.toEqual([
+      EAST_PLANT,
       'North Plant',
-      'Ruwais',
       'South Plant',
     ]);
   });
 
   it('lists only the assets of a site', async () => {
-    const page = await createAssetService(client).listAssets(undefined, 'Ruwais');
+    const page = await createAssetService(client).listAssets(undefined, EAST_PLANT);
 
     expect(page.items.length).toBeGreaterThan(0);
-    expect(page.items.every((item) => item.plantName === RUWAIS)).toBe(true);
+    expect(page.items.every((item) => item.plantName === EAST_PLANT)).toBe(true);
   });
 
   it('searches only the assets of a site', async () => {
-    const page = await createAssetService(client).searchAssets('process', 'Ruwais');
+    const page = await createAssetService(client).searchAssets('process', EAST_PLANT);
 
     expect(page.items.length).toBeGreaterThan(0);
-    expect(page.items.every((item) => item.plantName === RUWAIS)).toBe(true);
+    expect(page.items.every((item) => item.plantName === EAST_PLANT)).toBe(true);
   });
 
   it('finds nothing for text no asset holds', async () => {
