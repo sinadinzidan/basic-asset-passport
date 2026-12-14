@@ -11,6 +11,24 @@ describe(LoadingNotice.name, () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading things...');
   });
 
+  it('does not show a progress bar that would claim a percentage', () => {
+    render(<LoadingNotice message="Loading things..." />);
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('shows the hint under the message when there is one', () => {
+    render(<LoadingNotice message="Loading things..." hint="This can take a moment." />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('This can take a moment.');
+  });
+
+  it('shows no hint when none is given', () => {
+    render(<LoadingNotice message="Loading things..." />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^Loading things\.\.\.$/);
+  });
+
   it('applies the given class name to the status row', () => {
     render(<LoadingNotice className="p-10" message="Loading things..." />);
 
