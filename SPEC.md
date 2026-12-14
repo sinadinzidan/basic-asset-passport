@@ -14,6 +14,44 @@ model, `Asset_Passport` (space `sp-asset-passport`, version `1`). It references
 the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines the `Note` and
 `Document` views.
 
+## Assets page: 3D and List
+
+- The assets page has a segmented switch "3D" | "List" in its header. 3D is the
+  default; List is today's register (see "Asset register" below), with an extra
+  "3D" column whose "Show in 3D" button opens that asset in the 3D view.
+- The active view is host-synced (`assetsView`, stored only when it is List), so
+  reloads and shared links open the same view.
+
+### 3D view
+
+- A Cognite Reveal 3D twin of a CDF scene. The Reveal viewer is a lazy chunk
+  that loads only when the 3D view is shown. The header has a "Scene" dropdown
+  with the project's CDF scenes (first scene by default). "No scenes found" and a
+  scene without CAD models show their own states; load errors show the reason
+  and Retry.
+- A left side panel lists the assets contextualized to the scene, with a "Find
+  an asset or tag" search (ranked matches, the first 50 with counts, arrow keys
+  and Enter). Choosing an asset flies the camera to it and picks it.
+- Hovering the model tints the smallest asset under the pointer and shows a small
+  label. Clicking picks it and pins a callout: a diamond pin on the asset, a
+  leader line and a card that follows the camera each frame, scrolls when tall
+  and keeps the asset name at the top. Escape or a click on empty space clears the
+  pick.
+- A toolbar offers zoom to pick, fit scene (scene camera) and X-ray. A progress
+  card shows while models load.
+- The callout shows the name, description and key fields, then the first four
+  time series of the passport asset (latest value, unit, age of the reading and a
+  24-hour trend of 30-minute averages; "latest" is the last 30-minute average;
+  refreshed every 30 seconds). It ends with "See more details", which opens the
+  passport asset page (the scene asset is resolved to the passport asset by the
+  same instance, otherwise by name or tag).
+- The asset page header has "Show in 3D". From the 3D view the page's "Assets"
+  breadcrumb returns to the 3D view with the asset still picked.
+- Host-synced: the scene, the pick, the asset search and X-ray.
+- Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" lists the
+  mock passport assets in the side panel; the viewport says "3D view unavailable"
+  with the reason, and a picked asset's callout is docked in the viewport.
+
 ## Asset register
 
 - The first screen lists assets from the `Asset` view of the `Asset_Passport`
@@ -550,4 +588,4 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 CDF writes other than adding, editing and deleting notes and uploading or deleting documents
 (notes or documents on equipment or TFN row items,
 renaming documents), search beyond the asset register (equipment, notes, documents), signals and time series,
-SAP integration, health or risk scoring, reports and 3D.
+SAP integration, health or risk scoring, reports, P&ID drawings and the full-screen trend chart of the 3D view.

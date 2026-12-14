@@ -11,6 +11,7 @@ it. Built with React, TypeScript, Vite, Aura, the CDF SDK and TanStack Query.
 - **Asset register:** pages of 10 assets from the `Asset` view in the
   `sp-dm-idi-asset` space, with First/Previous/Next cursor paging and sortable
   columns. Loading, error (with Retry) and empty states are shown.
+- **3D view:** the assets page opens on a 3D | List switch (3D default). The 3D view is a Cognite Reveal twin of a CDF scene (`@cognite/reveal`, `three`; loaded lazily) with a side asset list, picking, a callout with time series and a "See more details" link to the asset page. In mock mode it shows the asset list without a 3D scene.
 - **Asset details:** the asset's properties and its linked equipment on two
   tabs (`PROPERTIES`, `EQUIPMENTS`), with status and criticality pills.
 - **Shared state:** the open asset and tab are saved through the Fusion host
