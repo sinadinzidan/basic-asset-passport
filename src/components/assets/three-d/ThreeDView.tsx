@@ -14,6 +14,7 @@ import {
   LOADING_SCENES_MESSAGE,
 } from '../../../constants/threeD';
 import { AppAlertVariant } from '../../../enums/appAlertVariant';
+import { HudShape } from '../../../enums/hudShape';
 import { useThreeDViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDViewModel';
 import { getErrorReason } from '../../../lib/errorReason';
 import { formatSceneSummaryMessage } from '../../../lib/twin/twinMessage';
@@ -103,45 +104,53 @@ export function ThreeDView() {
 
       {scene && !viewModel.hasNoSceneModels ? (
         <div className="grid min-h-[560px] gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
-          <HudPanel
-            tag={formatSceneSummaryMessage(scene.models.length, viewModel.assetCount)}
-            className="min-w-0"
-            bodyClassName="flex min-h-0 max-h-[70vh] flex-col p-0"
-          >
-            <TwinAssetSearch
-              search={viewModel.assetSearch}
-              onSearch={viewModel.setAssetSearch}
-              matches={viewModel.assetMatches}
-              matchCount={viewModel.assetMatchCount}
-              assetCount={viewModel.assetCount}
-              getKey={getSceneAssetKey}
-              selectedAssetKey={pickedAsset ? getSceneAssetKey(pickedAsset) : undefined}
-              onSelect={viewModel.selectAsset}
-              isLoading={viewModel.isLoadingAssets}
-              error={viewModel.assetsError}
-              onRetry={viewModel.retryAssets}
-              isRetrying={viewModel.isRetryingAssets}
-            />
-          </HudPanel>
-          <HudPanel className="min-w-0" bodyClassName="hud-flush">
-            <div role="presentation" className="size-full" onKeyDown={handleKeyDown}>
-              <TwinViewport
-                scene={scene}
-                selectedNode={viewModel.selectedNode}
-                isGhosted={viewModel.isGhosted}
-                onToggleGhost={viewModel.toggleGhost}
-                onPick={viewModel.selectNode}
-                resolveHover={viewModel.resolveHover}
-                callout={
-                  pickedAsset ? (
-                    <TwinAssetCallout
-                      asset={pickedAsset}
-                      node={viewModel.node}
-                      onClose={() => viewModel.selectAsset(undefined)}
-                    />
-                  ) : undefined
-                }
+          <HudPanel shape={HudShape.SCREEN} className="min-w-0" bodyClassName="hud-flush">
+            <div className="flex h-full max-h-[70vh] min-h-0 flex-col">
+              <TwinAssetSearch
+                search={viewModel.assetSearch}
+                onSearch={viewModel.setAssetSearch}
+                matches={viewModel.assetMatches}
+                matchCount={viewModel.assetMatchCount}
+                assetCount={viewModel.assetCount}
+                getKey={getSceneAssetKey}
+                selectedAssetKey={pickedAsset ? getSceneAssetKey(pickedAsset) : undefined}
+                onSelect={viewModel.selectAsset}
+                isLoading={viewModel.isLoadingAssets}
+                error={viewModel.assetsError}
+                onRetry={viewModel.retryAssets}
+                isRetrying={viewModel.isRetryingAssets}
               />
+            </div>
+          </HudPanel>
+          <HudPanel shape={HudShape.SCREEN} className="min-w-0" bodyClassName="hud-flush">
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-default px-5 py-4">
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-semibold">{scene.name}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    {formatSceneSummaryMessage(scene.models.length, viewModel.assetCount)}
+                  </p>
+                </div>
+              </div>
+              <div role="presentation" className="min-h-0 w-full flex-1" onKeyDown={handleKeyDown}>
+                <TwinViewport
+                  scene={scene}
+                  selectedNode={viewModel.selectedNode}
+                  isGhosted={viewModel.isGhosted}
+                  onToggleGhost={viewModel.toggleGhost}
+                  onPick={viewModel.selectNode}
+                  resolveHover={viewModel.resolveHover}
+                  callout={
+                    pickedAsset ? (
+                      <TwinAssetCallout
+                        asset={pickedAsset}
+                        node={viewModel.node}
+                        onClose={() => viewModel.selectAsset(undefined)}
+                      />
+                    ) : undefined
+                  }
+                />
+              </div>
             </div>
           </HudPanel>
         </div>

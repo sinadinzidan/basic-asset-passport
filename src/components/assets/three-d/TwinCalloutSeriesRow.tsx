@@ -30,25 +30,23 @@ export function TwinCalloutSeriesRow({ item }: TwinCalloutSeriesRowProps) {
   const note = NOTE_BY_PREVIEW_KIND[preview.kind];
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 px-4 py-2">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 px-4 py-2.5">
       <div className="flex min-w-0 flex-col">
-        <span className="truncate font-mono text-xs font-medium tracking-wide" title={name}>
+        <span className="truncate text-sm font-medium" title={name}>
           {name}
         </span>
         {description ? (
-          <span className="truncate text-xs text-muted-foreground" title={description}>
+          <span className="truncate text-sm text-muted-foreground" title={description}>
             {description}
           </span>
         ) : null}
-        <span className="mt-0.5 truncate font-mono text-lg font-semibold leading-6 tabular-nums">
+        <span className="font-display mt-1 truncate text-lg font-semibold leading-6 tabular-nums">
           {latest ? formatTrendValue(latest.value) : CALLOUT_NO_VALUE}
           {latest && unit ? (
             <span className="ml-1 text-xs font-normal text-muted-foreground">{unit}</span>
           ) : null}
         </span>
-        <span className="text-xs uppercase tracking-wider text-muted-foreground">
-          {latest ? latest.age : note}
-        </span>
+        <span className="property-label">{latest ? latest.age : note}</span>
       </div>
       {sparkline ? (
         <svg

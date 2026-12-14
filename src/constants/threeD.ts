@@ -61,6 +61,7 @@ export const CONNECTION_HINT =
 export const ASSET_SEARCH_PLACEHOLDER = 'Find an asset or tag';
 export const ASSET_SEARCH_LABEL = 'Search assets in this scene';
 export const ASSETS_PANEL_TITLE = 'Assets';
+export const ASSETS_PANEL_DESCRIPTION = 'Select an asset to find it in the model.';
 export const ASSETS_LOADING_MESSAGE = 'Loading contextualized assets…';
 export const ASSETS_FAILED_TITLE = 'The assets linked to this scene could not be loaded.';
 export const NO_ASSETS_MESSAGE =
@@ -73,7 +74,6 @@ export const FIT_SCENE_LABEL = 'Fit the whole scene';
 export const XRAY_LABEL = 'X-ray: show the other parts as ghosts';
 export const CLOSE_CALLOUT_LABEL = 'Close';
 
-export const CALLOUT_ASSET_BADGE = 'Asset';
 export const CALLOUT_FALLBACK_DESCRIPTION = 'CDF asset';
 export const CALLOUT_SIZE_LABEL = 'Size';
 export const CALLOUT_MAPPED_PARTS_LABEL = 'Mapped parts';

@@ -8,6 +8,8 @@ import {
   ASSET_SEARCH_PLACEHOLDER,
   ASSETS_FAILED_TITLE,
   ASSETS_LOADING_MESSAGE,
+  ASSETS_PANEL_DESCRIPTION,
+  ASSETS_PANEL_TITLE,
   CONNECTION_HINT,
   NO_ASSETS_MESSAGE,
 } from '../../../constants/threeD';
@@ -81,7 +83,14 @@ export function TwinAssetSearch<Asset extends TwinAsset>({
 
   return (
     <section aria-label={ASSET_SEARCH_PLACEHOLDER} className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-default p-3" onKeyDown={enterList}>
+      <div
+        className="flex shrink-0 flex-col gap-3 border-b border-default px-5 py-4"
+        onKeyDown={enterList}
+      >
+        <div>
+          <h2 className="text-base font-semibold">{ASSETS_PANEL_TITLE}</h2>
+          <p className="text-sm text-muted-foreground">{ASSETS_PANEL_DESCRIPTION}</p>
+        </div>
         <Search
           placeholder={ASSET_SEARCH_PLACEHOLDER}
           aria-label={ASSET_SEARCH_LABEL}
@@ -102,10 +111,10 @@ export function TwinAssetSearch<Asset extends TwinAsset>({
         />
       ) : null}
       {isReady && assetCount === 0 ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">{NO_ASSETS_MESSAGE}</p>
+        <p className="px-5 py-3 text-sm text-muted-foreground">{NO_ASSETS_MESSAGE}</p>
       ) : null}
       {isReady && assetCount > 0 && matches.length === 0 ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">
+        <p className="px-5 py-3 text-sm text-muted-foreground">
           No assets match “{search.trim()}”.
         </p>
       ) : null}
@@ -113,7 +122,7 @@ export function TwinAssetSearch<Asset extends TwinAsset>({
         <ul
           ref={listReference}
           onKeyDown={moveInList}
-          className="min-h-0 flex-1 overflow-y-auto p-1.5"
+          className="min-h-0 flex-1 divide-y divide-default overflow-y-auto bg-muted-background/80"
         >
           {matches.map((asset) => {
             const key = getKey(asset);
@@ -125,12 +134,10 @@ export function TwinAssetSearch<Asset extends TwinAsset>({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onSelect(asset)}
-                  className={`hud-cut flex w-full flex-col px-2.5 py-1.5 text-left [--hud-cut:4px] focus-visible:outline-2 ${
-                    isSelected ? 'bg-muted-background' : 'hover:bg-muted-background'
-                  }`}
+                  className="asset-row flex w-full cursor-pointer flex-col gap-0.5 px-5 py-3 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2"
                 >
-                  <span className="truncate font-mono text-sm font-medium">{asset.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">{getDetail(asset)}</span>
+                  <span className="truncate font-medium">{asset.name}</span>
+                  <span className="truncate text-muted-foreground">{getDetail(asset)}</span>
                 </button>
               </li>
             );
@@ -140,7 +147,7 @@ export function TwinAssetSearch<Asset extends TwinAsset>({
       {isReady && assetCount > 0 ? (
         <p
           aria-live="polite"
-          className="shrink-0 border-t border-default px-3 py-1.5 text-xs uppercase tracking-wider text-muted-foreground"
+          className="shrink-0 border-t border-default px-5 py-3 text-sm text-muted-foreground"
         >
           {formatAssetSearchMessage({
             shownCount: matches.length,

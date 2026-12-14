@@ -2952,11 +2952,12 @@
 }
 
 /*
- * Select fields, text inputs and the time range input share the app's field look, the same as the message box and the
+ * Select fields (in the chart dialog and on the pages), text inputs and the time range input share the app's field look, the same as the message box and the
  * notes fields: cut corners, a thin cyan outline, a gradient fill and a lit bottom line. The outline is the control's
  * own background showing around the fill, because clip-path would cut a real border at the corners. It brightens on
  * hover and when focused.
  */
+.neon-stage [data-slot='select-trigger'],
 .timeseries-chart-dialog
   :is(
     [data-slot='select-trigger'],
@@ -2989,6 +2990,7 @@
   transition: background 160ms ease;
 }
 
+.neon-stage [data-slot='select-trigger']:hover,
 .timeseries-chart-dialog
   :is(
     [data-slot='select-trigger'],
@@ -2998,6 +3000,7 @@
   --field-edge: color-mix(in srgb, var(--neon-cyan) 85%, transparent);
 }
 
+.neon-stage [data-slot='select-trigger']:is(:focus-visible, :focus-within),
 .timeseries-chart-dialog
   :is(
     [data-slot='select-trigger'],
@@ -3180,6 +3183,18 @@
   [role='menuitemradio'][data-checked]
   svg {
   color: var(--hud-ink);
+}
+
+/* Select options: square, with the same cyan wash on the hovered and the chosen option as the menu items. */
+[data-slot='select-content'] [data-slot='select-item'] {
+  border-radius: 0;
+  background: transparent;
+  color: var(--hud-ink-strong);
+}
+
+[data-slot='select-content'] [data-slot='select-item']:is(:hover, :focus, [data-highlighted]) {
+  background: color-mix(in srgb, var(--neon-cyan) 28%, transparent);
+  color: var(--hud-ink-hover);
 }
 
 /* Date picker: shortcuts, month heading, days and time columns. */
@@ -3494,13 +3509,33 @@
   box-shadow: 0 0 12px var(--hud-accent);
 }
 
-.callout-head {
-  background: linear-gradient(
-    120deg,
-    var(--neon-surface-deep),
-    color-mix(in srgb, var(--hud-accent) 35%, var(--neon-surface-deep))
-  );
-  color: var(--base-foreground);
+/* A data card that floats over the 3D model: the same card, with a solid surface so the model does not show through. */
+.data-card--solid {
+  background: var(--neon-surface-deep);
+  filter: drop-shadow(0 12px 28px color-mix(in srgb, var(--fjord-950) 70%, transparent));
+}
+
+.property-grid--compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* A row of the 3D view's asset list: the table row's hover wash, and a lit left edge on the picked asset. */
+.asset-row {
+  border-left: 2px solid transparent;
+  transition: background 160ms ease;
+}
+
+.asset-row:hover {
+  background: color-mix(in srgb, var(--neon-cyan) 9%, transparent);
+}
+
+.asset-row[aria-pressed='true'] {
+  border-left-color: var(--neon-cyan);
+  background: color-mix(in srgb, var(--neon-cyan) 18%, transparent);
+}
+
+.three-d-hover-label {
+  background: var(--neon-surface-deep);
 }
 
 .three-d-tools {

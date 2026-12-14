@@ -41,7 +41,7 @@ type TwinViewportProps = {
 };
 
 const HOVER_LABEL_CLASSES =
-  'hud-frame pointer-events-none invisible absolute left-0 top-0 z-20 -translate-x-1/2 -translate-y-[calc(100%+6px)] whitespace-nowrap px-2 py-0.5 font-mono text-xs text-popover-foreground [--hud-cut:4px]';
+  'data-card__id three-d-hover-label pointer-events-none invisible absolute left-0 top-0 z-20 -translate-x-1/2 -translate-y-[calc(100%+6px)] whitespace-nowrap';
 
 const OVERLAY_CLASSES = 'absolute inset-0 flex items-center justify-center bg-base-background/70';
 

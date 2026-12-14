@@ -47,14 +47,13 @@ const NODE: TwinNodeDetails = {
 const PASSPORT_ASSET = { space: 'space', externalId: '7001' };
 
 describe(TwinAssetCallout.name, () => {
-  it('shows the asset with its description, badge, size and first metadata fields', () => {
+  it('shows the asset with its description, size and first metadata fields', () => {
     renderCallout();
 
     const card = screen.getByRole('group', { name: 'CDF asset 27-PA-001' });
 
     expect(within(card).getByText('27-PA-001')).toBeInTheDocument();
     expect(within(card).getByText('Seawater lift pump')).toBeInTheDocument();
-    expect(within(card).getByText('Asset')).toBeInTheDocument();
     expect(within(card).getByText('1.2 × 0.8 × 2.0 m')).toBeInTheDocument();
     expect(within(card).getByText('2')).toBeInTheDocument();
     expect(within(card).getByText('CLASS')).toBeInTheDocument();
