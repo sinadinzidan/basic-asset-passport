@@ -1,8 +1,12 @@
+function fromEnvironment(value: string | undefined, fallback: string): string {
+  return value !== undefined && value.trim() !== '' ? value.trim() : fallback;
+}
+
 export const MODEL = {
-  space: 'sp-asset-passport',
-  externalId: 'Asset_Passport',
-  version: '1',
-  instanceSpace: 'sp-asset-passport-data',
+  space: fromEnvironment(import.meta.env.VITE_DM_SPACE, 'sp-asset-passport'),
+  externalId: fromEnvironment(import.meta.env.VITE_DM_EXTERNAL_ID, 'Asset_Passport'),
+  version: fromEnvironment(import.meta.env.VITE_DM_VERSION, '1'),
+  instanceSpace: fromEnvironment(import.meta.env.VITE_DM_INSTANCE_SPACE, 'sp-asset-passport-data'),
   views: {
     asset: 'Asset',
     equipment: 'Equipment',

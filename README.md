@@ -54,6 +54,10 @@ To work outside Fusion, set `VITE_MOCK_MODE=true` in a local `.env` (see
 and shows a banner saying so. The default is `false`. Make sure `.env` does
 not set it to `true` before building for deployment.
 
+The data model identity is set with `VITE_DM_SPACE`, `VITE_DM_EXTERNAL_ID`,
+`VITE_DM_VERSION` and `VITE_DM_INSTANCE_SPACE` (all optional; see `.env.example`).
+The mock data model uses the same values.
+
 ## Validation
 
 ```sh
