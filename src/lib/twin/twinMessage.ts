@@ -51,6 +51,12 @@ export const formatSceneSummaryMessage = (modelCount: number, assetCount: number
 export const formatNotInSceneMessage = (assetName: string): string =>
   `${assetName} is not contextualized in the open 3D scene.`;
 
+export const formatAssetInSceneMessage = (assetName: string, sceneName: string): string =>
+  `${assetName} in ${sceneName}`;
+
+export const formatAssetNotInSceneMessage = (assetName: string, sceneName: string): string =>
+  `${assetName} is not in ${sceneName}. Pick another scene.`;
+
 export const formatReadingAgeMessage = (timestamp: number, now: number): string => {
   const age = Math.max(0, now - timestamp);
 

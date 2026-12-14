@@ -58,6 +58,14 @@ describe(AssetDetailsTabs.name, () => {
     );
   });
 
+  it('offers a 3D tab after the other tabs', () => {
+    renderTabs(AssetTab.PROPERTIES);
+
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+
+    expect(tabs[tabs.length - 1]).toBe('3D');
+  });
+
   it('shows the asset properties on the properties tab', () => {
     renderTabs(AssetTab.PROPERTIES);
 

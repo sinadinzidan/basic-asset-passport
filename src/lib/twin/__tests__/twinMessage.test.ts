@@ -1,5 +1,7 @@
 import {
   formatAssetSearchMessage,
+  formatAssetInSceneMessage,
+  formatAssetNotInSceneMessage,
   formatMappedPartsMessage,
   formatMoreFieldsMessage,
   formatNotInSceneMessage,
@@ -88,6 +90,20 @@ describe(formatNotInSceneMessage.name, () => {
   it('names the asset that is not in the open scene', () => {
     expect(formatNotInSceneMessage('Pump P-101')).toBe(
       'Pump P-101 is not contextualized in the open 3D scene.',
+    );
+  });
+});
+
+describe(formatAssetInSceneMessage.name, () => {
+  it('names the asset and the scene it is shown in', () => {
+    expect(formatAssetInSceneMessage('Pump P-101', 'Platform')).toBe('Pump P-101 in Platform');
+  });
+});
+
+describe(formatAssetNotInSceneMessage.name, () => {
+  it('names the asset and the scene it is missing from, and what to do', () => {
+    expect(formatAssetNotInSceneMessage('Pump P-101', 'Platform')).toBe(
+      'Pump P-101 is not in Platform. Pick another scene.',
     );
   });
 });

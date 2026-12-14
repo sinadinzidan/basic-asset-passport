@@ -118,14 +118,23 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   icon, a maintenance status is amber and any other status is grey.
   Criticality is shown as its own value (for example "A - High criticality")
   with a colour by class: A red, B amber, C green, anything else grey.
-- Five tabs: Properties ("Asset ID: <external ID>", exactly as stored, then the
+- Six tabs: Properties ("Asset ID: <external ID>", exactly as stored, then the
   asset's properties in the same grid of label and value cells as each equipment), Equipment (the
   `Equipment` nodes whose `asset` relation points to the asset, sorted by name on the server, the first 1000,
   loaded when the tab opens, with a count badge on the tab; when the asset has more than 1,000, the tab says "Showing the
-  first 1,000 equipment, sorted by name. This asset has more."), Timeseries (see below), Notes and Documents (see below). Each equipment is a card with its name,
+  first 1,000 equipment, sorted by name. This asset has more."), Timeseries (see below), Notes, Documents (see below) and 3D (see below). Each equipment is a card with its name,
   "Equipment ID: <external ID>" and its properties as a grid of label and value
   cells. With no linked equipment the tab shows
   "No equipment linked"; a failed load shows "Equipment could not be loaded" with the reason and Retry. The Timeseries, Notes and Documents tabs carry a count badge too. The server counts all four lists (an aggregate request per list, with the same filter the list uses and no row read), so each badge is the whole number, with a thousands separator and no "+": the equipment of the asset, the series linked to it, the notes, and the uploaded documents plus the files already linked to the asset. The counts start together with the request for the asset itself, without waiting for it. While a tab's list is being counted the tab is disabled and shows no badge, except the tab that is open (Properties is never disabled). A list that could not be counted shows no badge and its tab stays open; a list with nothing in it shows "0". Adding, editing or deleting a note or document counts again.
+- The 3D tab, the last, shows the asset in the 3D view's open scene (the same scene dropdown and saved
+  scene as the 3D view, first by name until one is chosen). When the tab opens it loads the scene's models
+  and the assets contextualized to them, finds the asset among them as "See more details" does in reverse
+  (same space and external ID, else its name or tag), then zooms to the asset and highlights it in Reveal.
+  The card's head reads "<asset> in <scene>". When the scene does not have the asset it reads "<asset> is
+  not in <scene>. Pick another scene." and shows the whole scene. The viewer keeps the 3D view's hover
+  label and tools (zoom to the asset again, fit the scene, X-ray, shared with the 3D view); clicking the
+  model does not change what is highlighted, and there is no callout. Loading, no scenes, a scene with no
+  model and failures show the 3D view's own states. The viewer is created only while the tab is open.
 - The asset request reads only the asset. Each tab loads its own list when it is opened (or on load, when a shared link restores that tab).
 - Properties are every non-relation, non-JSON property the view defines and
   that has a value, labelled with the view property name. System and

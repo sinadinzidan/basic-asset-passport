@@ -12,6 +12,7 @@ import { HudPanel, PropertyGrid } from '../general';
 import { AssetDocuments } from './documents';
 import { AssetEquipment } from './equipment';
 import { AssetNotes } from './notes';
+import { AssetThreeD } from './three-d';
 import { AssetTimeseries } from './timeseries';
 
 type AssetDetailsTabsProps = {
@@ -68,6 +69,7 @@ export function AssetDetailsTabs({ asset, tabCounts }: AssetDetailsTabsProps) {
           >
             {ASSET_TAB_LABELS[AssetTab.DOCUMENTS]}
           </TabsTrigger>
+          <TabsTrigger value={AssetTab.THREE_D}>{ASSET_TAB_LABELS[AssetTab.THREE_D]}</TabsTrigger>
         </TabsList>
         <TabsPanel value={AssetTab.PROPERTIES} className="p-4">
           <div className="data-card">
@@ -88,6 +90,9 @@ export function AssetDetailsTabs({ asset, tabCounts }: AssetDetailsTabsProps) {
         </TabsPanel>
         <TabsPanel value={AssetTab.DOCUMENTS} className="p-4">
           <AssetDocuments />
+        </TabsPanel>
+        <TabsPanel value={AssetTab.THREE_D} className="p-4">
+          <AssetThreeD asset={asset} />
         </TabsPanel>
       </Tabs>
     </HudPanel>
