@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { AssetsView } from '../../enums/assetsView';
 import { AssetTab } from '../../enums/assetTab';
 import { DEFAULT_NAVIGATION_STATE, parseNavigationState } from '../navigationState';
 
@@ -124,5 +125,77 @@ describe(parseNavigationState.name, () => {
     const state = parseNavigationState(JSON.stringify({ isAssistantOpen: value }));
 
     expect(state).not.toHaveProperty('isAssistantOpen');
+  });
+
+  it('restores the list view', () => {
+    const state = parseNavigationState(JSON.stringify({ assetsView: AssetsView.LIST }));
+
+    expect(state.assetsView).toBe(AssetsView.LIST);
+  });
+
+  it.each([AssetsView.THREE_D, 'OTHER', 1, null])('opens the 3D view for %j', (assetsView) => {
+    expect(parseNavigationState(JSON.stringify({ assetsView }))).not.toHaveProperty('assetsView');
+  });
+
+  it('restores the scene, the pick, the asset search and X-ray of the 3D view', () => {
+    const initialState = JSON.stringify({
+      twinScene: ' scene:a ',
+      twinRevisionId: 4,
+      twinNodeId: 9,
+      twinAssetSearch: 'P-101',
+      isTwinGhost: true,
+    });
+
+    expect(parseNavigationState(initialState)).toMatchObject({
+      twinScene: 'scene:a',
+      twinRevisionId: 4,
+      twinNodeId: 9,
+      twinAssetSearch: 'P-101',
+      isTwinGhost: true,
+    });
+  });
+
+  it('drops a blank scene and a blank asset search', () => {
+    const state = parseNavigationState(JSON.stringify({ twinScene: '  ', twinAssetSearch: '' }));
+
+    expect(state).not.toHaveProperty('twinScene');
+    expect(state).not.toHaveProperty('twinAssetSearch');
+  });
+
+  it.each([
+    [{ twinRevisionId: 4 }],
+    [{ twinNodeId: 9 }],
+    [{ twinRevisionId: 'x', twinNodeId: 9 }],
+    [{ twinRevisionId: 0, twinNodeId: 9 }],
+    [{ twinRevisionId: 4, twinNodeId: -1 }],
+  ])('drops a pick that is not a whole revision and node (%j)', (pick) => {
+    const state = parseNavigationState(JSON.stringify(pick));
+
+    expect(state).not.toHaveProperty('twinRevisionId');
+    expect(state).not.toHaveProperty('twinNodeId');
+  });
+
+  it.each([false, 'true', 1, null])('leaves X-ray off for %j', (isTwinGhost) => {
+    expect(parseNavigationState(JSON.stringify({ isTwinGhost }))).not.toHaveProperty('isTwinGhost');
+  });
+
+  it('restores the asset waiting to be shown in 3D', () => {
+    const initialState = JSON.stringify({ threeDAsset: selectedAsset });
+
+    expect(parseNavigationState(initialState).threeDAsset).toEqual(selectedAsset);
+  });
+
+  it('drops an asset to show in 3D when the list is shown, an asset is open or it is not an identifier', () => {
+    expect(
+      parseNavigationState(
+        JSON.stringify({ assetsView: AssetsView.LIST, threeDAsset: selectedAsset }),
+      ),
+    ).not.toHaveProperty('threeDAsset');
+    expect(
+      parseNavigationState(JSON.stringify({ selectedAsset, threeDAsset: selectedAsset })),
+    ).not.toHaveProperty('threeDAsset');
+    expect(parseNavigationState(JSON.stringify({ threeDAsset: { space: 1 } }))).not.toHaveProperty(
+      'threeDAsset',
+    );
   });
 });

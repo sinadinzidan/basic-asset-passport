@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AssetsView } from '../../enums/assetsView';
 import { AssetTab } from '../../enums/assetTab';
 import { parseNavigationState } from '../../lib/navigationState';
 import type { NavigationState } from '../../types/navigation';
@@ -252,5 +253,198 @@ describe(createNavigationStore.name, () => {
     store.getState().actions.selectAsset(selectedAsset);
 
     expect(store.getState().navigationState.isAssistantOpen).toBe(true);
+  });
+
+  it('opens on the 3D view and leaves it out of the state', () => {
+    const store = makeStore();
+
+    expect(store.getState().navigationState).not.toHaveProperty('assetsView');
+  });
+
+  it('shows the list and reports it', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeAssetsView(AssetsView.LIST);
+
+    expect(store.getState().navigationState.assetsView).toBe(AssetsView.LIST);
+    expect(onChange).toHaveBeenCalledWith({ ...FIRST_PAGE_STATE, assetsView: AssetsView.LIST });
+  });
+
+  it('leaves the view out of the state when the 3D view is shown again', () => {
+    const store = makeStore({ assetsView: AssetsView.LIST });
+
+    store.getState().actions.changeAssetsView(AssetsView.THREE_D);
+
+    expect(store.getState().navigationState).not.toHaveProperty('assetsView');
+    expect(onChange).toHaveBeenCalledWith(FIRST_PAGE_STATE);
+  });
+
+  it('does not report a view that is already shown', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeAssetsView(AssetsView.THREE_D);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the open asset and the 3D state when the view changes', () => {
+    const store = makeStore({ selectedAsset, twinRevisionId: 4, twinNodeId: 9 });
+
+    store.getState().actions.changeAssetsView(AssetsView.LIST);
+    store.getState().actions.changeAssetsView(AssetsView.THREE_D);
+
+    expect(store.getState().navigationState).toMatchObject({
+      selectedAsset,
+      twinRevisionId: 4,
+      twinNodeId: 9,
+    });
+  });
+
+  it('changes the scene, reports it and clears the pick and the asset search', () => {
+    const store = makeStore({
+      twinScene: 'scene:a',
+      twinRevisionId: 4,
+      twinNodeId: 9,
+      twinAssetSearch: 'pump',
+    });
+
+    store.getState().actions.changeTwinScene('scene:b');
+
+    expect(store.getState().navigationState).toEqual({ ...FIRST_PAGE_STATE, twinScene: 'scene:b' });
+    expect(onChange).toHaveBeenCalledWith({ ...FIRST_PAGE_STATE, twinScene: 'scene:b' });
+  });
+
+  it('does not report a scene that did not change', () => {
+    const store = makeStore({ twinScene: 'scene:a' });
+
+    store.getState().actions.changeTwinScene('scene:a');
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('picks an asset of the 3D view and reports it', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinPick({ revisionId: 4, nodeId: 9 });
+
+    expect(store.getState().navigationState).toMatchObject({ twinRevisionId: 4, twinNodeId: 9 });
+    expect(onChange).toHaveBeenCalledWith({
+      ...FIRST_PAGE_STATE,
+      twinRevisionId: 4,
+      twinNodeId: 9,
+    });
+  });
+
+  it('clears the pick', () => {
+    const store = makeStore({ twinRevisionId: 4, twinNodeId: 9 });
+
+    store.getState().actions.changeTwinPick(null);
+
+    expect(store.getState().navigationState).not.toHaveProperty('twinRevisionId');
+    expect(store.getState().navigationState).not.toHaveProperty('twinNodeId');
+  });
+
+  it('does not report a pick that did not change', () => {
+    const store = makeStore({ twinRevisionId: 4, twinNodeId: 9 });
+
+    store.getState().actions.changeTwinPick({ revisionId: 4, nodeId: 9 });
+    store.getState().actions.changeTwinPick({ revisionId: 4, nodeId: 9 });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('changes the asset search of the 3D view and leaves a cleared one out', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinAssetSearch('pump');
+    expect(store.getState().navigationState.twinAssetSearch).toBe('pump');
+
+    store.getState().actions.changeTwinAssetSearch('');
+    expect(store.getState().navigationState).not.toHaveProperty('twinAssetSearch');
+  });
+
+  it('does not report an asset search that did not change', () => {
+    const store = makeStore({ twinAssetSearch: 'pump' });
+
+    store.getState().actions.changeTwinAssetSearch('pump');
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('turns X-ray on and leaves the flag out when it is off', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinGhost(true);
+    expect(store.getState().navigationState.isTwinGhost).toBe(true);
+
+    store.getState().actions.changeTwinGhost(false);
+    expect(store.getState().navigationState).not.toHaveProperty('isTwinGhost');
+  });
+
+  it('does not report X-ray when it is already as asked', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinGhost(false);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('shows an asset in 3D: opens the view, keeps it pending and clears the pick and the search', () => {
+    const store = makeStore({
+      twinScene: 'scene:a',
+      twinRevisionId: 4,
+      twinNodeId: 9,
+      twinAssetSearch: 'pump',
+    });
+
+    store.getState().actions.showAssetInThreeD(selectedAsset);
+
+    const expected = {
+      ...FIRST_PAGE_STATE,
+      twinScene: 'scene:a',
+      threeDAsset: selectedAsset,
+    };
+
+    expect(store.getState().navigationState).toEqual(expected);
+    expect(onChange).toHaveBeenCalledWith(expected);
+  });
+
+  it('closes the open asset and the list when an asset is shown in 3D', () => {
+    const store = makeStore({ selectedAsset, assetsView: AssetsView.LIST });
+
+    store.getState().actions.showAssetInThreeD({ space: 'asset-space', externalId: 'asset-2' });
+
+    expect(store.getState().navigationState.selectedAsset).toBeNull();
+    expect(store.getState().navigationState).not.toHaveProperty('assetsView');
+  });
+
+  it('picks the shown asset and stops waiting for it when it is found in the scene', () => {
+    const store = makeStore({ threeDAsset: selectedAsset });
+
+    store.getState().actions.resolveThreeDAsset({ revisionId: 4, nodeId: 9 });
+
+    expect(store.getState().navigationState).toEqual({
+      ...FIRST_PAGE_STATE,
+      twinRevisionId: 4,
+      twinNodeId: 9,
+    });
+  });
+
+  it('stops waiting for the shown asset when it is not in the scene', () => {
+    const store = makeStore({ threeDAsset: selectedAsset });
+
+    store.getState().actions.resolveThreeDAsset(null);
+
+    expect(store.getState().navigationState).toEqual({
+      ...FIRST_PAGE_STATE,
+    });
+  });
+
+  it('forgets the asset to show when the view changes', () => {
+    const store = makeStore({ threeDAsset: selectedAsset });
+
+    store.getState().actions.changeAssetsView(AssetsView.THREE_D);
+
+    expect(store.getState().navigationState).not.toHaveProperty('threeDAsset');
   });
 });

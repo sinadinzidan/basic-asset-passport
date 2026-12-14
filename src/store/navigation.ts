@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
+import { AssetsView, DEFAULT_ASSETS_VIEW } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
 import { DEFAULT_NAVIGATION_STATE } from '../lib/navigationState';
 import type { NavigationState, NavigationStore } from '../types/navigation';
@@ -15,7 +16,20 @@ export function createNavigationStore({
 }: NavigationStoreOptions = {}): StoreApi<NavigationStore> {
   return createStore<NavigationStore>()((set, get) => {
     function update(patch: Partial<NavigationState>): void {
-      const { timeseriesChart, searchQuery, assetTableCursors, isAssistantOpen, ...rest } = {
+      const {
+        timeseriesChart,
+        searchQuery,
+        assetTableCursors,
+        isAssistantOpen,
+        assetsView,
+        twinScene,
+        twinRevisionId,
+        twinNodeId,
+        twinAssetSearch,
+        isTwinGhost,
+        threeDAsset,
+        ...rest
+      } = {
         ...get().navigationState,
         ...patch,
       };
@@ -26,6 +40,14 @@ export function createNavigationStore({
         ...(timeseriesChart ? { timeseriesChart } : {}),
         ...(assetTableCursors && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
         ...(isAssistantOpen ? { isAssistantOpen } : {}),
+        ...(assetsView === AssetsView.LIST ? { assetsView } : {}),
+        ...(twinScene ? { twinScene } : {}),
+        ...(twinRevisionId !== undefined && twinNodeId !== undefined
+          ? { twinRevisionId, twinNodeId }
+          : {}),
+        ...(twinAssetSearch ? { twinAssetSearch } : {}),
+        ...(isTwinGhost ? { isTwinGhost } : {}),
+        ...(threeDAsset ? { threeDAsset } : {}),
       };
 
       set({ navigationState });
@@ -64,6 +86,60 @@ export function createNavigationStore({
 
           update({ isAssistantOpen: isOpen });
         },
+        changeAssetsView: (assetsView) => {
+          const { navigationState } = get();
+
+          if (
+            assetsView === (navigationState.assetsView ?? DEFAULT_ASSETS_VIEW) &&
+            !navigationState.threeDAsset
+          ) {
+            return;
+          }
+
+          update({ assetsView, threeDAsset: undefined });
+        },
+        changeTwinScene: (twinScene) => {
+          if (twinScene === (get().navigationState.twinScene ?? '')) return;
+
+          update({
+            twinScene,
+            twinRevisionId: undefined,
+            twinNodeId: undefined,
+            twinAssetSearch: undefined,
+          });
+        },
+        changeTwinPick: (pick) => {
+          const { twinRevisionId, twinNodeId } = get().navigationState;
+
+          if (pick?.revisionId === twinRevisionId && pick?.nodeId === twinNodeId) return;
+
+          update({ twinRevisionId: pick?.revisionId, twinNodeId: pick?.nodeId });
+        },
+        changeTwinAssetSearch: (twinAssetSearch) => {
+          if (twinAssetSearch === (get().navigationState.twinAssetSearch ?? '')) return;
+
+          update({ twinAssetSearch });
+        },
+        changeTwinGhost: (isGhost) => {
+          if (isGhost === Boolean(get().navigationState.isTwinGhost)) return;
+
+          update({ isTwinGhost: isGhost });
+        },
+        showAssetInThreeD: (assetIdentifier) =>
+          update({
+            selectedAsset: null,
+            timeseriesChart: undefined,
+            assetsView: AssetsView.THREE_D,
+            threeDAsset: assetIdentifier,
+            twinRevisionId: undefined,
+            twinNodeId: undefined,
+            twinAssetSearch: undefined,
+          }),
+        resolveThreeDAsset: (pick) =>
+          update({
+            threeDAsset: undefined,
+            ...(pick ? { twinRevisionId: pick.revisionId, twinNodeId: pick.nodeId } : {}),
+          }),
       },
     };
   });

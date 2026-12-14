@@ -1,3 +1,4 @@
+import { AssetsView } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
 import { NavigationStateSchema } from '../schemas/navigation';
 import type { NavigationState } from '../types/navigation';
@@ -14,8 +15,19 @@ export function parseNavigationState(initialState: string | undefined): Navigati
 
   if (!parsed.success) return DEFAULT_NAVIGATION_STATE;
 
-  const { selectedAsset, activeAssetTab, searchQuery, assetTableCursors, timeseriesChart } =
-    parsed.data;
+  const {
+    selectedAsset,
+    activeAssetTab,
+    searchQuery,
+    assetTableCursors,
+    timeseriesChart,
+    assetsView,
+    twinScene,
+    twinRevisionId,
+    twinNodeId,
+    twinAssetSearch,
+    threeDAsset,
+  } = parsed.data;
 
   return {
     selectedAsset,
@@ -24,6 +36,14 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     ...(selectedAsset && timeseriesChart ? { timeseriesChart } : {}),
     ...(!searchQuery && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
     ...(parsed.data.isAssistantOpen ? { isAssistantOpen: true } : {}),
+    ...(assetsView === AssetsView.LIST ? { assetsView } : {}),
+    ...(twinScene ? { twinScene } : {}),
+    ...(twinRevisionId !== undefined && twinNodeId !== undefined
+      ? { twinRevisionId, twinNodeId }
+      : {}),
+    ...(twinAssetSearch ? { twinAssetSearch } : {}),
+    ...(parsed.data.isTwinGhost ? { isTwinGhost: true } : {}),
+    ...(assetsView !== AssetsView.LIST && !selectedAsset && threeDAsset ? { threeDAsset } : {}),
   };
 }
 
