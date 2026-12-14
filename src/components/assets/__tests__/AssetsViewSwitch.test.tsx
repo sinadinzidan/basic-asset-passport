@@ -13,7 +13,7 @@ describe(AssetsViewSwitch.name, () => {
 
     const tabs = screen.getAllByRole('tab');
 
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['3D', 'List']);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['List', '3D']);
     expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'false');
   });
