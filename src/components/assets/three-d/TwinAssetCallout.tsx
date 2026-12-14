@@ -37,6 +37,7 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
   const {
     isLookingUp,
     hasLookupFailed,
+    lookupReason,
     retryLookup,
     canOpenDetails,
     openDetails,
@@ -138,12 +139,15 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
             </p>
           ) : null}
           {hasLookupFailed ? (
-            <p className="flex items-center justify-between gap-2 text-sm text-critical-foreground-strong">
-              {CALLOUT_LOOKUP_ERROR_MESSAGE}
+            <div className="flex items-center justify-between gap-2 text-sm text-critical-foreground-strong">
+              <p className="min-w-0">
+                {CALLOUT_LOOKUP_ERROR_MESSAGE}
+                {lookupReason ? <span className="block break-words">{lookupReason}</span> : null}
+              </p>
               <GeneralButton type="button" variant="outline" size="sm" onClick={retryLookup}>
                 {RETRY_LABEL}
               </GeneralButton>
-            </p>
+            </div>
           ) : null}
           {!isLookingUp && !hasLookupFailed && !canOpenDetails ? (
             <p className="text-sm text-muted-foreground">{CALLOUT_NOT_IN_REGISTER_MESSAGE}</p>

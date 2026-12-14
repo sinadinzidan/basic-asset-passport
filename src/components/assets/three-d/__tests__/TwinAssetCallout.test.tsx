@@ -137,6 +137,18 @@ describe(TwinAssetCallout.name, () => {
     expect(screen.getByRole('button', { name: 'See more details' })).toBeDisabled();
   });
 
+  it('shows the reason a lookup failed', async () => {
+    const findPassportAsset = vi.fn(() =>
+      Promise.reject(new Error('The Asset view was not found in the Asset_Passport data model.')),
+    );
+
+    renderCallout({ lookup: { findPassportAsset } });
+
+    expect(
+      await screen.findByText('The Asset view was not found in the Asset_Passport data model.'),
+    ).toBeInTheDocument();
+  });
+
   it('offers to retry a failed lookup', async () => {
     const findPassportAsset = vi
       .fn()

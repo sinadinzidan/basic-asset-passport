@@ -1,6 +1,7 @@
 import { CALLOUT_SERIES_LIMIT } from '../../../../constants/threeD';
 import { TimeseriesPreviewKind } from '../../../../enums/timeseriesPreviewKind';
 import { getPropertyValue } from '../../../../lib/assetProperties';
+import { getErrorReason } from '../../../../lib/errorReason';
 import {
   getTimeseriesKey,
   getTimeseriesName,
@@ -48,7 +49,7 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
   return {
     isLookingUp: lookup.isPending,
     hasLookupFailed: lookup.isError,
-    lookupError: lookup.error,
+    lookupReason: getErrorReason(lookup.error),
     retryLookup: lookup.retry,
     isInRegister: lookup.data !== undefined,
     canOpenDetails: lookup.data !== undefined,
