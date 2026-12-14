@@ -23,6 +23,21 @@ describe(IconActionButton.name, () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('reports its pressed state when it is a toggle', () => {
+    renderButton({ isPressed: true });
+
+    expect(screen.getByRole('button', { name: 'View manual' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('is not a toggle unless told so', () => {
+    renderButton();
+
+    expect(screen.getByRole('button', { name: 'View manual' })).not.toHaveAttribute('aria-pressed');
+  });
+
   it('does not run the action while disabled', async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();

@@ -1,0 +1,111 @@
+import { CALLOUT_SERIES_LIMIT } from '../../../../constants/threeD';
+import { TimeseriesPreviewKind } from '../../../../enums/timeseriesPreviewKind';
+import { getPropertyValue } from '../../../../lib/assetProperties';
+import {
+  getTimeseriesKey,
+  getTimeseriesName,
+  getTimeseriesUnit,
+  isNonNumericTimeseries,
+} from '../../../../lib/timeseriesProperties';
+import { formatReadingAgeMessage } from '../../../../lib/twin/twinMessage';
+import type { AssetInstanceDetails } from '../../../../types/asset';
+import type { TwinSceneAsset } from '../../../../types/scene';
+import type { CalloutSeriesItem } from '../../../../types/threeDCallout';
+import { useNavigationState } from '../../../general/useNavigationState';
+import { useAssetTimeseries } from '../../timeseries/useAssetTimeseries';
+import {
+  useRecentTimeseriesTrends,
+  type RecentTimeseriesTrends,
+} from '../../timeseries/useRecentTimeseriesTrends';
+import { usePassportAsset } from '../usePassportAsset';
+
+const NO_TIMESERIES: AssetInstanceDetails[] = [];
+const DESCRIPTION_PROPERTY = 'description';
+
+type TrendsState = Pick<
+  ReturnType<typeof useRecentTimeseriesTrends>,
+  'data' | 'isError' | 'isPending'
+>;
+
+export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
+  const selectAsset = useNavigationState((store) => store.actions.selectAsset);
+  const lookup = usePassportAsset(asset);
+  const series = useAssetTimeseries(lookup.data, CALLOUT_SERIES_LIMIT);
+
+  const allSeries = series.data?.items ?? NO_TIMESERIES;
+  const trends = useRecentTimeseriesTrends(
+    allSeries
+      .filter((timeseries) => !isNonNumericTimeseries(timeseries))
+      .map(({ space, externalId }) => ({ space, externalId })),
+  );
+
+  const items = allSeries.map((timeseries) => toSeriesItem(timeseries, trends));
+
+  function openDetails(): void {
+    if (lookup.data) selectAsset(lookup.data);
+  }
+
+  return {
+    isLookingUp: lookup.isPending,
+    hasLookupFailed: lookup.isError,
+    lookupError: lookup.error,
+    retryLookup: lookup.retry,
+    isInRegister: lookup.data !== undefined,
+    canOpenDetails: lookup.data !== undefined,
+    openDetails,
+    items,
+    hasMoreSeries: series.data?.hasMore ?? false,
+    canShowSeries: lookup.isPending || lookup.data !== undefined,
+    isLoadingSeries: lookup.isPending || (lookup.data !== undefined && series.isPending),
+    hasSeriesFailed: series.isError,
+    seriesError: series.error,
+    retrySeries: series.retry,
+  };
+}
+
+function toSeriesItem(timeseries: AssetInstanceDetails, trends: TrendsState): CalloutSeriesItem {
+  const description = getPropertyValue(timeseries, DESCRIPTION_PROPERTY);
+  const base = {
+    key: getTimeseriesKey(timeseries),
+    name: getTimeseriesName(timeseries),
+    description,
+    unit: getTimeseriesUnit(timeseries),
+  };
+
+  if (isNonNumericTimeseries(timeseries)) {
+    return { ...base, preview: { kind: TimeseriesPreviewKind.NON_NUMERIC }, latest: undefined };
+  }
+
+  if (trends.isError) {
+    return { ...base, preview: { kind: TimeseriesPreviewKind.UNAVAILABLE }, latest: undefined };
+  }
+
+  if (trends.isPending || trends.data === undefined) {
+    return { ...base, preview: { kind: TimeseriesPreviewKind.LOADING }, latest: undefined };
+  }
+
+  return { ...base, ...readRecentTrend(timeseries, trends.data) };
+}
+
+function readRecentTrend(
+  timeseries: AssetInstanceDetails,
+  { trends, fetchedAt }: RecentTimeseriesTrends,
+): Pick<CalloutSeriesItem, 'preview' | 'latest'> {
+  const trend = trends.get(getTimeseriesKey(timeseries));
+
+  if (trend?.hasFailed) {
+    return { preview: { kind: TimeseriesPreviewKind.UNAVAILABLE }, latest: undefined };
+  }
+
+  const points = trend?.points ?? [];
+  const last = points[points.length - 1];
+
+  if (last === undefined) {
+    return { preview: { kind: TimeseriesPreviewKind.EMPTY }, latest: undefined };
+  }
+
+  return {
+    preview: { kind: TimeseriesPreviewKind.READY, points },
+    latest: { value: last.value, age: formatReadingAgeMessage(last.timestamp, fetchedAt) },
+  };
+}

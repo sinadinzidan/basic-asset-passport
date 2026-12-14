@@ -1,0 +1,56 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { makeNavigationStore } from '../../../__mocks__/navigation';
+import { AssetsView } from '../../../enums/assetsView';
+import { NavigationStoreContext } from '../../../hooks/general/useNavigationState';
+import { AssetsViewSwitch } from '../AssetsViewSwitch';
+
+describe(AssetsViewSwitch.name, () => {
+  it('offers 3D and List, with 3D chosen by default', () => {
+    renderSwitch();
+
+    const tabs = screen.getAllByRole('tab');
+
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['3D', 'List']);
+    expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('is named for assistive technology', () => {
+    renderSwitch();
+
+    expect(screen.getByRole('tablist', { name: 'Asset view' })).toBeInTheDocument();
+  });
+
+  it('shows the list when the state says so', () => {
+    renderSwitch(AssetsView.LIST);
+
+    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('switches to the list and back, keeping the state in the navigation store', async () => {
+    const store = renderSwitch();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'List' }));
+
+    expect(store.getState().navigationState.assetsView).toBe(AssetsView.LIST);
+
+    await userEvent.click(screen.getByRole('tab', { name: '3D' }));
+
+    expect(store.getState().navigationState).not.toHaveProperty('assetsView');
+  });
+});
+
+function renderSwitch(assetsView?: AssetsView) {
+  const store = makeNavigationStore(assetsView ? { assetsView } : {});
+
+  render(
+    <NavigationStoreContext.Provider value={store}>
+      <AssetsViewSwitch />
+    </NavigationStoreContext.Provider>,
+  );
+
+  return store;
+}

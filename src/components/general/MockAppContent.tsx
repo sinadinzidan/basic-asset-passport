@@ -1,5 +1,9 @@
 import { AgentClientContext } from '../../hooks/agents/useAgentClient';
 import { DocumentFileClientContext } from '../../hooks/assets/documents/useDocumentFileClient';
+import { ThreeDClientContext } from '../../hooks/assets/three-d/useThreeDClient';
+import { UseTwinNodeContext } from '../../hooks/assets/three-d/useTwinNode';
+import { UseTwinSceneContextContext } from '../../hooks/assets/three-d/useTwinSceneContext';
+import { UseTwinScenesContext } from '../../hooks/assets/three-d/useTwinScenes';
 import { TimeseriesClientContext } from '../../hooks/assets/timeseries/useTimeseriesClient';
 import { AssetClientContext } from '../../hooks/assets/useAssetClient';
 import { Assets } from '../../pages/assets/Assets';
@@ -14,13 +18,25 @@ type MockAppContentProps = {
 };
 
 export function MockAppContent({ mockContexts }: MockAppContentProps) {
+  const { sceneRepository, threeDModelRepository } = mockContexts;
+  const scenes = { createSceneRepository: () => sceneRepository };
+  const models = { createThreeDModelRepository: () => threeDModelRepository };
+
   return (
     <NavigationProvider api={null}>
       <MockModeNotice />
       <AssetClientContext.Provider value={mockContexts.assetContext}>
         <DocumentFileClientContext.Provider value={mockContexts.documentFileContext}>
           <TimeseriesClientContext.Provider value={mockContexts.timeseriesContext}>
-            <Assets />
+            <ThreeDClientContext.Provider value={mockContexts.threeDContext}>
+              <UseTwinScenesContext.Provider value={scenes}>
+                <UseTwinSceneContextContext.Provider value={models}>
+                  <UseTwinNodeContext.Provider value={models}>
+                    <Assets />
+                  </UseTwinNodeContext.Provider>
+                </UseTwinSceneContextContext.Provider>
+              </UseTwinScenesContext.Provider>
+            </ThreeDClientContext.Provider>
           </TimeseriesClientContext.Provider>
         </DocumentFileClientContext.Provider>
       </AssetClientContext.Provider>

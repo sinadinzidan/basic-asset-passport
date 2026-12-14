@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -7,11 +7,18 @@ import {
   makeMockAssetContext,
   makeMockDocumentFileContext,
 } from '../../../__mocks__/mockAssetContext';
+import { makeMockThreeDContext } from '../../../__mocks__/mockThreeDContext';
+import {
+  makeMockSceneRepository,
+  makeMockThreeDModelRepository,
+} from '../../../__mocks__/mockThreeDRepositories';
 import { makeMockTimeseriesContext } from '../../../__mocks__/mockTimeseriesContext';
 import { makeQueryClientWrapper } from '../../../__mocks__/QueryClientWrapper';
 import { ASSISTANT_LABEL } from '../../../constants/agents';
 import type { MockContexts } from '../../../types/mockContext';
 import { MockAppContent } from '../MockAppContent';
+
+const FIRST_ASSET_BUTTON = /^Cooling Water Pump 1(?!\d)/;
 
 describe(MockAppContent.name, () => {
   function renderContent() {
@@ -26,10 +33,50 @@ describe(MockAppContent.name, () => {
     expect(screen.getByText(/showing dummy data/i)).toBeInTheDocument();
   });
 
-  it('shows the asset table from the dummy data, with its counts', async () => {
+  it('opens on the 3D view and says plainly that the dummy data has no 3D model', async () => {
     renderContent();
 
-    expect(await screen.findByRole('heading', { name: 'Asset register' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('combobox', { name: 'Scene' })).toHaveTextContent(
+      'Mock scene (no 3D model)',
+    );
+    expect(await screen.findByText('3D view unavailable')).toBeInTheDocument();
+    expect(
+      screen.getByText('Reason: The 3D viewer is not available in mock mode.'),
+    ).toBeInTheDocument();
+  });
+
+  it('lists the dummy register assets beside the viewer', async () => {
+    renderContent();
+
+    expect(await screen.findByText('25 contextualized assets')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: FIRST_ASSET_BUTTON })).toBeInTheDocument();
+  });
+
+  it('shows the callout of a picked asset without a viewport and opens its asset page', async () => {
+    const user = userEvent.setup();
+
+    renderContent();
+    await user.click(await screen.findByRole('button', { name: FIRST_ASSET_BUTTON }));
+
+    const callout = await screen.findByRole('group', { name: 'CDF asset Cooling Water Pump 1' });
+    const seeMore = await within(callout).findByRole('button', { name: 'See more details' });
+
+    await waitFor(() => expect(seeMore).toBeEnabled());
+    await user.click(seeMore);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Cooling Water Pump 1' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the asset table from the dummy data, with its counts, in the list view', async () => {
+    const user = userEvent.setup();
+
+    renderContent();
+    await user.click(await screen.findByRole('tab', { name: 'List' }));
+
+    expect(await screen.findByRole('table', { name: 'Assets' })).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('group', { name: 'Assets' })).toHaveTextContent('25'),
     );
@@ -54,5 +101,8 @@ function makeMockContexts(): MockContexts {
     documentFileContext: makeMockDocumentFileContext(assetContext),
     timeseriesContext: makeMockTimeseriesContext(),
     agentContext: makeMockAgentContext(),
+    threeDContext: makeMockThreeDContext(),
+    sceneRepository: makeMockSceneRepository(),
+    threeDModelRepository: makeMockThreeDModelRepository(),
   };
 }

@@ -1,0 +1,282 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { makeInstanceDetails } from '../../../../__mocks__/assets';
+import { makeLimitedList } from '../../../../__mocks__/lists';
+import { makeNavigationStore } from '../../../../__mocks__/navigation';
+import { makeTwinSceneAsset, PLATFORM_MODEL } from '../../../../__mocks__/threeD';
+import {
+  makeThreeDWrapper,
+  THREE_D_TEST_NOW,
+  type ThreeDTestOptions,
+} from '../../../../__mocks__/ThreeDTestWrapper';
+import type { TwinNodeDetails } from '../../../../types/twin';
+import { TwinAssetCallout } from '../TwinAssetCallout';
+
+const ASSET = makeTwinSceneAsset({
+  assetKey: 'space:7001',
+  name: '27-PA-001',
+  description: 'Seawater lift pump',
+  metadata: [
+    { key: 'SITE', value: 'VPH' },
+    { key: 'AREA', value: 'Utilities' },
+    { key: 'SYSTEM', value: '27' },
+    { key: 'TYPE', value: 'Pump' },
+    { key: 'VENDOR', value: 'Framo' },
+    { key: 'CLASS', value: 'Rotating' },
+    { key: 'SAP', value: '1004211' },
+  ],
+  nodeId: 42,
+  treeIndex: 900,
+  subtreeSize: 120,
+  mappedNodeCount: 2,
+  revisionId: PLATFORM_MODEL.revisionId,
+});
+
+const NODE: TwinNodeDetails = {
+  nodeId: 42,
+  treeIndex: 900,
+  name: 'PUMP-ASSY',
+  depth: 5,
+  subtreeSize: 120,
+  box: { min: [0, 0, 0], max: [1.2, 0.8, 2] },
+  properties: [],
+};
+
+const PASSPORT_ASSET = { space: 'space', externalId: '7001' };
+
+describe(TwinAssetCallout.name, () => {
+  it('shows the asset with its description, badge, size and first metadata fields', () => {
+    renderCallout();
+
+    const card = screen.getByRole('group', { name: 'CDF asset 27-PA-001' });
+
+    expect(within(card).getByText('27-PA-001')).toBeInTheDocument();
+    expect(within(card).getByText('Seawater lift pump')).toBeInTheDocument();
+    expect(within(card).getByText('Asset')).toBeInTheDocument();
+    expect(within(card).getByText('1.2 × 0.8 × 2.0 m')).toBeInTheDocument();
+    expect(within(card).getByText('2')).toBeInTheDocument();
+    expect(within(card).getByText('CLASS')).toBeInTheDocument();
+  });
+
+  it('shows six metadata fields and counts the rest', () => {
+    renderCallout();
+
+    expect(screen.queryByText('SAP')).not.toBeInTheDocument();
+    expect(screen.getByText('+1 more field')).toBeInTheDocument();
+  });
+
+  it('falls back to a generic description', () => {
+    renderCallout({ asset: { ...ASSET, description: undefined } });
+
+    expect(screen.getByText('CDF asset')).toBeInTheDocument();
+  });
+
+  it('keeps the details scrollable from the keyboard', () => {
+    renderCallout();
+
+    expect(screen.getByRole('region', { name: 'Asset details' })).toHaveAttribute('tabindex', '0');
+  });
+
+  it('closes from its close button', async () => {
+    const onClose = vi.fn();
+
+    renderCallout({ onClose });
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('has no close button without a handler', () => {
+    renderCallout();
+
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+  });
+
+  it('shows the whole asset id on hover when it is cut short', () => {
+    renderCallout();
+
+    expect(screen.getByText(ASSET.assetKey)).toHaveAttribute('title', ASSET.assetKey);
+  });
+
+  it('leaves the size out until the asset’s own node is loaded', () => {
+    renderCallout({ node: { ...NODE, nodeId: 99 } });
+
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('ends with See more details, which opens the asset in the register', async () => {
+    const store = makeNavigationStore();
+
+    renderCallout({
+      lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+      store,
+    });
+    const button = await screen.findByRole('button', { name: 'See more details' });
+
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+
+    expect(store.getState().navigationState.selectedAsset).toEqual(PASSPORT_ASSET);
+  });
+
+  it('says so, and cannot open details, when the asset is not in the register', async () => {
+    renderCallout();
+
+    expect(await screen.findByText('This asset is not in the asset register.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'See more details' })).toBeDisabled();
+    expect(screen.queryByRole('region', { name: 'Time series' })).not.toBeInTheDocument();
+  });
+
+  it('says it is looking the asset up while it waits', () => {
+    renderCallout({
+      lookup: { findPassportAsset: vi.fn(() => new Promise<null>(() => undefined)) },
+    });
+
+    expect(screen.getByText('Looking up the asset in the register…')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'See more details' })).toBeDisabled();
+  });
+
+  it('offers to retry a failed lookup', async () => {
+    const findPassportAsset = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('403 Forbidden'))
+      .mockResolvedValue(PASSPORT_ASSET);
+
+    renderCallout({ lookup: { findPassportAsset } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'See more details' })).toBeEnabled(),
+    );
+  });
+
+  describe('time series', () => {
+    it('lists the series of the asset with the latest value, unit, age and trend', async () => {
+      renderCallout({
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        series: [makeSeries('PI.1', 'Discharge pressure', 'bar')],
+        trends: [
+          {
+            space: 'ts',
+            externalId: 'PI.1',
+            points: [
+              { timestamp: THREE_D_TEST_NOW - 3_600_000, value: 6.5 },
+              { timestamp: THREE_D_TEST_NOW - 600_000, value: 7.25 },
+            ],
+          },
+        ],
+      });
+
+      const section = await screen.findByRole('region', { name: 'Time series' });
+
+      expect(await within(section).findByText('7.25')).toBeInTheDocument();
+      expect(within(section).getByText('Discharge pressure')).toBeInTheDocument();
+      expect(within(section).getByText('bar')).toBeInTheDocument();
+      expect(within(section).getByText('10 min ago')).toBeInTheDocument();
+      expect(within(section).getByText('30-minute averages over the last 24 hours')).toBeVisible();
+    });
+
+    it('shows a dash and a note for a series with no data in the last 24 hours', async () => {
+      renderCallout({
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        series: [makeSeries('PI.1', 'Discharge pressure', 'bar')],
+        trends: [{ space: 'ts', externalId: 'PI.1', points: [] }],
+      });
+
+      expect(await screen.findByText('No data in the last 24 hours')).toBeInTheDocument();
+      expect(screen.getByText('—')).toBeInTheDocument();
+    });
+
+    it('says when the asset has no time series', async () => {
+      renderCallout({
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+      });
+
+      expect(await screen.findByText('No time series linked')).toBeInTheDocument();
+    });
+
+    it('says when the time series could not be loaded and retries', async () => {
+      const listAssetTimeseries = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValue(makeLimitedList([makeSeries('PI.1', 'Discharge pressure', 'bar')]));
+
+      renderCallout({
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        timeseriesService: { listAssetTimeseries },
+      });
+
+      const section = await screen.findByRole('region', { name: 'Time series' });
+
+      expect(
+        await within(section).findByText('The time series could not be loaded.'),
+      ).toBeVisible();
+
+      await userEvent.click(within(section).getByRole('button', { name: 'Retry' }));
+
+      expect(await within(section).findByText('Discharge pressure')).toBeInTheDocument();
+    });
+
+    it('points to the asset page when the asset has more series than the first four', async () => {
+      renderCallout({
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        timeseriesService: {
+          listAssetTimeseries: vi.fn(() =>
+            Promise.resolve(
+              makeLimitedList([makeSeries('PI.1', 'Discharge pressure', 'bar')], true),
+            ),
+          ),
+        },
+      });
+
+      expect(await screen.findByText('More time series are on the asset page.')).toBeVisible();
+    });
+  });
+});
+
+type CalloutOptions = {
+  asset?: typeof ASSET;
+  node?: TwinNodeDetails;
+  onClose?: () => void;
+  lookup?: ThreeDTestOptions['passportAssetLookup'];
+  series?: ReturnType<typeof makeSeries>[];
+  trends?: { space: string; externalId: string; points: { timestamp: number; value: number }[] }[];
+  timeseriesService?: ThreeDTestOptions['timeseriesService'];
+  store?: ReturnType<typeof makeNavigationStore>;
+};
+
+function renderCallout({
+  asset = ASSET,
+  node = NODE,
+  onClose,
+  lookup,
+  series = [],
+  trends = [],
+  timeseriesService,
+  store = makeNavigationStore(),
+}: CalloutOptions = {}) {
+  const wrapper = makeThreeDWrapper({
+    store,
+    passportAssetLookup: lookup,
+    timeseriesService: timeseriesService ?? {
+      listAssetTimeseries: vi.fn(() => Promise.resolve(makeLimitedList(series))),
+    },
+    timeseriesClient: { project: 'p', getTrends: vi.fn(() => Promise.resolve(trends)) },
+  });
+
+  return render(<TwinAssetCallout asset={asset} node={node} onClose={onClose} />, { wrapper });
+}
+
+function makeSeries(externalId: string, name: string, unit: string) {
+  return makeInstanceDetails({
+    space: 'ts',
+    externalId,
+    properties: [
+      { identifier: 'name', label: 'Name', value: name },
+      { identifier: 'engunits', label: 'Engineering units', value: unit },
+      { identifier: 'type', label: 'Type', value: 'numeric' },
+    ],
+  });
+}

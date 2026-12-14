@@ -1,4 +1,4 @@
-import { AssetTable, SelectedAssetBreadcrumb } from '../../components/assets';
+import { AssetsWorkspace, SelectedAssetBreadcrumb } from '../../components/assets';
 import { AppTopbar } from '../../components/general';
 import { useNavigationState } from '../../hooks/general/useNavigationState';
 
@@ -10,7 +10,7 @@ export function Assets() {
   return (
     <>
       <AppTopbar breadcrumb={selectedAsset ? <SelectedAssetBreadcrumb /> : null} />
-      {selectedAsset ? <AssetDetails /> : <AssetTable />}
+      {selectedAsset ? <AssetDetails /> : <AssetsWorkspace />}
     </>
   );
 }

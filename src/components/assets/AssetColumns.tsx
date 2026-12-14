@@ -6,11 +6,13 @@ import {
   NOT_PROVIDED_LABEL,
   UNNAMED_ASSET_LABEL,
 } from '../../constants/labels';
+import { SHOW_IN_THREE_D_COLUMN_HEADER } from '../../constants/threeD';
 import { getStatusTone } from '../../lib/assetStatus';
 import type { AssetListItem } from '../../types/asset';
 import { StatusPill } from '../general';
 
 import { CriticalityPill } from './CriticalityPill';
+import { ShowInThreeDButton } from './ShowInThreeDButton';
 
 export const ASSET_COLUMNS: ColumnDef<AssetListItem>[] = [
   {
@@ -60,5 +62,11 @@ export const ASSET_COLUMNS: ColumnDef<AssetListItem>[] = [
 
       return criticality ? <CriticalityPill criticality={criticality} /> : NOT_PROVIDED_LABEL;
     },
+  },
+  {
+    id: 'showInThreeD',
+    header: SHOW_IN_THREE_D_COLUMN_HEADER,
+    cell: ({ row }) => <ShowInThreeDButton asset={row.original} />,
+    enableSorting: false,
   },
 ];

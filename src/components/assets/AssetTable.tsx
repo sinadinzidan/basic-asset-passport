@@ -3,6 +3,8 @@ import type { Row } from '@tanstack/react-table';
 
 import {
   ASSET_QUERY_LIMIT,
+  ASSET_REGISTER_KICKER,
+  ASSET_REGISTER_TITLE,
   ASSET_TABLE_DESCRIPTION,
   ASSET_SEARCH_TRUNCATED_MESSAGE,
   ASSETS_ERROR_DESCRIPTION,
@@ -27,6 +29,7 @@ import { ASSET_COLUMNS } from './AssetColumns';
 import { ASSET_GRID_CLASS_NAME } from './assetGridClassName';
 import { AssetSearchField } from './AssetSearchField';
 import { AssetSummary } from './AssetSummary';
+import { AssetsViewSwitch } from './AssetsViewSwitch';
 import { AssetTableEmptyState } from './AssetTableEmptyState';
 
 export function AssetTable() {
@@ -57,9 +60,10 @@ export function AssetTable() {
   return (
     <PageShell>
       <PageHeader
-        kicker="Asset intelligence"
-        title="Asset register"
+        kicker={ASSET_REGISTER_KICKER}
+        title={ASSET_REGISTER_TITLE}
         description={ASSET_TABLE_DESCRIPTION}
+        badges={<AssetsViewSwitch />}
       />
 
       <AssetSummary />

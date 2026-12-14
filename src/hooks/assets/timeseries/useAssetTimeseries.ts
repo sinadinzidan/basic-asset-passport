@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 
 import { MODEL } from '../../../config/model';
@@ -17,7 +17,10 @@ const defaultDeps = { createAssetTimeseriesService };
 export type UseAssetTimeseriesContextType = typeof defaultDeps;
 export const UseAssetTimeseriesContext = createContext<UseAssetTimeseriesContextType>(defaultDeps);
 
-export function getAssetTimeseriesQueryKey(project: string, assetIdentifier: AssetIdentifier) {
+export function getAssetTimeseriesQueryKey(
+  project: string,
+  assetIdentifier: AssetIdentifier | undefined,
+) {
   return [
     'asset-timeseries',
     project,
@@ -25,13 +28,13 @@ export function getAssetTimeseriesQueryKey(project: string, assetIdentifier: Ass
     MODEL.externalId,
     MODEL.version,
     MODEL.views.timeseries,
-    assetIdentifier.space,
-    assetIdentifier.externalId,
+    assetIdentifier?.space,
+    assetIdentifier?.externalId,
   ];
 }
 
 export function useAssetTimeseries(
-  assetIdentifier: AssetIdentifier,
+  assetIdentifier: AssetIdentifier | undefined,
   limit: number = TIMESERIES_QUERY_LIMIT,
 ) {
   const { createAssetTimeseriesService } = useContext(UseAssetTimeseriesContext);
@@ -42,7 +45,10 @@ export function useAssetTimeseries(
 
   const query = useQuery({
     queryKey: [...listKey, limit],
-    queryFn: () => timeseriesService.listAssetTimeseries(assetIdentifier, limit),
+    queryFn:
+      assetIdentifier === undefined
+        ? skipToken
+        : () => timeseriesService.listAssetTimeseries(assetIdentifier, limit),
     staleTime: TIMESERIES_QUERY_STALE_TIME_MS,
     placeholderData: (previousData, previousQuery) =>
       isKeyOfList(previousQuery?.queryKey, listKey) ? previousData : undefined,

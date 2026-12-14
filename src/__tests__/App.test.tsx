@@ -13,11 +13,17 @@ import {
 import { makeOfflineSdkClient, stubModelViews } from '../__mocks__/cogniteClient';
 import { makeMockAgentContext } from '../__mocks__/mockAgentContext';
 import { makeMockAssetContext, makeMockDocumentFileContext } from '../__mocks__/mockAssetContext';
+import { makeMockThreeDContext } from '../__mocks__/mockThreeDContext';
+import {
+  makeMockSceneRepository,
+  makeMockThreeDModelRepository,
+} from '../__mocks__/mockThreeDRepositories';
 import { makeMockTimeseriesContext } from '../__mocks__/mockTimeseriesContext';
 import { makeQueryClientWrapper } from '../__mocks__/QueryClientWrapper';
 import App from '../App';
 import { ASSISTANT_LABEL } from '../constants/agents';
 import { APP_LOGO_SOURCE } from '../constants/branding';
+import { AssetsView } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
 import type { MockContexts } from '../types/mockContext';
 
@@ -97,7 +103,7 @@ describe(App.name, () => {
   });
 
   it('renders the asset grid and queries ten instances from the Asset view', async () => {
-    const { deps, query } = makeDeps();
+    const { deps, query } = makeDeps(JSON.stringify({ assetsView: AssetsView.LIST }));
 
     renderApp(deps);
 
@@ -251,6 +257,9 @@ function makeMockContexts(): MockContexts {
     documentFileContext: makeMockDocumentFileContext(assetContext),
     timeseriesContext: makeMockTimeseriesContext(),
     agentContext: makeMockAgentContext(),
+    threeDContext: makeMockThreeDContext(),
+    sceneRepository: makeMockSceneRepository(),
+    threeDModelRepository: makeMockThreeDModelRepository(),
   };
 }
 

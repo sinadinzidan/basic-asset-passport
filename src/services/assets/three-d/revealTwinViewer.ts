@@ -1,0 +1,238 @@
+import {
+  CDF_TO_VIEWER_TRANSFORMATION,
+  Cognite3DViewer,
+  DefaultNodeAppearance,
+  NodeOutlineColor,
+  NumericRange,
+  TreeIndexNodeCollection,
+  type NodeAppearance,
+  type CogniteCadModel,
+  type PointerEventData,
+} from '@cognite/reveal';
+import type { CogniteClient } from '@cognite/sdk';
+import { Color, type Box3, type Vector3 } from 'three';
+
+import { LOADING_INDICATOR_OPACITY, TWIN } from '../../../constants/threeD';
+import { TwinModelKind } from '../../../enums/twinModelKind';
+import { buildModelMatrix, toViewerCamera } from '../../../lib/twin/sceneTransform';
+import type { TwinSceneCamera, TwinSceneModel } from '../../../types/scene';
+import type { TwinModelReference } from '../../../types/twin';
+import type {
+  ScreenPoint,
+  ScreenSize,
+  TreeIndexRange,
+  TwinModelPort,
+  TwinViewerPort,
+  ViewerOffset,
+  ViewerPick,
+} from '../../../types/twinViewer';
+
+class RevealTwinModel implements TwinModelPort {
+  readonly cadModel: CogniteCadModel;
+  private highlighted?: TreeIndexNodeCollection;
+  private highlightToken = 0;
+  private hovered?: TreeIndexNodeCollection;
+
+  constructor(cadModel: CogniteCadModel) {
+    this.cadModel = cadModel;
+  }
+
+  get revisionId(): number {
+    return this.cadModel.revisionId;
+  }
+
+  mapTreeIndexToNodeId(treeIndex: number): Promise<number> {
+    return this.cadModel.mapTreeIndexToNodeId(treeIndex);
+  }
+
+  mapNodeIdToTreeIndex(nodeId: number): Promise<number> {
+    return this.cadModel.mapNodeIdToTreeIndex(nodeId);
+  }
+
+  getNodeBox(treeIndex: number): Promise<Box3> {
+    return this.cadModel.getBoundingBoxByTreeIndex(treeIndex);
+  }
+
+  async getSubtreeRange(treeIndex: number): Promise<{ from: number; count: number }> {
+    const range = await this.cadModel.getSubtreeTreeIndices(treeIndex);
+
+    return { from: range.from, count: range.count };
+  }
+
+  async highlight(treeIndex: number | undefined): Promise<void> {
+    this.highlightToken += 1;
+    const token = this.highlightToken;
+
+    if (this.highlighted) {
+      this.cadModel.unassignStyledNodeCollection(this.highlighted);
+      this.highlighted = undefined;
+    }
+
+    if (treeIndex === undefined) {
+      return;
+    }
+
+    const subtree = await this.cadModel.getSubtreeTreeIndices(treeIndex);
+
+    if (token !== this.highlightToken) {
+      return;
+    }
+
+    this.highlighted = new TreeIndexNodeCollection(subtree);
+    this.cadModel.assignStyledNodeCollection(this.highlighted, DefaultNodeAppearance.Highlighted);
+  }
+
+  setHovered(range: TreeIndexRange | undefined): void {
+    if (this.hovered) {
+      this.cadModel.unassignStyledNodeCollection(this.hovered);
+      this.hovered = undefined;
+    }
+
+    if (!range) {
+      return;
+    }
+
+    this.hovered = new TreeIndexNodeCollection(new NumericRange(range.from, range.count));
+    this.cadModel.assignStyledNodeCollection(this.hovered, HOVER_APPEARANCE);
+  }
+
+  setGhosted(isGhosted: boolean): void {
+    this.cadModel.setDefaultNodeAppearance(
+      isGhosted ? DefaultNodeAppearance.Ghosted : DefaultNodeAppearance.Default,
+    );
+  }
+}
+
+const HOVER_APPEARANCE: NodeAppearance = {
+  color: new Color(TWIN.HOVER_TINT),
+  outlineColor: NodeOutlineColor.Cyan,
+};
+
+class RevealTwinViewer implements TwinViewerPort {
+  private readonly viewer: Cognite3DViewer;
+
+  constructor(
+    sdk: CogniteClient,
+    private readonly container: HTMLElement,
+  ) {
+    this.viewer = new Cognite3DViewer({
+      sdk,
+      domElement: container,
+      antiAliasingHint: 'msaa4+fxaa',
+      ssaoQualityHint: 'medium',
+      useFlexibleCameraManager: true,
+      logMetrics: false,
+      loadingIndicatorStyle: { placement: 'topRight', opacity: LOADING_INDICATOR_OPACITY },
+    });
+  }
+
+  async determineModelKind({ modelId, revisionId }: TwinModelReference): Promise<TwinModelKind> {
+    const type = await this.viewer.determineModelType(modelId, revisionId);
+
+    return type === TWIN.REVEAL_CAD_MODEL_TYPE ? TwinModelKind.CAD : TwinModelKind.UNSUPPORTED;
+  }
+
+  async loadCadModel({ modelId, revisionId, transform }: TwinSceneModel): Promise<TwinModelPort> {
+    const cadModel = await this.viewer.addCadModel({ modelId, revisionId });
+
+    cadModel.setModelTransformation(buildModelMatrix(transform, CDF_TO_VIEWER_TRANSFORMATION));
+
+    return new RevealTwinModel(cadModel);
+  }
+
+  removeModel(model: TwinModelPort): void {
+    if (model instanceof RevealTwinModel) {
+      this.viewer.removeModel(model.cadModel);
+    }
+  }
+
+  onClick(handler: (offsetX: number, offsetY: number) => void): () => void {
+    const listener = (event: PointerEventData) => handler(event.offsetX, event.offsetY);
+
+    this.viewer.on('click', listener);
+
+    return () => this.viewer.off('click', listener);
+  }
+
+  async pick(offsetX: number, offsetY: number): Promise<ViewerPick | undefined> {
+    const hit = await this.viewer.getIntersectionFromPixel(offsetX, offsetY);
+
+    return hit && 'treeIndex' in hit
+      ? { revisionId: hit.model.revisionId, treeIndex: hit.treeIndex, point: hit.point }
+      : undefined;
+  }
+
+  fitToModels(models: TwinModelPort[]): void {
+    this.viewer.fitCameraToModels(
+      models.flatMap((model) => (model instanceof RevealTwinModel ? [model.cadModel] : [])),
+    );
+  }
+
+  setCamera(camera: TwinSceneCamera): void {
+    this.viewer.cameraManager.setCameraState(toViewerCamera(camera, CDF_TO_VIEWER_TRANSFORMATION));
+  }
+
+  fitToBox(box: Box3): void {
+    this.viewer.fitCameraToBoundingBox(
+      box,
+      TWIN.FOCUS_DURATION_MILLISECONDS,
+      TWIN.FOCUS_RADIUS_FACTOR,
+    );
+  }
+
+  setBackground(color: Color): void {
+    this.viewer.setBackgroundColor({ color, alpha: 1 });
+  }
+
+  onPointerMove(handler: (position: ViewerOffset | undefined) => void): () => void {
+    const handleMove = (event: PointerEvent) => {
+      if (event.buttons !== 0) {
+        return;
+      }
+
+      const rect = this.container.getBoundingClientRect();
+
+      handler({ offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top });
+    };
+
+    const handleLeave = () => handler(undefined);
+
+    this.container.addEventListener('pointermove', handleMove);
+    this.container.addEventListener('pointerleave', handleLeave);
+
+    return () => {
+      this.container.removeEventListener('pointermove', handleMove);
+      this.container.removeEventListener('pointerleave', handleLeave);
+    };
+  }
+
+  setPointerCursor(isPointer: boolean): void {
+    this.container.style.cursor = isPointer ? 'pointer' : '';
+  }
+
+  onCameraChange(handler: () => void): () => void {
+    const listener = () => handler();
+
+    this.viewer.on('cameraChange', listener);
+
+    return () => this.viewer.off('cameraChange', listener);
+  }
+
+  projectToScreen(point: Vector3): ScreenPoint | undefined {
+    const screen = this.viewer.worldToScreen(point, true);
+
+    return screen ? { x: screen.x, y: screen.y } : undefined;
+  }
+
+  viewportSize(): ScreenSize {
+    return { width: this.container.clientWidth, height: this.container.clientHeight };
+  }
+
+  dispose(): void {
+    this.viewer.dispose();
+  }
+}
+
+export const createRevealTwinViewer = (
+  ...parameters: ConstructorParameters<typeof RevealTwinViewer>
+): TwinViewerPort => new RevealTwinViewer(...parameters);

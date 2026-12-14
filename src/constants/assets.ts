@@ -14,6 +14,9 @@ export const SUMMARY_EQUIPMENT_LABEL = 'Equipment';
 export const SUMMARY_COUNTS_ERROR_TITLE = 'Some counts could not be loaded';
 export const SUMMARY_COUNTS_ERROR_DESCRIPTION =
   'Check access to the Asset and Equipment views, then try again.';
+export const ASSET_REGISTER_TITLE = 'Asset register';
+export const ASSET_REGISTER_KICKER = 'Asset intelligence';
+export const ASSETS_VIEW_SWITCH_LABEL = 'Asset view';
 export const ASSET_TABLE_DESCRIPTION =
   'Browse functional locations and open an asset to review its properties and linked equipment.';
 export const ASSETS_ERROR_TITLE = 'Assets could not be loaded';

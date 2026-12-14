@@ -7,7 +7,7 @@ import type { NodeInstance } from '../services/assets/viewHelpers';
 import { makeNodeInstance, makeViewDefinition } from './cdf';
 
 export const MOCK_VIEW_VERSION = 'v1';
-const MOCK_RMDM_VIEW_SPACE = 'sp-dm-idi-rmdm';
+export const MOCK_RMDM_VIEW_SPACE = 'sp-dm-idi-rmdm';
 
 export const MOCK_ASSET_INSTANCE_SPACE = 'mock-asset-instances';
 const MOCK_EQUIPMENT_INSTANCE_SPACE = 'mock-equipment-instances';
