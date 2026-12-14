@@ -16,10 +16,10 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 
 ## Assets page: 3D and List
 
-- The assets page has a segmented switch "3D" | "List" in its header. 3D is the
-  default; List is today's register (see "Asset register" below), with an extra
+- The assets page has a segmented switch "3D" | "List" in its header. List is the
+  default and is today's register (see "Asset register" below), with an extra
   "3D" column whose "Show in 3D" button opens that asset in the 3D view.
-- The active view is host-synced (`assetsView`, stored only when it is List), so
+- The active view is host-synced (`assetsView`, stored only when it is 3D), so
   reloads and shared links open the same view.
 
 ### 3D view

@@ -20,6 +20,6 @@ describe('ASSETS_VIEW_LABELS', () => {
 
 describe('DEFAULT_ASSETS_VIEW', () => {
   it('opens on the 3D view', () => {
-    expect(DEFAULT_ASSETS_VIEW).toBe(AssetsView.THREE_D);
+    expect(DEFAULT_ASSETS_VIEW).toBe(AssetsView.LIST);
   });
 });

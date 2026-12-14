@@ -21,8 +21,10 @@ describe(ShowInThreeDButton.name, () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Show in 3D' }));
 
-    expect(store.getState().navigationState).toMatchObject({ threeDAsset: asset });
-    expect(store.getState().navigationState).not.toHaveProperty('assetsView');
+    expect(store.getState().navigationState).toMatchObject({
+      threeDAsset: asset,
+      assetsView: AssetsView.THREE_D,
+    });
   });
 
   it('does not also open the row it sits in', async () => {
@@ -42,7 +44,7 @@ describe(ShowInThreeDButton.name, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show in 3D' }));
 
     expect(store.getState().navigationState.selectedAsset).toBeNull();
-    expect(store.getState().navigationState).not.toHaveProperty('assetsView');
+    expect(store.getState().navigationState.assetsView).toBe(AssetsView.THREE_D);
   });
 });
 

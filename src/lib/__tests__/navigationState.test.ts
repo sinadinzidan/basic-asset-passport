@@ -127,13 +127,13 @@ describe(parseNavigationState.name, () => {
     expect(state).not.toHaveProperty('isAssistantOpen');
   });
 
-  it('restores the list view', () => {
-    const state = parseNavigationState(JSON.stringify({ assetsView: AssetsView.LIST }));
+  it('restores the 3D view', () => {
+    const state = parseNavigationState(JSON.stringify({ assetsView: AssetsView.THREE_D }));
 
-    expect(state.assetsView).toBe(AssetsView.LIST);
+    expect(state.assetsView).toBe(AssetsView.THREE_D);
   });
 
-  it.each([AssetsView.THREE_D, 'OTHER', 1, null])('opens the 3D view for %j', (assetsView) => {
+  it.each([AssetsView.LIST, 'OTHER', 1, null])('opens the list for %j', (assetsView) => {
     expect(parseNavigationState(JSON.stringify({ assetsView }))).not.toHaveProperty('assetsView');
   });
 
@@ -180,7 +180,10 @@ describe(parseNavigationState.name, () => {
   });
 
   it('restores the asset waiting to be shown in 3D', () => {
-    const initialState = JSON.stringify({ threeDAsset: selectedAsset });
+    const initialState = JSON.stringify({
+      assetsView: AssetsView.THREE_D,
+      threeDAsset: selectedAsset,
+    });
 
     expect(parseNavigationState(initialState).threeDAsset).toEqual(selectedAsset);
   });

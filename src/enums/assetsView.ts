@@ -8,7 +8,7 @@ export const ASSETS_VIEW_LABELS: Record<AssetsView, string> = {
   [AssetsView.LIST]: 'List',
 };
 
-export const DEFAULT_ASSETS_VIEW = AssetsView.THREE_D;
+export const DEFAULT_ASSETS_VIEW = AssetsView.LIST;
 
 export function isAssetsView(value: unknown): value is AssetsView {
   return value === AssetsView.THREE_D || value === AssetsView.LIST;

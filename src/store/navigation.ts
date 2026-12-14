@@ -40,7 +40,7 @@ export function createNavigationStore({
         ...(timeseriesChart ? { timeseriesChart } : {}),
         ...(assetTableCursors && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
         ...(isAssistantOpen ? { isAssistantOpen } : {}),
-        ...(assetsView === AssetsView.LIST ? { assetsView } : {}),
+        ...(assetsView === AssetsView.THREE_D ? { assetsView } : {}),
         ...(twinScene ? { twinScene } : {}),
         ...(twinRevisionId !== undefined && twinNodeId !== undefined
           ? { twinRevisionId, twinNodeId }

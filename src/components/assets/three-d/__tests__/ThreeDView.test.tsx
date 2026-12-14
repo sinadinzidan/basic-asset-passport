@@ -13,6 +13,7 @@ import {
   PLATFORM_MODEL,
 } from '../../../../__mocks__/threeD';
 import { makeThreeDWrapper, type ThreeDTestOptions } from '../../../../__mocks__/ThreeDTestWrapper';
+import { AssetsView } from '../../../../enums/assetsView';
 import type { AssetDetailsService } from '../../../../services/assets/assetDetails';
 import type { SceneRepository } from '../../../../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../../../../services/assets/three-d/threeDModelRepository';
@@ -56,7 +57,7 @@ describe(ThreeDView.name, () => {
         Promise.resolve(makeInstanceDetails({ externalId: 'P-201A', properties: [] })),
       ),
     };
-    store = makeNavigationStore();
+    store = makeNavigationStore({ assetsView: AssetsView.THREE_D });
   });
 
   afterEach(() => {
@@ -175,6 +176,7 @@ describe(ThreeDView.name, () => {
 
   it('shows the notice for an asset that is not in the scene and dismisses it', async () => {
     store = makeNavigationStore({
+      assetsView: AssetsView.THREE_D,
       threeDAsset: { space: 'space', externalId: 'NOT-HERE' },
     });
     assetDetailsService = {

@@ -8,14 +8,14 @@ import { NavigationStoreContext } from '../../../hooks/general/useNavigationStat
 import { AssetsViewSwitch } from '../AssetsViewSwitch';
 
 describe(AssetsViewSwitch.name, () => {
-  it('offers 3D and List, with 3D chosen by default', () => {
+  it('offers 3D and List, with List chosen by default', () => {
     renderSwitch();
 
     const tabs = screen.getAllByRole('tab');
 
     expect(tabs.map((tab) => tab.textContent)).toEqual(['3D', 'List']);
-    expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'false');
   });
 
   it('is named for assistive technology', () => {
@@ -24,20 +24,20 @@ describe(AssetsViewSwitch.name, () => {
     expect(screen.getByRole('tablist', { name: 'Asset view' })).toBeInTheDocument();
   });
 
-  it('shows the list when the state says so', () => {
-    renderSwitch(AssetsView.LIST);
+  it('shows the 3D view when the state says so', () => {
+    renderSwitch(AssetsView.THREE_D);
 
-    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('switches to the list and back, keeping the state in the navigation store', async () => {
+  it('switches to 3D and back, keeping the state in the navigation store', async () => {
     const store = renderSwitch();
 
-    await userEvent.click(screen.getByRole('tab', { name: 'List' }));
-
-    expect(store.getState().navigationState.assetsView).toBe(AssetsView.LIST);
-
     await userEvent.click(screen.getByRole('tab', { name: '3D' }));
+
+    expect(store.getState().navigationState.assetsView).toBe(AssetsView.THREE_D);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'List' }));
 
     expect(store.getState().navigationState).not.toHaveProperty('assetsView');
   });

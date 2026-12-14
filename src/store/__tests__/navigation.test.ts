@@ -255,25 +255,25 @@ describe(createNavigationStore.name, () => {
     expect(store.getState().navigationState.isAssistantOpen).toBe(true);
   });
 
-  it('opens on the 3D view and leaves it out of the state', () => {
+  it('opens on the list and leaves it out of the state', () => {
     const store = makeStore();
 
     expect(store.getState().navigationState).not.toHaveProperty('assetsView');
   });
 
-  it('shows the list and reports it', () => {
+  it('shows the 3D view and reports it', () => {
     const store = makeStore();
 
-    store.getState().actions.changeAssetsView(AssetsView.LIST);
+    store.getState().actions.changeAssetsView(AssetsView.THREE_D);
 
-    expect(store.getState().navigationState.assetsView).toBe(AssetsView.LIST);
-    expect(onChange).toHaveBeenCalledWith({ ...FIRST_PAGE_STATE, assetsView: AssetsView.LIST });
+    expect(store.getState().navigationState.assetsView).toBe(AssetsView.THREE_D);
+    expect(onChange).toHaveBeenCalledWith({ ...FIRST_PAGE_STATE, assetsView: AssetsView.THREE_D });
   });
 
-  it('leaves the view out of the state when the 3D view is shown again', () => {
-    const store = makeStore({ assetsView: AssetsView.LIST });
+  it('leaves the view out of the state when the list is shown again', () => {
+    const store = makeStore({ assetsView: AssetsView.THREE_D });
 
-    store.getState().actions.changeAssetsView(AssetsView.THREE_D);
+    store.getState().actions.changeAssetsView(AssetsView.LIST);
 
     expect(store.getState().navigationState).not.toHaveProperty('assetsView');
     expect(onChange).toHaveBeenCalledWith(FIRST_PAGE_STATE);
@@ -282,7 +282,7 @@ describe(createNavigationStore.name, () => {
   it('does not report a view that is already shown', () => {
     const store = makeStore();
 
-    store.getState().actions.changeAssetsView(AssetsView.THREE_D);
+    store.getState().actions.changeAssetsView(AssetsView.LIST);
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -401,6 +401,7 @@ describe(createNavigationStore.name, () => {
 
     const expected = {
       ...FIRST_PAGE_STATE,
+      assetsView: AssetsView.THREE_D,
       twinScene: 'scene:a',
       threeDAsset: selectedAsset,
     };
@@ -415,7 +416,7 @@ describe(createNavigationStore.name, () => {
     store.getState().actions.showAssetInThreeD({ space: 'asset-space', externalId: 'asset-2' });
 
     expect(store.getState().navigationState.selectedAsset).toBeNull();
-    expect(store.getState().navigationState).not.toHaveProperty('assetsView');
+    expect(store.getState().navigationState.assetsView).toBe(AssetsView.THREE_D);
   });
 
   it('picks the shown asset and stops waiting for it when it is found in the scene', () => {

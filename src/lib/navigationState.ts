@@ -1,4 +1,4 @@
-import { AssetsView } from '../enums/assetsView';
+import { AssetsView, DEFAULT_ASSETS_VIEW } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
 import { NavigationStateSchema } from '../schemas/navigation';
 import type { NavigationState } from '../types/navigation';
@@ -36,14 +36,16 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     ...(selectedAsset && timeseriesChart ? { timeseriesChart } : {}),
     ...(!searchQuery && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
     ...(parsed.data.isAssistantOpen ? { isAssistantOpen: true } : {}),
-    ...(assetsView === AssetsView.LIST ? { assetsView } : {}),
+    ...(assetsView === AssetsView.THREE_D ? { assetsView } : {}),
     ...(twinScene ? { twinScene } : {}),
     ...(twinRevisionId !== undefined && twinNodeId !== undefined
       ? { twinRevisionId, twinNodeId }
       : {}),
     ...(twinAssetSearch ? { twinAssetSearch } : {}),
     ...(parsed.data.isTwinGhost ? { isTwinGhost: true } : {}),
-    ...(assetsView !== AssetsView.LIST && !selectedAsset && threeDAsset ? { threeDAsset } : {}),
+    ...((assetsView ?? DEFAULT_ASSETS_VIEW) === AssetsView.THREE_D && !selectedAsset && threeDAsset
+      ? { threeDAsset }
+      : {}),
   };
 }
 

@@ -33,8 +33,18 @@ describe(MockAppContent.name, () => {
     expect(screen.getByText(/showing dummy data/i)).toBeInTheDocument();
   });
 
-  it('opens on the 3D view and says plainly that the dummy data has no 3D model', async () => {
+  it('opens on the list', async () => {
     renderContent();
+
+    expect(await screen.findByRole('tab', { name: 'List' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('says plainly in the 3D view that the dummy data has no 3D model', async () => {
+    renderContent();
+    await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
 
     expect(await screen.findByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('combobox', { name: 'Scene' })).toHaveTextContent(
@@ -48,6 +58,7 @@ describe(MockAppContent.name, () => {
 
   it('lists the dummy register assets beside the viewer', async () => {
     renderContent();
+    await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
 
     expect(await screen.findByText('25 contextualized assets')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: FIRST_ASSET_BUTTON })).toBeInTheDocument();
@@ -57,6 +68,7 @@ describe(MockAppContent.name, () => {
     const user = userEvent.setup();
 
     renderContent();
+    await user.click(await screen.findByRole('tab', { name: '3D' }));
     await user.click(await screen.findByRole('button', { name: FIRST_ASSET_BUTTON }));
 
     const callout = await screen.findByRole('group', { name: 'CDF asset Cooling Water Pump 1' });

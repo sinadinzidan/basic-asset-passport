@@ -41,7 +41,8 @@ import type { StateSyncApi } from '../../../types/host';
 import { Assets } from '../Assets';
 
 const selectedAsset = { space: 'asset-instance-space', externalId: 'FLOC-100' };
-const LIST_VIEW = AssetsView.LIST;
+const THREE_D_VIEW = AssetsView.THREE_D;
+const THREE_D_STATE = JSON.stringify({ assetsView: THREE_D_VIEW });
 const ASSET_BUTTON = /^Cooling Water Pump 1(?!\d)/;
 
 // Applies the typed search on the next tick instead of after the real pause.
@@ -127,8 +128,8 @@ describe(Assets.name, () => {
     );
   });
 
-  it('opens on the 3D view with the asset list on the side', async () => {
-    renderWithThreeD();
+  it('shows the 3D view with the asset list on the side when it is chosen', async () => {
+    renderWithThreeD(THREE_D_STATE);
 
     expect(await screen.findByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('combobox', { name: 'Scene' })).toBeInTheDocument();
@@ -136,34 +137,46 @@ describe(Assets.name, () => {
     expect(screen.queryByRole('table', { name: 'Assets' })).not.toBeInTheDocument();
   });
 
-  it('syncs the switch to the list and back to the host', async () => {
+  it('opens on the list', async () => {
     renderWithThreeD();
 
-    await userEvent.click(await screen.findByRole('tab', { name: 'List' }));
-
+    expect(await screen.findByRole('tab', { name: 'List' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(await screen.findByRole('table', { name: 'Assets' })).toBeInTheDocument();
+  });
+
+  it('syncs the switch to 3D and back to the host', async () => {
+    renderWithThreeD();
+
+    await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
+
+    expect(await screen.findByRole('combobox', { name: 'Scene' })).toBeInTheDocument();
     await waitFor(() =>
       expect(api.syncInternalState).toHaveBeenLastCalledWith(
         JSON.stringify({
           selectedAsset: null,
           activeAssetTab: AssetTab.PROPERTIES,
-          assetsView: LIST_VIEW,
+          assetsView: THREE_D_VIEW,
         }),
       ),
     );
 
-    await userEvent.click(screen.getByRole('tab', { name: '3D' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'List' }));
 
     await waitFor(() =>
       expect(api.syncInternalState).toHaveBeenLastCalledWith(
         JSON.stringify({ selectedAsset: null, activeAssetTab: AssetTab.PROPERTIES }),
       ),
     );
-    expect(await screen.findByRole('combobox', { name: 'Scene' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Assets' })).toBeInTheDocument();
   });
 
   it('restores the pick of the 3D view from the shared link', async () => {
-    renderWithThreeD(JSON.stringify({ twinRevisionId: 1, twinNodeId: 1 }));
+    renderWithThreeD(
+      JSON.stringify({ assetsView: THREE_D_VIEW, twinRevisionId: 1, twinNodeId: 1 }),
+    );
 
     expect(
       await screen.findByRole('group', { name: 'CDF asset Cooling Water Pump 1' }),
@@ -171,7 +184,9 @@ describe(Assets.name, () => {
   });
 
   it('opens the asset page from See more details and comes back to the 3D view with the pick', async () => {
-    renderWithThreeD(JSON.stringify({ twinRevisionId: 1, twinNodeId: 1 }));
+    renderWithThreeD(
+      JSON.stringify({ assetsView: THREE_D_VIEW, twinRevisionId: 1, twinNodeId: 1 }),
+    );
 
     const seeMore = await screen.findByRole('button', { name: 'See more details' });
 
@@ -196,7 +211,7 @@ describe(Assets.name, () => {
   });
 
   it('shows the asset table when no asset is selected and the list is chosen', async () => {
-    render(<AssetsWithState api={api} initialState={JSON.stringify({ assetsView: LIST_VIEW })} />, {
+    render(<AssetsWithState api={api} initialState={JSON.stringify({})} />, {
       wrapper,
     });
 
@@ -224,7 +239,7 @@ describe(Assets.name, () => {
   });
 
   it('returns to the asset table from the breadcrumb and syncs the cleared selection', async () => {
-    const initialState = JSON.stringify({ selectedAsset, assetsView: LIST_VIEW });
+    const initialState = JSON.stringify({ selectedAsset });
 
     render(<AssetsWithState api={api} initialState={initialState} />, {
       wrapper,
@@ -242,14 +257,13 @@ describe(Assets.name, () => {
         JSON.stringify({
           selectedAsset: null,
           activeAssetTab: AssetTab.PROPERTIES,
-          assetsView: LIST_VIEW,
         }),
       ),
     );
   });
 
   it('syncs a typed search to the host and searches for it', async () => {
-    render(<AssetsWithState api={api} initialState={JSON.stringify({ assetsView: LIST_VIEW })} />, {
+    render(<AssetsWithState api={api} initialState={JSON.stringify({})} />, {
       wrapper,
     });
 
@@ -261,7 +275,6 @@ describe(Assets.name, () => {
           selectedAsset: null,
           activeAssetTab: AssetTab.PROPERTIES,
           searchQuery: 'pump',
-          assetsView: LIST_VIEW,
         }),
       ),
     );
@@ -269,7 +282,7 @@ describe(Assets.name, () => {
   });
 
   it('restores the search from the shared link', async () => {
-    const initialState = JSON.stringify({ searchQuery: 'pump', assetsView: LIST_VIEW });
+    const initialState = JSON.stringify({ searchQuery: 'pump' });
 
     render(<AssetsWithState api={api} initialState={initialState} />, {
       wrapper,
@@ -283,7 +296,6 @@ describe(Assets.name, () => {
     const initialState = JSON.stringify({
       selectedAsset,
       searchQuery: 'pump',
-      assetsView: LIST_VIEW,
     });
 
     render(<AssetsWithState api={api} initialState={initialState} />, {
@@ -303,7 +315,7 @@ describe(Assets.name, () => {
     vi.mocked(assetsContext.listAssets).mockResolvedValue(
       makeAssetPage([makeAssetListItem()], 'cursor-2'),
     );
-    render(<AssetsWithState api={api} initialState={JSON.stringify({ assetsView: LIST_VIEW })} />, {
+    render(<AssetsWithState api={api} initialState={JSON.stringify({})} />, {
       wrapper,
     });
     const nextButton = await screen.findByRole('button', { name: 'Next page' });
@@ -319,7 +331,6 @@ describe(Assets.name, () => {
         selectedAsset: null,
         activeAssetTab: AssetTab.PROPERTIES,
         assetTableCursors: ['cursor-2'],
-        assetsView: LIST_VIEW,
       }),
     );
   });
@@ -327,7 +338,6 @@ describe(Assets.name, () => {
   it('restores the page of the asset table from the shared link', async () => {
     const initialState = JSON.stringify({
       assetTableCursors: ['cursor-2', 'cursor-3'],
-      assetsView: LIST_VIEW,
     });
 
     render(<AssetsWithState api={api} initialState={initialState} />, {
@@ -341,7 +351,6 @@ describe(Assets.name, () => {
   it('goes back one page from a restored page', async () => {
     const initialState = JSON.stringify({
       assetTableCursors: ['cursor-2', 'cursor-3'],
-      assetsView: LIST_VIEW,
     });
 
     render(<AssetsWithState api={api} initialState={initialState} />, {
@@ -360,7 +369,7 @@ describe(Assets.name, () => {
   });
 
   it('goes back to the first page when the search changes', async () => {
-    const initialState = JSON.stringify({ assetTableCursors: ['cursor-2'], assetsView: LIST_VIEW });
+    const initialState = JSON.stringify({ assetTableCursors: ['cursor-2'] });
 
     render(<AssetsWithState api={api} initialState={initialState} />, {
       wrapper,
@@ -375,7 +384,6 @@ describe(Assets.name, () => {
           selectedAsset: null,
           activeAssetTab: AssetTab.PROPERTIES,
           searchQuery: 'p',
-          assetsView: LIST_VIEW,
         }),
       ),
     );
@@ -387,7 +395,6 @@ describe(Assets.name, () => {
     );
     const initialState = JSON.stringify({
       assetTableCursors: ['stale-cursor'],
-      assetsView: LIST_VIEW,
     });
 
     render(<AssetsWithState api={api} initialState={initialState} />, {
