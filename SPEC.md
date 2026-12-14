@@ -444,11 +444,6 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   creation, document upload and deletion and the user profile) with CDF-shaped
   responses, so the real services and UI run unchanged. Notes and documents
   added in mock mode are kept in memory only; mock file links are local. With the flag off the app behaves exactly as before.
-- The data model identity (space, external ID, version and instance space) comes from
-  `VITE_DM_SPACE`, `VITE_DM_EXTERNAL_ID`, `VITE_DM_VERSION` and `VITE_DM_INSTANCE_SPACE`.
-  Empty or unset values fall back to `sp-asset-passport`, `Asset_Passport`, `1` and
-  `sp-asset-passport-data`. The mock data model is built from the same values, so
-  mock mode and a real project can use the same or different model names.
 - The assistant has no mock mode: it needs a CDF project and the Fusion host. The
   mascot is still shown, and its panel says the assistant is not available.
 - A banner states that the data is dummy data. The dummy data is loaded on
