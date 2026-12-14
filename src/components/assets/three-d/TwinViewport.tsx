@@ -103,7 +103,7 @@ export function TwinViewport({
       {isCalloutDocked ? (
         <div
           data-twin-docked-callout
-          className="pointer-events-none absolute bottom-3 left-3 top-3 z-20 flex items-end [--callout-max-height:100%]"
+          className="pointer-events-none absolute bottom-3 left-3 top-3 z-30 flex items-end [--callout-max-height:100%]"
         >
           {callout}
         </div>

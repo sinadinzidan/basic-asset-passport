@@ -22,7 +22,7 @@ type TwinCalloutSeriesProps = {
   onRetry: () => void;
 };
 
-const NOTE_CLASS = 'px-4 py-2 text-xs text-muted-foreground';
+const NOTE_CLASS = 'px-4 py-2 text-xs text-(--hud-ink-soft)';
 
 export function TwinCalloutSeries({
   items,
@@ -34,10 +34,10 @@ export function TwinCalloutSeries({
   return (
     <section aria-label={CALLOUT_SERIES_LABEL} className="border-t border-default">
       <div className="flex flex-col px-4 pt-2">
-        <span className="text-xs uppercase tracking-wider text-muted-foreground">
+        <span className="text-xs uppercase tracking-wider text-(--hud-ink-soft)">
           {CALLOUT_SERIES_LABEL}
         </span>
-        <span className="text-xs text-muted-foreground">{CALLOUT_SERIES_HINT}</span>
+        <span className="text-xs text-(--hud-ink-soft)">{CALLOUT_SERIES_HINT}</span>
       </div>
       {hasFailed ? (
         <div className={`${NOTE_CLASS} flex items-center justify-between gap-2`}>
