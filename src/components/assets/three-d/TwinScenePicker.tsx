@@ -49,7 +49,9 @@ export function TwinScenePicker({
 
   return (
     <div className="flex items-center gap-2">
-      <Label htmlFor={triggerId}>{SCENE_PICKER_LABEL}</Label>
+      <Label htmlFor={triggerId} className="pb-0">
+        {SCENE_PICKER_LABEL}
+      </Label>
       <Select
         value={selectedSceneKey === undefined || isDisabled ? '' : selectedSceneKey}
         disabled={isDisabled}
