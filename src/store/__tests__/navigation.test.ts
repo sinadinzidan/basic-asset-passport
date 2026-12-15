@@ -388,11 +388,12 @@ describe(createNavigationStore.name, () => {
     });
   });
 
-  it('changes the scene, reports it and clears the pick', () => {
+  it('changes the scene, reports it and clears the pick and the chosen plant', () => {
     const store = makeStore({
       twinScene: 'scene:a',
       twinRevisionId: 4,
       twinNodeId: 9,
+      twinPlant: 'Ruwais',
     });
 
     store.getState().actions.changeTwinScene('scene:b');
@@ -436,6 +437,24 @@ describe(createNavigationStore.name, () => {
 
     store.getState().actions.changeTwinPick({ revisionId: 4, nodeId: 9 });
     store.getState().actions.changeTwinPick({ revisionId: 4, nodeId: 9 });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('chooses the plant of the 3D asset list and leaves a cleared one out', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinPlant('Ruwais');
+    expect(store.getState().navigationState.twinPlant).toBe('Ruwais');
+
+    store.getState().actions.changeTwinPlant('');
+    expect(store.getState().navigationState).not.toHaveProperty('twinPlant');
+  });
+
+  it('does not report a plant that did not change', () => {
+    const store = makeStore({ twinPlant: 'Ruwais' });
+
+    store.getState().actions.changeTwinPlant('Ruwais');
 
     expect(onChange).not.toHaveBeenCalled();
   });

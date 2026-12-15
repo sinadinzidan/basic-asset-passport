@@ -1,6 +1,7 @@
 import { MODEL } from '../config/model';
 
 export const ASSET_QUERY_LIMIT = 10;
+export const ASSET_PLANT_GROUP_LIMIT = 1000;
 
 export const ASSET_SEARCH_LIMIT = 100;
 

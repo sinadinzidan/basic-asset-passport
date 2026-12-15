@@ -1,4 +1,4 @@
-import type { CogniteClient } from '@cognite/sdk';
+import type { AggregatedResultItem, CogniteClient } from '@cognite/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeNodeInstance, makeQueryResponse, makeViewDefinition } from '../../../__mocks__/cdf';
@@ -13,6 +13,7 @@ const assetReference = {
   externalId: 'Asset',
   version: assetView.version,
 };
+const PLANT_PATH = [assetView.space, `Asset/${assetView.version}`, 'plantName'];
 
 describe('listAssets', () => {
   let client: CogniteClient;
@@ -72,6 +73,28 @@ describe('listAssets', () => {
     await createAssetService(client).listAssets(undefined, 50);
 
     expect(query.mock.calls[0]?.[0].with.assets).toEqual(expect.objectContaining({ limit: 50 }));
+  });
+
+  it('reads only the assets of the asked plant', async () => {
+    stubModelViews(client, [assetView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    await createAssetService(client).listAssets(undefined, 50, 'Ruwais');
+
+    expect(query.mock.calls[0]?.[0].with.assets).toEqual(
+      expect.objectContaining({
+        nodes: {
+          filter: {
+            and: [
+              { hasData: [assetReference] },
+              { equals: { property: PLANT_PATH, value: 'Ruwais' } },
+            ],
+          },
+        },
+      }),
+    );
   });
 
   it('fails the load when a property is not text, instead of showing it as missing', async () => {
@@ -178,6 +201,19 @@ describe('searchAssets', () => {
     });
   });
 
+  it('searches only the assets of the asked plant', async () => {
+    stubModelViews(client, [assetView]);
+    const search = vi.spyOn(client.instances, 'search').mockResolvedValue({ items: [] });
+
+    await createAssetService(client).searchAssets('pump', 'Ruwais');
+
+    expect(search).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filter: { equals: { property: PLANT_PATH, value: 'Ruwais' } },
+      }),
+    );
+  });
+
   it('maps the matches to list items and has no further page', async () => {
     // Arrange
     stubModelViews(client, [assetView]);
@@ -259,3 +295,63 @@ describe('searchAssets', () => {
     await expect(createAssetService(client).searchAssets('pump')).rejects.toThrow('search failed');
   });
 });
+
+describe('listPlantNames', () => {
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+  });
+
+  it('groups the assets by plant on the server', async () => {
+    // Arrange
+    stubModelViews(client, [assetView]);
+    const aggregate = vi.spyOn(client.instances, 'aggregate').mockResolvedValue({ items: [] });
+
+    // Act
+    await createAssetService(client).listPlantNames();
+
+    // Assert
+    expect(aggregate).toHaveBeenCalledWith({
+      view: assetReference,
+      instanceType: 'node',
+      groupBy: ['plantName'],
+      aggregates: [{ count: { property: 'externalId' } }],
+      limit: 1000,
+    });
+  });
+
+  it('returns the plant names that are set', async () => {
+    stubModelViews(client, [assetView]);
+    vi.spyOn(client.instances, 'aggregate').mockResolvedValue({
+      items: [
+        makePlantGroup('Ruwais'),
+        makePlantGroup(''),
+        makePlantGroup(null),
+        makePlantGroup('Habshan'),
+      ],
+    });
+
+    await expect(createAssetService(client).listPlantNames()).resolves.toEqual([
+      'Ruwais',
+      'Habshan',
+    ]);
+  });
+
+  it('propagates aggregate failures', async () => {
+    stubModelViews(client, [assetView]);
+    vi.spyOn(client.instances, 'aggregate').mockRejectedValue(new Error('403 Forbidden'));
+
+    await expect(createAssetService(client).listPlantNames()).rejects.toThrow('403 Forbidden');
+  });
+});
+
+function makePlantGroup(plantName: string | null): AggregatedResultItem {
+  const group: Record<string, string> = plantName === null ? {} : { plantName };
+
+  return {
+    instanceType: 'node',
+    group,
+    aggregates: [{ aggregate: 'count', property: 'externalId', value: 1 }],
+  };
+}

@@ -115,7 +115,10 @@ export function ThreeDView() {
         <div className="grid min-h-[560px] gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
           <HudPanel shape={HudShape.SCREEN} className="min-w-0" bodyClassName="hud-flush">
             <div className="flex h-full max-h-[70vh] min-h-0 flex-col">
-              <ThreeDAssetList selectedAsset={viewModel.selectedRegisterAsset} />
+              <ThreeDAssetList
+                selectedAsset={viewModel.selectedRegisterAsset}
+                sceneName={scene?.name}
+              />
             </div>
           </HudPanel>
           <HudPanel shape={HudShape.SCREEN} className="min-w-0" bodyClassName="hud-flush">

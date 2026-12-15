@@ -232,6 +232,7 @@ describe('NavigationStateSchema', () => {
       twinScene: 'scene:a',
       twinRevisionId: 4,
       twinNodeId: 9,
+      twinPlant: 'Ruwais',
       isTwinGhost: true,
       threeDAsset: { space: 's', externalId: 'y' },
     };
@@ -252,6 +253,7 @@ describe('NavigationStateSchema', () => {
         twinScene: 7,
         twinRevisionId: 'x',
         twinNodeId: -3,
+        twinPlant: 7,
         isTwinGhost: 'yes',
         threeDAsset: 'x',
       }),
@@ -261,6 +263,7 @@ describe('NavigationStateSchema', () => {
       searchQuery: '',
       assetTableCursors: [],
       twinScene: '',
+      twinPlant: '',
     });
   });
 

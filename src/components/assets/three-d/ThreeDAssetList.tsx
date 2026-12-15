@@ -1,4 +1,12 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { Label } from '@cognite/aura/components/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@cognite/aura/components/select';
+import { useId, useRef, type KeyboardEvent } from 'react';
 
 import { ASSET_SEARCH_TRUNCATED_MESSAGE } from '../../../constants/assets';
 import { ARROW_DOWN_KEY } from '../../../constants/keyboard';
@@ -12,6 +20,11 @@ import {
   ASSETS_PANEL_TITLE,
   CONNECTION_HINT,
   SEE_MORE_ASSETS_LABEL,
+  ALL_PLANTS_LABEL,
+  ALL_PLANTS_VALUE,
+  LOADING_PLANTS_MESSAGE,
+  PLANT_PICKER_LABEL,
+  PLANTS_UNAVAILABLE_MESSAGE,
 } from '../../../constants/threeD';
 import { useThreeDAssetListViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
 import { getStatusTone } from '../../../lib/assetStatus';
@@ -25,11 +38,12 @@ import { AssetSearchField } from '../AssetSearchField';
 
 type ThreeDAssetListProps = {
   selectedAsset?: AssetIdentifier;
+  sceneName?: string;
 };
 
 const DETAIL_SEPARATOR = ' · ';
 
-export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
+export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListProps) {
   const {
     assets,
     searchQuery,
@@ -43,8 +57,13 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
     retry,
     changeSearchQuery,
     seeMore,
+    plants,
+    selectedPlant,
+    isLoadingPlants,
+    plantsError,
+    choosePlant,
     findAsset,
-  } = useThreeDAssetListViewModel();
+  } = useThreeDAssetListViewModel(sceneName);
   const listReference = useRef<HTMLUListElement>(null);
 
   const isReady = !isPending && !error;
@@ -85,6 +104,13 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
           <h2 className="text-base font-semibold">{ASSETS_PANEL_TITLE}</h2>
           <p className="text-sm text-muted-foreground">{ASSETS_PANEL_DESCRIPTION}</p>
         </div>
+        <ThreeDPlantPicker
+          plants={plants}
+          selectedPlant={selectedPlant}
+          isLoading={isLoadingPlants}
+          hasError={plantsError !== null}
+          onSelect={choosePlant}
+        />
         <AssetSearchField
           value={searchQuery}
           onChange={changeSearchQuery}
@@ -182,5 +208,64 @@ function ThreeDAssetRow({ asset, isSelected, onSelect }: ThreeDAssetRowProps) {
         </span>
       </button>
     </li>
+  );
+}
+
+type ThreeDPlantPickerProps = {
+  plants: string[];
+  selectedPlant: string;
+  isLoading: boolean;
+  hasError: boolean;
+  onSelect: (plant: string) => void;
+};
+
+function getPlantPlaceholder(isLoading: boolean): string {
+  return isLoading ? LOADING_PLANTS_MESSAGE : PLANTS_UNAVAILABLE_MESSAGE;
+}
+
+function ThreeDPlantPicker({
+  plants,
+  selectedPlant,
+  isLoading,
+  hasError,
+  onSelect,
+}: ThreeDPlantPickerProps) {
+  const triggerId = useId();
+  const isDisabled = isLoading || hasError;
+  const placeholder = getPlantPlaceholder(isLoading);
+  const options = [ALL_PLANTS_VALUE, ...plants];
+
+  function getOptionLabel(option: unknown): string {
+    if (option === ALL_PLANTS_VALUE) return ALL_PLANTS_LABEL;
+
+    return typeof option === 'string' ? option : placeholder;
+  }
+
+  function handleValueChange(next: unknown): void {
+    if (typeof next === 'string' && options.includes(next)) onSelect(next);
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <Label htmlFor={triggerId} className="pb-0">
+        {PLANT_PICKER_LABEL}
+      </Label>
+      <Select
+        value={isDisabled ? '' : selectedPlant}
+        disabled={isDisabled}
+        onValueChange={handleValueChange}
+      >
+        <SelectTrigger id={triggerId} className="w-full">
+          <SelectValue placeholder={placeholder}>{getOptionLabel}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option} value={option}>
+              {getOptionLabel(option)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

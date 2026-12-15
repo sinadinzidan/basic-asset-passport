@@ -89,7 +89,11 @@ export function makeMockAssetContext(latencyMs: number = MOCK_LATENCY_MS): Asset
 
 function answerCount(request: AggregationRequest, stored: StoredInstances): AggregationResponse {
   if (request.groupBy?.includes(MODEL.properties.asset.status)) {
-    return answerCountsByStatus();
+    return answerCountsBy(MODEL.properties.asset.status);
+  }
+
+  if (request.groupBy?.includes(MODEL.properties.asset.plantName)) {
+    return answerCountsBy(MODEL.properties.asset.plantName);
   }
 
   const matching = findNodesCounted(request, stored);
@@ -104,33 +108,63 @@ function answerCount(request: AggregationRequest, stored: StoredInstances): Aggr
   };
 }
 
-function answerCountsByStatus(): AggregationResponse {
-  const countsByStatus = new Map<string, number>();
+function answerCountsBy(property: string): AggregationResponse {
+  const countsByValue = new Map<string, number>();
 
   for (const asset of MOCK_ASSETS) {
-    const status = readMockAssetStatus(asset);
+    const groupValue = readMockAssetValue(asset, property);
 
-    if (status === undefined) continue;
+    if (groupValue === undefined) continue;
 
-    countsByStatus.set(status, (countsByStatus.get(status) ?? 0) + 1);
+    countsByValue.set(groupValue, (countsByValue.get(groupValue) ?? 0) + 1);
   }
 
   return {
-    items: [...countsByStatus].map(([status, value]) => ({
+    items: [...countsByValue].map(([groupValue, value]) => ({
       instanceType: 'node',
-      group: { [MODEL.properties.asset.status]: status },
+      group: { [property]: groupValue },
       aggregates: [{ aggregate: 'count', value }],
     })),
   };
 }
 
-function readMockAssetStatus(asset: NodeInstance): string | undefined {
+function readMockAssetValue(asset: NodeInstance, property: string): string | undefined {
   for (const viewProperties of Object.values(asset.properties ?? {})) {
     for (const properties of Object.values(viewProperties)) {
-      const status = properties[MODEL.properties.asset.status];
+      const value = properties[property];
 
-      if (typeof status === 'string') return status;
+      if (typeof value === 'string') return value;
     }
+  }
+
+  return undefined;
+}
+
+function isAssetOfPlant(asset: NodeInstance, filter: unknown): boolean {
+  const plantName = findPlantNameFilter(filter);
+
+  return (
+    plantName === undefined ||
+    readMockAssetValue(asset, MODEL.properties.asset.plantName) === plantName
+  );
+}
+
+function findPlantNameFilter(filter: unknown): string | undefined {
+  if (!isRecord(filter)) return undefined;
+
+  if (Array.isArray(filter.and)) {
+    return filter.and.map(findPlantNameFilter).find((value) => value !== undefined);
+  }
+
+  const equals = filter.equals;
+
+  if (
+    isRecord(equals) &&
+    Array.isArray(equals.property) &&
+    equals.property[equals.property.length - 1] === MODEL.properties.asset.plantName &&
+    typeof equals.value === 'string'
+  ) {
+    return equals.value;
   }
 
   return undefined;
@@ -179,7 +213,16 @@ function findNodesCounted(
 
 function answerQuery(request: QueryRequest, stored: StoredInstances): QueryResponse {
   if ('assets' in request.with) {
-    return answerPage(request, 'assets', MOCK_ASSETS);
+    const expression: unknown = request.with.assets;
+
+    const filter =
+      isRecord(expression) && isRecord(expression.nodes) ? expression.nodes.filter : undefined;
+
+    return answerPage(
+      request,
+      'assets',
+      MOCK_ASSETS.filter((asset) => isAssetOfPlant(asset, filter)),
+    );
   }
 
   if ('asset' in request.with) return answerAssetDetails(request);
@@ -561,6 +604,8 @@ function answerAssetSearch(
   const limit = request.limit ?? DEFAULT_SEARCH_LIMIT;
 
   const matching = MOCK_ASSETS.filter((node) => {
+    if (!isAssetOfPlant(node, request.filter)) return false;
+
     const text = Object.values(node.properties ?? {})
       .flatMap(Object.values)
       .flatMap((values) =>

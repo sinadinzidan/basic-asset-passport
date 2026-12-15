@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { skipToken, useInfiniteQuery } from '@tanstack/react-query';
 import { useContext } from 'react';
 
 import { MODEL } from '../../config/model';
@@ -10,7 +10,19 @@ import { UseAssetsContext } from './useAssets';
 
 const NO_ASSETS: AssetListItem[] = [];
 
-export function useAssetFeed(searchText: string, pageSize: number) {
+type AssetFeedOptions = {
+  searchText: string;
+  pageSize: number;
+  plantName?: string;
+  isReady?: boolean;
+};
+
+export function useAssetFeed({
+  searchText,
+  pageSize,
+  plantName,
+  isReady = true,
+}: AssetFeedOptions) {
   const { createAssetService } = useContext(UseAssetsContext);
   const client = useAssetClient();
   const assetService = createAssetService(client);
@@ -25,10 +37,15 @@ export function useAssetFeed(searchText: string, pageSize: number) {
       MODEL.version,
       MODEL.views.asset,
       pageSize,
+      plantName ?? null,
       search,
     ],
-    queryFn: ({ pageParam }: { pageParam: string | undefined }): Promise<AssetPage> =>
-      search ? assetService.searchAssets(search) : assetService.listAssets(pageParam, pageSize),
+    queryFn: isReady
+      ? ({ pageParam }: { pageParam: string | undefined }): Promise<AssetPage> =>
+          search
+            ? assetService.searchAssets(search, plantName)
+            : assetService.listAssets(pageParam, pageSize, plantName)
+      : skipToken,
     initialPageParam: undefined,
     getNextPageParam: (lastPage: AssetPage) => lastPage.nextCursor ?? undefined,
     staleTime: ASSET_QUERY_STALE_TIME_MS,
@@ -39,7 +56,7 @@ export function useAssetFeed(searchText: string, pageSize: number) {
 
   return {
     items: hasPages ? pages.flatMap((page) => page.items) : NO_ASSETS,
-    isSearchTruncated: search !== '' && (pages[0]?.hasMore ?? false),
+    isSearchTruncated: search.length > 0 && (pages[0]?.hasMore ?? false),
     canSeeMore: query.hasNextPage,
     isLoadingMore: query.isFetchingNextPage,
     error: query.error,

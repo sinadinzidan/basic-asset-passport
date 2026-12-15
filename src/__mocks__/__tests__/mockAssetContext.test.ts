@@ -809,6 +809,35 @@ describe(`${makeMockAssetContext.name} timeseries`, () => {
   });
 });
 
+describe(`${makeMockAssetContext.name} plants`, () => {
+  it('lists the plants of the dummy register', async () => {
+    const plants = await createAssetService(makeMockAssetContext(0)).listPlantNames();
+
+    expect([...plants].sort()).toEqual(['East Plant', 'North Plant', 'South Plant']);
+  });
+
+  it('lists only the assets of a plant', async () => {
+    const page = await createAssetService(makeMockAssetContext(0)).listAssets(
+      undefined,
+      100,
+      'North Plant',
+    );
+
+    expect(page.items.length).toBeGreaterThan(0);
+    expect(new Set(page.items.map((asset) => asset.plantName))).toEqual(new Set(['North Plant']));
+  });
+
+  it('searches only the assets of a plant', async () => {
+    const page = await createAssetService(makeMockAssetContext(0)).searchAssets(
+      'pump',
+      'North Plant',
+    );
+
+    expect(page.items.length).toBeGreaterThan(0);
+    expect(new Set(page.items.map((asset) => asset.plantName))).toEqual(new Set(['North Plant']));
+  });
+});
+
 describe(`${makeMockAssetContext.name} sorting and paging`, () => {
   const firstAsset = {
     space: MOCK_ASSET_INSTANCE_SPACE,

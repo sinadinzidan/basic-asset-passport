@@ -1,13 +1,14 @@
-import type { ViewDefinition } from '@cognite/sdk';
+import type { AggregationResponse, FilterDefinition, ViewDefinition } from '@cognite/sdk';
 
 import { MODEL } from '../../config/model';
 import {
   ASSET_LIST_PROPERTIES,
   ASSET_QUERY_LIMIT,
+  ASSET_PLANT_GROUP_LIMIT,
   ASSET_SEARCH_LIMIT,
   ASSET_SEARCH_PROPERTIES,
 } from '../../constants/assets';
-import { INSTANCE_TYPE_NODE } from '../../constants/cdfApi';
+import { COUNT_PROPERTY, INSTANCE_TYPE_NODE } from '../../constants/cdfApi';
 import { getRequestLimit, toLimitedList } from '../../lib/limitedList';
 import { AssetListPropertiesSchema } from '../../schemas/asset';
 import type { AssetListItem, AssetPage } from '../../types/asset';
@@ -17,13 +18,15 @@ import {
   findAssetPassportView,
   getNodeViewProperties,
   isNodeInstance,
+  toViewPropertyPath,
   toViewReference,
   type NodeInstance,
 } from './viewHelpers';
 
 export interface AssetService {
-  listAssets(cursor?: string, pageSize?: number): Promise<AssetPage>;
-  searchAssets(searchText: string): Promise<AssetPage>;
+  listAssets(cursor?: string, pageSize?: number, plantName?: string): Promise<AssetPage>;
+  searchAssets(searchText: string, plantName?: string): Promise<AssetPage>;
+  listPlantNames(): Promise<string[]>;
 }
 
 class CdfAssetService implements AssetService {
@@ -32,6 +35,7 @@ class CdfAssetService implements AssetService {
   listAssets = async (
     cursor?: string,
     pageSize: number = ASSET_QUERY_LIMIT,
+    plantName?: string,
   ): Promise<AssetPage> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
     const viewReference = toViewReference(assetView);
@@ -40,7 +44,11 @@ class CdfAssetService implements AssetService {
       ...(cursor ? { cursors: { assets: cursor } } : {}),
       with: {
         assets: {
-          nodes: { filter: { hasData: [viewReference] } },
+          nodes: {
+            filter: plantName
+              ? { and: [{ hasData: [viewReference] }, matchPlant(assetView, plantName)] }
+              : { hasData: [viewReference] },
+          },
           limit: pageSize,
         },
       },
@@ -60,7 +68,7 @@ class CdfAssetService implements AssetService {
     return { items, nextCursor, hasMore: nextCursor !== null };
   };
 
-  searchAssets = async (searchText: string): Promise<AssetPage> => {
+  searchAssets = async (searchText: string, plantName?: string): Promise<AssetPage> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
 
     const response = await this.client.instances.search({
@@ -68,6 +76,7 @@ class CdfAssetService implements AssetService {
       query: searchText,
       instanceType: INSTANCE_TYPE_NODE,
       properties: [...ASSET_SEARCH_PROPERTIES],
+      ...(plantName ? { filter: matchPlant(assetView, plantName) } : {}),
       limit: getRequestLimit(ASSET_SEARCH_LIMIT),
     });
 
@@ -76,6 +85,20 @@ class CdfAssetService implements AssetService {
       .map((node) => toAssetListItem(node, assetView));
 
     return { ...toLimitedList(matches, ASSET_SEARCH_LIMIT), nextCursor: null };
+  };
+
+  listPlantNames = async (): Promise<string[]> => {
+    const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
+
+    const response = await this.client.instances.aggregate({
+      view: toViewReference(assetView),
+      instanceType: INSTANCE_TYPE_NODE,
+      groupBy: [MODEL.properties.asset.plantName],
+      aggregates: [{ count: { property: COUNT_PROPERTY } }],
+      limit: ASSET_PLANT_GROUP_LIMIT,
+    });
+
+    return readPlantNames(response);
   };
 }
 
@@ -89,4 +112,21 @@ function toAssetListItem(node: NodeInstance, assetView: ViewDefinition): AssetLi
     externalId: node.externalId,
     ...AssetListPropertiesSchema.parse(getNodeViewProperties(node, assetView) ?? {}),
   };
+}
+
+function matchPlant(assetView: ViewDefinition, plantName: string): FilterDefinition {
+  return {
+    equals: {
+      property: toViewPropertyPath(assetView, MODEL.properties.asset.plantName),
+      value: plantName,
+    },
+  };
+}
+
+function readPlantNames(response: AggregationResponse): string[] {
+  return response.items.flatMap((item) => {
+    const plantName = item.group?.[MODEL.properties.asset.plantName];
+
+    return typeof plantName === 'string' && plantName.trim() ? [plantName] : [];
+  });
 }

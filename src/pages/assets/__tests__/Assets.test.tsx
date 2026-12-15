@@ -34,6 +34,7 @@ import { UseAssetDetailsContext } from '../../../hooks/assets/useAssetDetails';
 import { UseAssetDetailsTabCountsContext } from '../../../hooks/assets/useAssetDetailsTabCounts';
 import { UseAssetsContext, type AssetPageService } from '../../../hooks/assets/useAssets';
 import { UseAssetSummaryContext } from '../../../hooks/assets/useAssetSummary';
+import { UsePlantNamesContext } from '../../../hooks/assets/usePlantNames';
 import { DebounceContext, type DebounceDeps } from '../../../hooks/general/useDebouncedCallback';
 import { useNavigationState } from '../../../hooks/general/useNavigationState';
 import { NavigationProvider } from '../../../providers/general/NavigationProvider';
@@ -73,6 +74,9 @@ describe(Assets.name, () => {
     };
 
     vi.mocked(assetsContext.listAssets).mockResolvedValue(makeAssetPage([REGISTER_PUMP]));
+    const plantNames = {
+      createAssetService: () => ({ listPlantNames: () => Promise.resolve([]) }),
+    };
 
     return render(
       <ThreeDClientContext.Provider value={makeMockThreeDContext()}>
@@ -83,7 +87,9 @@ describe(Assets.name, () => {
             <UseTwinSceneContextContext.Provider value={models}>
               <UsePassportAssetContext.Provider value={lookups}>
                 <DiagramContext.Provider value={{ repository: makeMockDiagramRepository() }}>
-                  <AssetsWithState api={api} initialState={initialState} />
+                  <UsePlantNamesContext.Provider value={plantNames}>
+                    <AssetsWithState api={api} initialState={initialState} />
+                  </UsePlantNamesContext.Provider>
                 </DiagramContext.Provider>
               </UsePassportAssetContext.Provider>
             </UseTwinSceneContextContext.Provider>

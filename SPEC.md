@@ -29,6 +29,15 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   with the project's CDF scenes (first scene by default). "No scenes found" and a
   scene without CAD models show their own states; load errors show the reason
   and Retry.
+- The panel has a "Plant" dropdown with "All plants" and every plant of the register (the
+  distinct `plantName` values, counted by the server and listed by name). Opening a scene selects
+  the plant named like the scene (same name ignoring case and punctuation, else a plant whose name
+  holds the scene name or the other way round, so the "Ruwais" scene lists the Ruwais assets);
+  with no such plant it shows all plants. Choosing a plant (or "All plants") is saved and kept
+  on reload and in a shared link until the scene changes. The list and the search read only that
+  plant's assets, filtered on the server. While the plants load the dropdown is disabled with
+  "Loading plants…" and the list waits; when they cannot be read it says "Plants unavailable"
+  and the list shows all plants.
 - A left side panel, "Assets", lists the register 50 at a time, read by cursor without a sort
   (so CDF never sorts the whole register). "See more" at the end of the list reads only the next
   50 and adds them below; when that read fails, the loaded assets stay with the reason and Retry,
@@ -91,7 +100,7 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   clearing the pick, changing the scene, switching to the List or opening an asset closes it.
 - The asset page header has "Show in 3D". From the 3D view the page's "Assets"
   breadcrumb returns to the 3D view with the asset still picked.
-- Host-synced: the scene, the pick, the asset being found, X-ray, the trend chart opened from the
+- Host-synced: the scene, the pick, the chosen plant, the asset being found, X-ray, the trend chart opened from the
   callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
   together with the pick or the asset being found.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the

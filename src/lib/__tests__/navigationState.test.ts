@@ -236,6 +236,15 @@ describe(parseNavigationState.name, () => {
     expect(state).not.toHaveProperty('twinScene');
   });
 
+  it('restores the chosen plant of the 3D asset list and drops a blank one', () => {
+    expect(parseNavigationState(JSON.stringify({ twinPlant: ' Ruwais ' }))).toMatchObject({
+      twinPlant: 'Ruwais',
+    });
+    expect(parseNavigationState(JSON.stringify({ twinPlant: ' ' }))).not.toHaveProperty(
+      'twinPlant',
+    );
+  });
+
   it.each([
     [{ twinRevisionId: 4 }],
     [{ twinNodeId: 9 }],
