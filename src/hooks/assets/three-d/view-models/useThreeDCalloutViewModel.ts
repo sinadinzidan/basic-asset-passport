@@ -36,10 +36,9 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
   const series = useAssetTimeseries(lookup.data, CALLOUT_SERIES_LIMIT);
 
   const allSeries = series.data?.items ?? NO_TIMESERIES;
+  const numericSeries = allSeries.filter((timeseries) => !isNonNumericTimeseries(timeseries));
   const trends = useRecentTimeseriesTrends(
-    allSeries
-      .filter((timeseries) => !isNonNumericTimeseries(timeseries))
-      .map(({ space, externalId }) => ({ space, externalId })),
+    numericSeries.map(({ space, externalId }) => ({ space, externalId })),
   );
 
   const items = allSeries.map((timeseries) => toSeriesItem(timeseries, trends));
@@ -76,6 +75,7 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
     openChart,
     chart,
     chartSeries: allSeries,
+    caseSeries: numericSeries,
     caseAsset: lookup.data,
   };
 }

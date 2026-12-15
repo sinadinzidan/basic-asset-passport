@@ -68,7 +68,7 @@ export function CaseFields({ draft, onChange }: CaseFieldsProps) {
             id="case-description"
             maxLength={CASE_DESCRIPTION_MAX_LENGTH}
             onChange={handleDescriptionChange}
-            placeholder="Describe what you see in the chart"
+            placeholder="Describe what you see in the data"
             rows={4}
             value={draft.description}
           />

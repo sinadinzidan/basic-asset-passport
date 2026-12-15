@@ -48,7 +48,8 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   series to add; text series cannot be opened. Closing the chart, or Escape, returns to the 3D view
   with the asset still picked. Picking another asset, clearing the pick, changing the scene or
   switching to the List closes the chart. When the asset is in the register, the chart's header
-  has a "Create case" button (see Asset cases); it is disabled while the chart shows no series. It ends with "See more details", which opens the
+  has a "Create case" button (see Asset cases); it is disabled while the chart shows no series. Its footer
+  holds "Create case" (see Asset cases, shown when the asset is in the register) and "See more details", which opens the
   passport asset page (the scene asset is resolved to the passport asset by the
   same instance, otherwise by name or tag).
 - The asset page header has "Show in 3D". From the 3D view the page's "Assets"
@@ -249,7 +250,8 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 ## Asset cases
 
 - A case asks someone to look into what a time series of the asset shows over a time range.
-  It is created from the trend chart opened from a time series in the 3D view's callout: the
+  It is created from the 3D view's callout, either from its trend chart or from the callout
+  itself (below). From the trend chart opened from a time series in the callout: the
   chart's header has a "Create case" button next to "Add data", shown only when the picked
   asset is in the register and disabled (with the hint "Show at least one series in the
   chart to create a case.") while every series is hidden.
@@ -260,11 +262,31 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   24 hours is resolved against the chart's time). The fields are a required Title (up to 100
   characters, hint "Say what needs looking into"), a required "Assign to" (a free-text name
   of up to 100 characters, hint "Name of the person who takes the case") and an optional
-  Description (up to 2000, hint "Describe what you see in the chart"). Cancel and "Create
+  Description (up to 2000, hint "Describe what you see in the data"). Cancel and "Create
   case" close it; "Create case" is disabled until the title and assignee are filled in and
   while saving ("Saving..."). A created case closes the dialog, toasts "Case created." and
   leaves the chart open. A failed save shows "The case could not be saved" with the reason in
   the dialog and keeps what was typed. The form is not host-synced.
+- A case can also be created straight from the callout: when the picked asset is in the
+  register, the callout's footer holds "Create case" and "See more details" side by side,
+  each half the footer's width ("See more details" takes the whole width when the asset is
+  not in the register). "Create case" is disabled, with the hint "This asset has no numeric
+  time series to raise a case on.", when none of the callout's series is numeric. It opens
+  the same "Create case" dialog with "Pick the time series and the time range the case is
+  about, then who should look into it.", then:
+  - "Time series": a multi-select dropdown of the callout's numeric series (the first four of
+    the asset), all picked to start; the field lists the picked names, or "Pick the time
+    series" when none is picked.
+  - "Time range (UTC)": the same date-time range picker as the trend chart's header, filled
+    with the last 24 hours, with the shortcuts Last 24 hours, Last 7 days and Last 30 days
+    (each ending now) beside its calendar and 24-hour time columns. A range that does not end
+    after it starts shows "The range must end after it starts.".
+  - Title, "Assign to" and Description as above.
+
+  Every field, the dropdown and the range picker included, has the app's field look: cut
+  corners, the gradient fill and the lit bottom line. "Create case" is disabled until a
+  series is picked, the range is valid and the title and assignee are filled in. Saving,
+  failure and the toast work as above.
 - The Cases tab, after Notes, lists the asset's cases newest first by `createdAt`, the first
   100, with "Show more cases" for the next 100. Each case is a card with its title, creator
   and date ("<author or Unknown author> · <date>"), a status pill (Open, In progress or

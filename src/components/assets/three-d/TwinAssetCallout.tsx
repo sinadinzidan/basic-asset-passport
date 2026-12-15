@@ -23,6 +23,7 @@ import type { TwinSceneAsset } from '../../../types/scene';
 import type { TwinNodeDetails } from '../../../types/twin';
 import { GeneralButton } from '../../general/GeneralButton';
 import { IconActionButton } from '../../general/IconActionButton';
+import { CreateCalloutCaseAction } from '../cases/CreateCalloutCaseAction';
 import { CreateCaseAction } from '../cases/CreateCaseAction';
 
 import { TwinCalloutSeries } from './TwinCalloutSeries';
@@ -58,6 +59,7 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
     openChart,
     chart,
     chartSeries,
+    caseSeries,
     caseAsset,
   } = useThreeDCalloutViewModel(asset);
 
@@ -165,14 +167,23 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
           {!isLookingUp && !hasLookupFailed && !canOpenDetails ? (
             <p className="text-sm text-muted-foreground">{CALLOUT_NOT_IN_REGISTER_MESSAGE}</p>
           ) : null}
-          <GeneralButton
-            type="button"
-            disabled={!canOpenDetails}
-            onClick={openDetails}
-            className="self-end"
-          >
-            {SEE_MORE_DETAILS_LABEL}
-          </GeneralButton>
+          <div className="grid grid-cols-2 gap-2">
+            {caseAsset ? (
+              <CreateCalloutCaseAction
+                assetIdentifier={caseAsset}
+                series={caseSeries}
+                className="w-full"
+              />
+            ) : null}
+            <GeneralButton
+              type="button"
+              disabled={!canOpenDetails}
+              onClick={openDetails}
+              className={caseAsset ? 'w-full' : 'col-span-2 w-full'}
+            >
+              {SEE_MORE_DETAILS_LABEL}
+            </GeneralButton>
+          </div>
         </footer>
       </article>
       {chart.isOpen ? (

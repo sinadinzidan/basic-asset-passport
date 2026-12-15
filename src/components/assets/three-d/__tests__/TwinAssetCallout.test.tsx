@@ -259,7 +259,35 @@ describe(TwinAssetCallout.name, () => {
         await screen.findByRole('button', { name: 'Open Discharge pressure in the trend chart' }),
       );
 
-      expect(await screen.findByRole('button', { name: 'Create case' })).toBeEnabled();
+      const chart = await screen.findByRole('dialog', { name: 'Discharge pressure chart' });
+
+      expect(await within(chart).findByRole('button', { name: 'Create case' })).toBeEnabled();
+    });
+
+    it('offers to create a case from the callout with the numeric series of the asset', async () => {
+      renderCallout({
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        series: [
+          makeSeries('PI.1', 'Discharge pressure', 'bar'),
+          makeSeries('PI.2', 'Running status', '', 'string'),
+        ],
+      });
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Create case' }));
+
+      const dialog = await screen.findByRole('dialog', { name: 'Create case' });
+
+      const picker = within(dialog).getByRole('combobox', { name: /time series/i });
+
+      expect(picker).toHaveTextContent('Discharge pressure');
+      expect(picker).not.toHaveTextContent('Running status');
+    });
+
+    it('does not offer a case for an asset that is not in the register', async () => {
+      renderCallout();
+
+      expect(await screen.findByText('This asset is not in the asset register.')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Create case' })).not.toBeInTheDocument();
     });
 
     it('does not offer the trend chart for a series that is not numeric', async () => {

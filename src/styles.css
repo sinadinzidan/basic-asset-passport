@@ -2427,6 +2427,31 @@
   resize: none;
 }
 
+/* A select or a date-time range in the box drops its own frame, so the box is the field, as for a text input. */
+.hud-field-box
+  :is(
+    [data-slot='select-trigger'],
+    [data-slot='date-time-input'],
+    [data-slot='date-time-input'] > div
+  ) {
+  flex: 1;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  color: var(--base-foreground);
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+.hud-field-box .case-range-picker {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .hud-field-box .hud-field-box__control::placeholder {
   color: var(--hud-ink-faint);
 }

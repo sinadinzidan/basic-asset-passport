@@ -28,3 +28,27 @@ export const CASE_SAVE_ERROR_TITLE = 'The case could not be saved';
 export const CASE_INVALID_MESSAGE = `A case needs a title of up to ${CASE_TITLE_MAX_LENGTH} characters, an assignee, at least one time series and a time range that ends after it starts.`;
 export const CASE_NO_SERIES_MESSAGE = 'Show at least one series in the chart to create a case.';
 export const CASE_CREATED_MESSAGE = 'Case created.';
+
+const MS_PER_HOUR = 3_600_000;
+const HOURS_PER_DAY = 24;
+const MS_PER_DAY = HOURS_PER_DAY * MS_PER_HOUR;
+const DAYS_PER_WEEK = 7;
+const DAYS_PER_MONTH = 30;
+
+export const CASE_RANGE_DURATION_MS = {
+  LAST_DAY: MS_PER_DAY,
+  LAST_WEEK: DAYS_PER_WEEK * MS_PER_DAY,
+  LAST_MONTH: DAYS_PER_MONTH * MS_PER_DAY,
+} as const;
+
+export const CASE_PICKER_FORMAT = 'DD MMM YYYY HH:mm';
+
+export const CALLOUT_CASE_HINT =
+  'Pick the time series and the time range the case is about, then who should look into it.';
+export const CASE_SERIES_LABEL = 'Time series';
+export const CASE_RANGE_LABEL = 'Time range';
+export const CASE_RANGE_PICKER_LABEL = 'Time range (UTC)';
+export const CASE_SERIES_PLACEHOLDER = 'Pick the time series';
+export const CASE_NO_NUMERIC_SERIES_MESSAGE =
+  'This asset has no numeric time series to raise a case on.';
+export const CASE_RANGE_INVALID_MESSAGE = 'The range must end after it starts.';
