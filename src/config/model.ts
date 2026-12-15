@@ -24,6 +24,7 @@ export const MODEL = {
       plantName: 'plantName',
       status: 'flocStatus',
       criticality: 'abcIndicatorName',
+      parent: 'parent',
     },
     note: {
       title: 'title',

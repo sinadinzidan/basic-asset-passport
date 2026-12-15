@@ -11,7 +11,7 @@ import {
 import { COUNT_PROPERTY, INSTANCE_TYPE_NODE } from '../../constants/cdfApi';
 import { getRequestLimit, toLimitedList } from '../../lib/limitedList';
 import { AssetListPropertiesSchema } from '../../schemas/asset';
-import type { AssetListItem, AssetPage } from '../../types/asset';
+import type { AssetIdentifier, AssetListItem, AssetPage } from '../../types/asset';
 import type { AssetContextType } from '../../types/assetContext';
 
 import {
@@ -25,6 +25,8 @@ import {
 
 export interface AssetService {
   listAssets(cursor?: string, pageSize?: number, plantName?: string): Promise<AssetPage>;
+  listRootAssets(cursor?: string, pageSize?: number, plantName?: string): Promise<AssetPage>;
+  listChildAssets(parent: AssetIdentifier, cursor?: string, pageSize?: number): Promise<AssetPage>;
   searchAssets(searchText: string, plantName?: string): Promise<AssetPage>;
   listPlantNames(): Promise<string[]>;
 }
@@ -38,17 +40,62 @@ class CdfAssetService implements AssetService {
     plantName?: string,
   ): Promise<AssetPage> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
+
+    return this.queryAssetPage(assetView, plantFilters(assetView, plantName), cursor, pageSize);
+  };
+
+  listRootAssets = async (
+    cursor?: string,
+    pageSize: number = ASSET_QUERY_LIMIT,
+    plantName?: string,
+  ): Promise<AssetPage> => {
+    const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
+
+    const rootFilters: FilterDefinition[] = hasParentProperty(assetView)
+      ? [{ not: { exists: { property: toParentPath(assetView) } } }]
+      : [];
+
+    return this.queryAssetPage(
+      assetView,
+      [...rootFilters, ...plantFilters(assetView, plantName)],
+      cursor,
+      pageSize,
+    );
+  };
+
+  listChildAssets = async (
+    parent: AssetIdentifier,
+    cursor?: string,
+    pageSize: number = ASSET_QUERY_LIMIT,
+  ): Promise<AssetPage> => {
+    const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
+
+    if (!hasParentProperty(assetView)) return NO_ASSET_PAGE;
+
+    const parentFilter: FilterDefinition = {
+      equals: {
+        property: toParentPath(assetView),
+        value: { space: parent.space, externalId: parent.externalId },
+      },
+    };
+
+    return this.queryAssetPage(assetView, [parentFilter], cursor, pageSize);
+  };
+
+  private queryAssetPage = async (
+    assetView: ViewDefinition,
+    filters: FilterDefinition[],
+    cursor: string | undefined,
+    pageSize: number,
+  ): Promise<AssetPage> => {
     const viewReference = toViewReference(assetView);
+    const hasData: FilterDefinition = { hasData: [viewReference] };
 
     const response = await this.client.instances.query({
       ...(cursor ? { cursors: { assets: cursor } } : {}),
       with: {
         assets: {
-          nodes: {
-            filter: plantName
-              ? { and: [{ hasData: [viewReference] }, matchPlant(assetView, plantName)] }
-              : { hasData: [viewReference] },
-          },
+          nodes: { filter: filters.length > 0 ? { and: [hasData, ...filters] } : hasData },
           limit: pageSize,
         },
       },
@@ -102,6 +149,8 @@ class CdfAssetService implements AssetService {
   };
 }
 
+const NO_ASSET_PAGE: AssetPage = { items: [], nextCursor: null, hasMore: false };
+
 export function createAssetService(client: AssetContextType): AssetService {
   return new CdfAssetService(client);
 }
@@ -112,6 +161,18 @@ function toAssetListItem(node: NodeInstance, assetView: ViewDefinition): AssetLi
     externalId: node.externalId,
     ...AssetListPropertiesSchema.parse(getNodeViewProperties(node, assetView) ?? {}),
   };
+}
+
+function hasParentProperty(assetView: ViewDefinition): boolean {
+  return MODEL.properties.asset.parent in assetView.properties;
+}
+
+function toParentPath(assetView: ViewDefinition): [string, string, string] {
+  return toViewPropertyPath(assetView, MODEL.properties.asset.parent);
+}
+
+function plantFilters(assetView: ViewDefinition, plantName?: string): FilterDefinition[] {
+  return plantName ? [matchPlant(assetView, plantName)] : [];
 }
 
 function matchPlant(assetView: ViewDefinition, plantName: string): FilterDefinition {

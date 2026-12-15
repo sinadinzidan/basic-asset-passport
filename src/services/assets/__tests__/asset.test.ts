@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeNodeInstance, makeQueryResponse, makeViewDefinition } from '../../../__mocks__/cdf';
 import { makeOfflineSdkClient, stubModelViews } from '../../../__mocks__/cogniteClient';
 import { ASSET_QUERY_LIMIT, ASSET_SEARCH_LIMIT } from '../../../constants/assets';
+import { TestPropertyType } from '../../../enums/testPropertyType';
 import { createAssetService } from '../asset';
 
 const assetView = makeViewDefinition('Asset', { name: {} });
@@ -14,6 +15,12 @@ const assetReference = {
   version: assetView.version,
 };
 const PLANT_PATH = [assetView.space, `Asset/${assetView.version}`, 'plantName'];
+const PARENT_PATH = [assetView.space, `Asset/${assetView.version}`, 'parent'];
+const treeView = makeViewDefinition('Asset', {
+  name: {},
+  parent: { type: TestPropertyType.DIRECT },
+});
+const PUMP_PARENT = { space: 'instances', externalId: 'FLOC-1' };
 
 describe('listAssets', () => {
   let client: CogniteClient;
@@ -173,6 +180,163 @@ describe('listAssets', () => {
     vi.spyOn(client.instances, 'query').mockRejectedValue(new Error('query failed'));
 
     await expect(createAssetService(client).listAssets()).rejects.toThrow('query failed');
+  });
+});
+
+describe('listRootAssets', () => {
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+  });
+
+  it('reads one unsorted page of the assets that have no parent', async () => {
+    // Arrange
+    stubModelViews(client, [treeView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    // Act
+    await createAssetService(client).listRootAssets('page-2', 50);
+
+    // Assert
+    const request = query.mock.calls[0]?.[0];
+
+    expect(request?.cursors).toEqual({ assets: 'page-2' });
+    expect(request?.with.assets).toEqual({
+      nodes: {
+        filter: {
+          and: [{ hasData: [assetReference] }, { not: { exists: { property: PARENT_PATH } } }],
+        },
+      },
+      limit: 50,
+    });
+  });
+
+  it('reads only the top-level assets of the asked plant', async () => {
+    stubModelViews(client, [treeView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    await createAssetService(client).listRootAssets(undefined, 50, 'Ruwais');
+
+    expect(query.mock.calls[0]?.[0].with.assets).toEqual(
+      expect.objectContaining({
+        nodes: {
+          filter: {
+            and: [
+              { hasData: [assetReference] },
+              { not: { exists: { property: PARENT_PATH } } },
+              { equals: { property: PLANT_PATH, value: 'Ruwais' } },
+            ],
+          },
+        },
+      }),
+    );
+  });
+
+  it('lists every asset flat when the Asset view has no parent property', async () => {
+    stubModelViews(client, [assetView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    await createAssetService(client).listRootAssets();
+
+    expect(query.mock.calls[0]?.[0].with.assets).toEqual({
+      nodes: { filter: { hasData: [assetReference] } },
+      limit: ASSET_QUERY_LIMIT,
+    });
+  });
+
+  it('maps the page and exposes the next cursor', async () => {
+    stubModelViews(client, [treeView]);
+    const node = makeNodeInstance(treeView, PUMP_PARENT, { name: 'Pump station' });
+
+    vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({ assets: [node] }, { assets: 'next' }),
+    );
+
+    const page = await createAssetService(client).listRootAssets();
+
+    expect(page).toEqual(
+      expect.objectContaining({ nextCursor: 'next', hasMore: true, items: [expect.anything()] }),
+    );
+    expect(page.items[0]?.name).toBe('Pump station');
+  });
+});
+
+describe('listChildAssets', () => {
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+  });
+
+  it('reads one unsorted page of the assets whose parent is the given asset', async () => {
+    // Arrange
+    stubModelViews(client, [treeView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    // Act
+    await createAssetService(client).listChildAssets(PUMP_PARENT, 'page-2', 50);
+
+    // Assert
+    const request = query.mock.calls[0]?.[0];
+
+    expect(request?.cursors).toEqual({ assets: 'page-2' });
+    expect(request?.with.assets).toEqual({
+      nodes: {
+        filter: {
+          and: [
+            { hasData: [assetReference] },
+            { equals: { property: PARENT_PATH, value: PUMP_PARENT } },
+          ],
+        },
+      },
+      limit: 50,
+    });
+  });
+
+  it('maps the child page and exposes the next cursor', async () => {
+    stubModelViews(client, [treeView]);
+    const node = makeNodeInstance(
+      treeView,
+      { space: 'instances', externalId: 'FLOC-2' },
+      { name: 'Cooling Water Pump' },
+    );
+
+    vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({ assets: [node] }, { assets: 'next' }),
+    );
+
+    const page = await createAssetService(client).listChildAssets(PUMP_PARENT);
+
+    expect(page.nextCursor).toBe('next');
+    expect(page.items.map((item) => item.externalId)).toEqual(['FLOC-2']);
+  });
+
+  it('returns no children without a query when the Asset view has no parent property', async () => {
+    stubModelViews(client, [assetView]);
+    const query = vi.spyOn(client.instances, 'query');
+
+    const page = await createAssetService(client).listChildAssets(PUMP_PARENT);
+
+    expect(page).toEqual({ items: [], nextCursor: null, hasMore: false });
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('propagates query failures', async () => {
+    stubModelViews(client, [treeView]);
+    vi.spyOn(client.instances, 'query').mockRejectedValue(new Error('query failed'));
+
+    await expect(createAssetService(client).listChildAssets(PUMP_PARENT)).rejects.toThrow(
+      'query failed',
+    );
   });
 });
 
