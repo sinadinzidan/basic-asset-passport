@@ -473,7 +473,7 @@ describe(`${makeMockAssetContext.name} notes`, () => {
     // Act
     await createAssetCaseService(client).createAssetCase(firstAsset, newCase);
     const cases = await createAssetCaseService(client).listAssetCases(firstAsset);
-    const count = await createAssetDetailsTabCountService(client).countAssetCases(firstAsset);
+    const count = await createAssetCaseService(client).countAssetCases(firstAsset);
 
     // Assert
     expect(cases.items).toEqual([

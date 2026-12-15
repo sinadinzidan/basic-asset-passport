@@ -1,9 +1,8 @@
 # Case schema
 
-The app reads and writes cases through a `Case` view in the `dm_idi_asset_passport`
-data model (`sp-asset-passport`, `v1`). Until the view is in the model, the Cases tab
-shows "Cases could not be loaded" and creating a case fails with
-"The Case view was not found in the dm_idi_asset_passport data model.".
+The app keeps cases as in-memory mock data for now and does not use this schema. These
+files define the `Case` view in the `dm_idi_asset_passport` data model (`sp-asset-passport`,
+`v1`) for when cases move to CDF.
 
 To deploy it:
 

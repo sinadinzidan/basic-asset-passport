@@ -208,6 +208,47 @@ describe('listAssetCases', () => {
   });
 });
 
+describe('countAssetCases', () => {
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+    stubModelViews(client, [caseView]);
+  });
+
+  it('counts the Case nodes whose asset relation is the asset', async () => {
+    // Arrange
+    const aggregate = vi.spyOn(client.instances, 'aggregate').mockResolvedValue({
+      items: [{ instanceType: 'node', aggregates: [{ aggregate: 'count', value: 2 }] }],
+    });
+
+    // Act
+    const count = await createAssetCaseService(client).countAssetCases(assetIdentifier);
+
+    // Assert
+    expect(count).toBe(2);
+    expect(aggregate).toHaveBeenCalledWith({
+      view: caseReference,
+      instanceType: 'node',
+      aggregates: [{ count: { property: 'externalId' } }],
+      filter: {
+        equals: {
+          property: ['sp-asset-passport', 'Case/v1', 'asset'],
+          value: assetIdentifier,
+        },
+      },
+    });
+  });
+
+  it('fails with a readable message when the model has no Case view', async () => {
+    stubModelViews(client, []);
+
+    await expect(createAssetCaseService(client).countAssetCases(assetIdentifier)).rejects.toThrow(
+      'The Case view was not found',
+    );
+  });
+});
+
 describe('createAssetCase', () => {
   let client: CogniteClient;
   const generateId = () => 'abc-123';

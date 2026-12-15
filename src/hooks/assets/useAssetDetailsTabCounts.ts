@@ -4,7 +4,10 @@ import { createContext, useContext } from 'react';
 import { COUNT_QUERY_KEY_PART, COUNT_QUERY_STALE_TIME_MS } from '../../constants/assets';
 import { toCountState } from '../../lib/countBadge';
 import { createAssetDetailsTabCountService } from '../../services/assets/assetDetailsTabCounts';
+import type { AssetCaseService } from '../../services/assets/cases/assetCase';
+import { createDefaultAssetCaseService } from '../../services/assets/cases/defaultAssetCase';
 import type { AssetIdentifier } from '../../types/asset';
+import type { AssetContextType } from '../../types/assetContext';
 import type { CountState } from '../../types/countState';
 
 import { getAssetCasesQueryKey } from './cases/useAssetCases';
@@ -15,7 +18,10 @@ import { getAssetNotesQueryKey } from './notes/useAssetNotes';
 import { getAssetTimeseriesQueryKey } from './timeseries/useAssetTimeseries';
 import { useAssetClient } from './useAssetClient';
 
-const defaultDeps = { createAssetDetailsTabCountService };
+const defaultDeps: {
+  createAssetDetailsTabCountService: typeof createAssetDetailsTabCountService;
+  createAssetCaseService: (client: AssetContextType) => Pick<AssetCaseService, 'countAssetCases'>;
+} = { createAssetDetailsTabCountService, createAssetCaseService: createDefaultAssetCaseService };
 
 export type UseAssetDetailsTabCountsContextType = typeof defaultDeps;
 export const UseAssetDetailsTabCountsContext =
@@ -30,9 +36,12 @@ export type AssetDetailsTabCounts = {
 };
 
 export function useAssetDetailsTabCounts(assetIdentifier: AssetIdentifier): AssetDetailsTabCounts {
-  const { createAssetDetailsTabCountService } = useContext(UseAssetDetailsTabCountsContext);
+  const { createAssetDetailsTabCountService, createAssetCaseService } = useContext(
+    UseAssetDetailsTabCountsContext,
+  );
   const client = useAssetClient();
   const countService = createAssetDetailsTabCountService(client);
+  const caseService = createAssetCaseService(client);
 
   const equipment = useQuery({
     queryKey: [...getAssetEquipmentQueryKey(client.project, assetIdentifier), COUNT_QUERY_KEY_PART],
@@ -46,7 +55,7 @@ export function useAssetDetailsTabCounts(assetIdentifier: AssetIdentifier): Asse
   });
   const cases = useQuery({
     queryKey: [...getAssetCasesQueryKey(client.project, assetIdentifier), COUNT_QUERY_KEY_PART],
-    queryFn: () => countService.countAssetCases(assetIdentifier),
+    queryFn: () => caseService.countAssetCases(assetIdentifier),
     staleTime: COUNT_QUERY_STALE_TIME_MS,
   });
   const timeseries = useQuery({

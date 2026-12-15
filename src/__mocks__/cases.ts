@@ -1,4 +1,5 @@
 import { CaseStatus } from '../enums/caseStatus';
+import type { AssetCaseService } from '../services/assets/cases/assetCase';
 import type { AssetCase } from '../types/case';
 
 export function makeAssetCase(overrides: Partial<AssetCase> = {}): AssetCase {
@@ -16,4 +17,8 @@ export function makeAssetCase(overrides: Partial<AssetCase> = {}): AssetCase {
     timeseries: [{ space: 'sp-asset-passport-data', externalId: 'PI.1' }],
     ...overrides,
   };
+}
+
+export function makeCaseCountService(count = 1): Pick<AssetCaseService, 'countAssetCases'> {
+  return { countAssetCases: vi.fn(() => Promise.resolve(count)) };
 }

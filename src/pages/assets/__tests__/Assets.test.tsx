@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeAssetDetailsTabCountsContext } from '../../../__mocks__/assetDetailsTabCounts';
 import { makeAssetListItem, makeAssetPage, makeInstanceDetails } from '../../../__mocks__/assets';
 import { makeAssetSummaryContext } from '../../../__mocks__/assetSummary';
+import { makeCaseCountService } from '../../../__mocks__/cases';
 import { makeMockClient } from '../../../__mocks__/cogniteClient';
 import { makeAssetDocument } from '../../../__mocks__/documents';
 import { makeLimitedList } from '../../../__mocks__/lists';
@@ -110,7 +111,10 @@ describe(Assets.name, () => {
             value={{ createAssetDetailsService: () => detailsContext }}
           >
             <UseAssetDetailsTabCountsContext.Provider
-              value={{ createAssetDetailsTabCountService: () => tabCountsContext }}
+              value={{
+                createAssetDetailsTabCountService: () => tabCountsContext,
+                createAssetCaseService: () => makeCaseCountService(),
+              }}
             >
               <UseAssetSummaryContext.Provider
                 value={{ createAssetSummaryService: () => assetSummaryContext }}

@@ -6,6 +6,7 @@ import type { StoreApi } from 'zustand';
 
 import { makeAssetDetailsTabCountsContext } from '../../../__mocks__/assetDetailsTabCounts';
 import { makeInstanceDetails } from '../../../__mocks__/assets';
+import { makeCaseCountService } from '../../../__mocks__/cases';
 import { makeMockClient } from '../../../__mocks__/cogniteClient';
 import { makeLimitedList } from '../../../__mocks__/lists';
 import { makeNavigationStore } from '../../../__mocks__/navigation';
@@ -69,7 +70,10 @@ describe(AssetDetails.name, () => {
       <NavigationStoreContext.Provider value={store}>
         <UseAssetDetailsContext.Provider value={{ createAssetDetailsService: () => mockContext }}>
           <UseAssetDetailsTabCountsContext.Provider
-            value={{ createAssetDetailsTabCountService: () => tabCountsContext }}
+            value={{
+              createAssetDetailsTabCountService: () => tabCountsContext,
+              createAssetCaseService: () => makeCaseCountService(),
+            }}
           >
             <UseAssetEquipmentContext.Provider
               value={{ createAssetEquipmentService: () => equipmentContext }}

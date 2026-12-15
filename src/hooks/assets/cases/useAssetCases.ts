@@ -5,17 +5,15 @@ import { MODEL } from '../../../config/model';
 import { CASE_QUERY_LIMIT, CASE_QUERY_STALE_TIME_MS } from '../../../constants/cases';
 import { isKeyOfList } from '../../../lib/queryKeys';
 import { toQueryState } from '../../../lib/queryState';
-import {
-  createAssetCaseService,
-  type AssetCaseService,
-} from '../../../services/assets/cases/assetCase';
+import type { AssetCaseService } from '../../../services/assets/cases/assetCase';
+import { createDefaultAssetCaseService } from '../../../services/assets/cases/defaultAssetCase';
 import type { AssetIdentifier } from '../../../types/asset';
 import type { AssetContextType } from '../../../types/assetContext';
 import { useAssetClient } from '../useAssetClient';
 
 const defaultDeps: {
   createAssetCaseService: (client: AssetContextType) => Pick<AssetCaseService, 'listAssetCases'>;
-} = { createAssetCaseService };
+} = { createAssetCaseService: createDefaultAssetCaseService };
 
 export type UseAssetCasesContextType = typeof defaultDeps;
 export const UseAssetCasesContext = createContext<UseAssetCasesContextType>(defaultDeps);

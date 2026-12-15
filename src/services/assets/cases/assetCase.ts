@@ -10,6 +10,7 @@ import type { AssetContextType } from '../../../types/assetContext';
 import type { AssetCase, NewAssetCase } from '../../../types/case';
 import type { LimitedList } from '../../../types/list';
 import { matchAssetRelation } from '../assetFilter';
+import { countNodes } from '../nodeCount';
 import { sortByNewest } from '../querySort';
 import {
   findAssetPassportView,
@@ -43,6 +44,7 @@ const CASE_PROPERTIES = [
 
 export interface AssetCaseService {
   listAssetCases(assetIdentifier: AssetIdentifier, limit?: number): Promise<LimitedList<AssetCase>>;
+  countAssetCases(assetIdentifier: AssetIdentifier): Promise<number>;
   createAssetCase(assetIdentifier: AssetIdentifier, input: NewAssetCase): Promise<void>;
 }
 
@@ -84,6 +86,12 @@ class CdfAssetCaseService implements AssetCaseService {
         .map((node) => toAssetCase(node, caseView)),
       limit,
     );
+  };
+
+  countAssetCases = async (assetIdentifier: AssetIdentifier): Promise<number> => {
+    const caseView = await findAssetPassportView(this.client, MODEL.views.case);
+
+    return countNodes(this.client, caseView, matchAssetRelation(caseView, assetIdentifier));
   };
 
   createAssetCase = async (

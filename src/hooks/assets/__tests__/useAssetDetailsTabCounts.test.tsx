@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeMockClient } from '../../../__mocks__/cogniteClient';
 import { makeQueryClientWrapper, makeTestQueryClient } from '../../../__mocks__/QueryClientWrapper';
 import type { AssetDetailsTabCountService } from '../../../services/assets/assetDetailsTabCounts';
+import type { AssetCaseService } from '../../../services/assets/cases/assetCase';
 import { getAssetNotesQueryKey } from '../notes/useAssetNotes';
 import { AssetClientContext } from '../useAssetClient';
 import {
@@ -19,6 +20,7 @@ const assetIdentifier = { space: 'asset-space', externalId: 'FLOC-1' };
 
 describe(useAssetDetailsTabCounts.name, () => {
   let context: AssetDetailsTabCountService;
+  let caseContext: Pick<AssetCaseService, 'countAssetCases'>;
   let queryClient: QueryClient;
   let wrapper: ComponentType<{ children: ReactNode }>;
 
@@ -26,17 +28,20 @@ describe(useAssetDetailsTabCounts.name, () => {
     context = {
       countAssetEquipment: vi.fn(() => Promise.resolve(1500)),
       countAssetNotes: vi.fn(() => Promise.resolve(2)),
-      countAssetCases: vi.fn(() => Promise.resolve(4)),
       countAssetTimeseries: vi.fn(() => Promise.resolve(312)),
       countAssetDocuments: vi.fn(() => Promise.resolve(2)),
       countAssetLinkedFiles: vi.fn(() => Promise.resolve(1)),
     };
+    caseContext = { countAssetCases: vi.fn(() => Promise.resolve(4)) };
     queryClient = makeTestQueryClient();
     const QueryWrapper = makeQueryClientWrapper(queryClient);
 
     wrapper = ({ children }) => (
       <UseAssetDetailsTabCountsContext.Provider
-        value={{ createAssetDetailsTabCountService: () => context }}
+        value={{
+          createAssetDetailsTabCountService: () => context,
+          createAssetCaseService: () => caseContext,
+        }}
       >
         <QueryWrapper>
           <AssetClientContext.Provider value={assetContext}>{children}</AssetClientContext.Provider>
@@ -86,13 +91,13 @@ describe(useAssetDetailsTabCounts.name, () => {
     });
   });
 
-  it('reports the number of cases the server counted', async () => {
+  it('reports the number of cases the case service counted', async () => {
     const { result } = renderHook(() => useAssetDetailsTabCounts(assetIdentifier), {
       wrapper,
     });
 
     await waitFor(() => expect(result.current.cases).toEqual({ count: 4, isLoading: false }));
-    expect(context.countAssetCases).toHaveBeenCalledWith(assetIdentifier);
+    expect(caseContext.countAssetCases).toHaveBeenCalledWith(assetIdentifier);
   });
 
   it('adds the uploaded documents to the files already in the model', async () => {

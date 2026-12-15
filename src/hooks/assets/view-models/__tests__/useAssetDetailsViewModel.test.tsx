@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeAssetDetailsTabCountsContext } from '../../../../__mocks__/assetDetailsTabCounts';
 import { makeInstanceDetails } from '../../../../__mocks__/assets';
+import { makeCaseCountService } from '../../../../__mocks__/cases';
 import { makeMockClient } from '../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../__mocks__/QueryClientWrapper';
@@ -43,7 +44,10 @@ describe(useAssetDetailsViewModel.name, () => {
     wrapper = ({ children }) => (
       <UseAssetDetailsContext.Provider value={{ createAssetDetailsService: () => detailsService }}>
         <UseAssetDetailsTabCountsContext.Provider
-          value={{ createAssetDetailsTabCountService: () => countService }}
+          value={{
+            createAssetDetailsTabCountService: () => countService,
+            createAssetCaseService: () => makeCaseCountService(),
+          }}
         >
           <QueryWrapper>
             <AssetClientContext.Provider value={client}>

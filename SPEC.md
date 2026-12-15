@@ -297,17 +297,15 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   the description. Loading shows "Loading cases..."; a failed load shows "Cases could not be
   loaded" with the reason and Retry; none shows "No cases yet". Cases cannot be edited or
   deleted in the app yet.
-- A case is a node of the `Case` view (`sp-asset-passport`, `v1`) written to the instance
-  space `sp-asset-passport-data` with a generated external ID (`case-<uuid>`). Its
-  properties are `title`, `description`, `status` (`OPEN` when created; `IN_PROGRESS` and
-  `CLOSED` are read; anything else reads as Open), `assignee`, `createdBy` and `createdById`
-  (from the signed-in user's profile, left out when it cannot be read), `createdAt`,
-  `rangeStart` and `rangeEnd` (timestamps), `timeseries` (a list of direct relations to the
-  `PI_Timeseries` nodes) and `asset` (a direct relation to the asset). Missing target nodes
-  are never auto-created. The container and view are in `cdf/data-modeling/`; until the
-  view is deployed and added to the data model, the tab shows its load error and creating a
-  case fails with "The Case view was not found in the dm_idi_asset_passport data model.".
-- Mock mode keeps created cases in memory for the session, like notes.
+- Cases are mock data for now: they are kept in memory in the app, in live and mock mode
+  alike, and never read from or written to CDF. A created case is open, gets a generated ID
+  (`case-<uuid>`) and the signed-in user's name as its creator (from their profile; left
+  out when it cannot be read), and stays until the page is reloaded. Every view of the app
+  (the callout, the trend chart, the Cases tab and its count) shares the same cases.
+- The `Case` container and view for CDF (`sp-asset-passport`, `v1`; properties `title`,
+  `description`, `status`, `assignee`, `createdBy`, `createdById`, `createdAt`,
+  `rangeStart`, `rangeEnd`, `timeseries` and `asset`) are kept in `cdf/data-modeling/` for
+  when cases move to the data model; the app does not use them yet.
 
 ## Asset documents
 

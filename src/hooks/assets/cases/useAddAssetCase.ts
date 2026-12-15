@@ -2,10 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 
 import { CASE_CREATED_MESSAGE } from '../../../constants/cases';
-import {
-  createAssetCaseService,
-  type AssetCaseService,
-} from '../../../services/assets/cases/assetCase';
+import type { AssetCaseService } from '../../../services/assets/cases/assetCase';
+import { createDefaultAssetCaseService } from '../../../services/assets/cases/defaultAssetCase';
 import type { AssetIdentifier } from '../../../types/asset';
 import type { AssetContextType } from '../../../types/assetContext';
 import type { NewAssetCase } from '../../../types/case';
@@ -16,7 +14,7 @@ import { getAssetCasesQueryKey } from './useAssetCases';
 
 const defaultDeps: {
   createAssetCaseService: (client: AssetContextType) => Pick<AssetCaseService, 'createAssetCase'>;
-} = { createAssetCaseService };
+} = { createAssetCaseService: createDefaultAssetCaseService };
 
 export type UseAddAssetCaseContextType = typeof defaultDeps;
 export const UseAddAssetCaseContext = createContext<UseAddAssetCaseContextType>(defaultDeps);
