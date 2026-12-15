@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 import {
   CALLOUT_MINIMUM_TREND_POINTS,
   CALLOUT_NO_VALUE,
@@ -26,6 +28,9 @@ const NOTE_BY_PREVIEW_KIND: Partial<Record<TimeseriesPreviewKind, string>> = {
 
 export function TwinCalloutSeriesRow({ item, onOpenChart }: TwinCalloutSeriesRowProps) {
   const { name, description, unit, preview, latest, canOpenChart } = item;
+  const gradientId = useId();
+  const lineGradientId = `${gradientId}-line`;
+  const areaGradientId = `${gradientId}-area`;
   const sparkline =
     preview.kind === TimeseriesPreviewKind.READY &&
     preview.points.length >= CALLOUT_MINIMUM_TREND_POINTS
@@ -55,12 +60,37 @@ export function TwinCalloutSeriesRow({ item, onOpenChart }: TwinCalloutSeriesRow
       {sparkline ? (
         <svg
           aria-hidden
-          className="trend-chart"
+          className="trend-chart trend-chart--neon"
           width={CALLOUT_SPARKLINE_SIZE.width}
           height={CALLOUT_SPARKLINE_SIZE.height}
           viewBox={`0 0 ${CALLOUT_SPARKLINE_SIZE.width} ${CALLOUT_SPARKLINE_SIZE.height}`}
         >
-          <path className="trend-chart__line" d={sparkline.linePath} />
+          <defs>
+            <linearGradient id={lineGradientId} x1="0" x2="1" y1="0" y2="0">
+              <stop className="trend-chart__neon-start" offset="0%" />
+              <stop className="trend-chart__neon-end" offset="100%" />
+            </linearGradient>
+            <linearGradient id={areaGradientId} x1="0" x2="0" y1="0" y2="1">
+              <stop className="trend-chart__stop-top" offset="0%" />
+              <stop className="trend-chart__stop-bottom" offset="100%" />
+            </linearGradient>
+          </defs>
+          <path
+            className="trend-chart__area"
+            d={sparkline.areaPath}
+            fill={`url(#${areaGradientId})`}
+          />
+          <path
+            className="trend-chart__line"
+            d={sparkline.linePath}
+            stroke={`url(#${lineGradientId})`}
+          />
+          <circle
+            className="trend-chart__pulse"
+            cx={sparkline.lastPoint.x}
+            cy={sparkline.lastPoint.y}
+            r="4"
+          />
           <circle
             className="trend-chart__dot"
             cx={sparkline.lastPoint.x}

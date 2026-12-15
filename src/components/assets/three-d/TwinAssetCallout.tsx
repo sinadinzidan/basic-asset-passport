@@ -74,7 +74,7 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
       className="pointer-events-none flex max-h-(--callout-max-height) w-[22rem] flex-col"
     >
       <article className="data-card data-card--solid flex min-h-0 flex-col">
-        <header className="data-card__header shrink-0">
+        <header className="data-card__header twin-callout__header shrink-0">
           <div className="flex w-full min-w-0 items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <span aria-hidden className="icon-chip size-9">

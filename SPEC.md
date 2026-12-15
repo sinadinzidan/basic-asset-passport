@@ -35,13 +35,15 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 - Hovering the model tints the smallest asset under the pointer and shows a small
   label. Clicking picks it and pins a callout: a diamond pin on the asset, a
   leader line and a card that follows the camera each frame, scrolls when tall
-  and keeps the asset name at the top. Escape or a click on empty space clears the
+  and keeps the asset name at the top, in a header with a cyan-to-royal gradient
+  and a glowing lower edge. Escape or a click on empty space clears the
   pick.
 - A toolbar offers zoom to pick, fit scene (scene camera) and X-ray. A progress
   card shows while models load.
 - The callout shows the name, description and key fields, then the first four
   time series of the passport asset (latest value, unit, age of the reading and a
-  24-hour trend of 30-minute averages; "latest" is the last 30-minute average;
+  24-hour trend of 30-minute averages, drawn as a glowing sky-to-cyan neon line over a
+  soft fill with a pulsing end dot that stays still when reduced motion is set; "latest" is the last 30-minute average;
   refreshed every 30 seconds). Each numeric series is a button ("Open <series> in the trend
   chart") that opens that series in the same full-screen trend chart as the asset page's
   Timeseries tab (see Asset timeseries), over the same window, with the passport asset's numeric
