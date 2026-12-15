@@ -8,6 +8,7 @@ export const MODEL = {
     equipment: 'Equipment',
     timeseries: 'PI_Timeseries',
     note: 'Note',
+    case: 'Case',
     document: 'Document',
   },
   filesView: {
@@ -30,6 +31,18 @@ export const MODEL = {
       author: 'author',
       authorId: 'authorId',
       createdAt: 'createdAt',
+    },
+    case: {
+      title: 'title',
+      description: 'description',
+      status: 'status',
+      assignee: 'assignee',
+      createdBy: 'createdBy',
+      createdById: 'createdById',
+      createdAt: 'createdAt',
+      rangeStart: 'rangeStart',
+      rangeEnd: 'rangeEnd',
+      timeseries: 'timeseries',
     },
     document: {
       name: 'name',

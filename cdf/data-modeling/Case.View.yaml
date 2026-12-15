@@ -1,0 +1,77 @@
+space: sp-asset-passport
+externalId: Case
+version: v1
+name: Case
+description: A case raised on an asset, referencing time series over a time range.
+filter:
+  hasData:
+    - type: container
+      space: sp-asset-passport
+      externalId: Case
+properties:
+  title:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: title
+  description:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: description
+  status:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: status
+  assignee:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: assignee
+  createdBy:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: createdBy
+  createdById:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: createdById
+  createdAt:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: createdAt
+  rangeStart:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: rangeStart
+  rangeEnd:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: rangeEnd
+  timeseries:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: timeseries
+  asset:
+    container:
+      type: container
+      space: sp-asset-passport
+      externalId: Case
+    containerPropertyIdentifier: asset

@@ -63,6 +63,25 @@ const MOCK_NOTE_VIEW: ViewDefinition = makeViewDefinition(
   MODEL.space,
 );
 
+const MOCK_CASE_VIEW: ViewDefinition = makeViewDefinition(
+  MODEL.views.case,
+  {
+    title: { label: 'Title' },
+    description: { label: 'Description' },
+    status: { label: 'Status' },
+    assignee: { label: 'Assignee' },
+    createdBy: { label: 'Created by' },
+    createdById: { label: 'Created by ID' },
+    createdAt: { label: 'Created at' },
+    rangeStart: { label: 'Range start' },
+    rangeEnd: { label: 'Range end' },
+    timeseries: { label: 'Time series', type: TestPropertyType.DIRECT },
+    asset: { label: 'Asset', type: TestPropertyType.DIRECT },
+  },
+  MOCK_VIEW_VERSION,
+  MODEL.space,
+);
+
 export const MOCK_DOCUMENT_VIEW: ViewDefinition = makeViewDefinition(
   MODEL.views.document,
   {
@@ -118,6 +137,7 @@ const MOCK_VIEWS: ViewDefinition[] = [
   MOCK_EQUIPMENT_VIEW,
   MOCK_TIMESERIES_VIEW,
   MOCK_NOTE_VIEW,
+  MOCK_CASE_VIEW,
   MOCK_DOCUMENT_VIEW,
 ];
 

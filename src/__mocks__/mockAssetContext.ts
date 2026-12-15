@@ -45,7 +45,11 @@ const MOCK_UPLOAD_ORIGIN = 'https://mock-upload.test';
 
 type UnknownRecord = Record<string, unknown>;
 
-type StoredInstances = { notes: NodeInstance[]; documents: NodeInstance[] };
+type StoredInstances = {
+  notes: NodeInstance[];
+  cases: NodeInstance[];
+  documents: NodeInstance[];
+};
 
 type SortRule = {
   property: unknown[];
@@ -56,6 +60,7 @@ type SortRule = {
 export function makeMockAssetContext(latencyMs: number = MOCK_LATENCY_MS): AssetContextType {
   const stored: StoredInstances = {
     notes: [...MOCK_NOTES],
+    cases: [],
     documents: [...MOCK_DOCUMENTS],
   };
 
@@ -142,6 +147,10 @@ function findNodesCounted(
       return stored.notes.filter((node) =>
         isInstanceForAsset(node, readRequestedAssetReference(filtered)),
       );
+    case MODEL.views.case:
+      return stored.cases.filter((node) =>
+        isInstanceForAsset(node, readRequestedAssetReference(filtered)),
+      );
     case MODEL.views.document:
       return stored.documents.filter((node) =>
         isInstanceForAsset(node, readRequestedAssetReference(filtered)),
@@ -179,6 +188,10 @@ function answerQuery(request: QueryRequest, stored: StoredInstances): QueryRespo
 
   if ('notes' in request.with) {
     return answerAssetInstances(request, 'notes', stored.notes);
+  }
+
+  if ('cases' in request.with) {
+    return answerAssetInstances(request, 'cases', stored.cases);
   }
 
   if ('documents' in request.with) {
@@ -400,15 +413,17 @@ function storeInstances(
             {
               space: source.space,
               group: `${source.externalId}/${source.version}`,
-              isDocumentView: source.externalId === MODEL.views.document,
+              viewExternalId: source.externalId,
               values,
             },
           ]
         : [],
     );
 
-    const isDocument = sources.some(({ isDocumentView }) => isDocumentView);
-    const target = isDocument ? stored.documents : stored.notes;
+    const target = pickStoredInstances(
+      stored,
+      sources.map(({ viewExternalId }) => viewExternalId),
+    );
 
     const existingIndex = target.findIndex(
       (node) => node.space === item.space && node.externalId === item.externalId,
@@ -455,11 +470,22 @@ function storeInstances(
   return { items };
 }
 
+function pickStoredInstances(
+  stored: StoredInstances,
+  viewExternalIds: readonly string[],
+): NodeInstance[] {
+  if (viewExternalIds.includes(MODEL.views.document)) return stored.documents;
+
+  if (viewExternalIds.includes(MODEL.views.case)) return stored.cases;
+
+  return stored.notes;
+}
+
 function removeInstances(
   items: Parameters<AssetContextType['instances']['delete']>[0],
   stored: StoredInstances,
 ): UnknownRecord {
-  for (const list of [stored.notes, stored.documents]) {
+  for (const list of [stored.notes, stored.cases, stored.documents]) {
     for (const { space, externalId } of items) {
       const index = list.findIndex(
         (node) => node.space === space && node.externalId === externalId,

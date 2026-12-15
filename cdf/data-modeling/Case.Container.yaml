@@ -1,0 +1,48 @@
+space: sp-asset-passport
+externalId: Case
+name: Case
+description: A case raised on an asset, referencing time series over a time range.
+usedFor: node
+properties:
+  title:
+    type: { type: text }
+    nullable: false
+  description:
+    type: { type: text }
+    nullable: true
+  status:
+    type: { type: text }
+    nullable: false
+    defaultValue: OPEN
+  assignee:
+    type: { type: text }
+    nullable: true
+  createdBy:
+    type: { type: text }
+    nullable: true
+  createdById:
+    type: { type: text }
+    nullable: true
+  createdAt:
+    type: { type: timestamp }
+    nullable: true
+  rangeStart:
+    type: { type: timestamp }
+    nullable: true
+  rangeEnd:
+    type: { type: timestamp }
+    nullable: true
+  timeseries:
+    type: { type: direct, list: true, maxListSize: 100 }
+    nullable: true
+  asset:
+    type: { type: direct }
+    nullable: true
+indexes:
+  asset:
+    indexType: btree
+    properties: [asset]
+  createdAt:
+    indexType: btree
+    properties: [createdAt]
+    cursorable: true
