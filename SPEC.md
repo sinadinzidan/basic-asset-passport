@@ -39,7 +39,8 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 - A left side panel, "Assets", shows the register as a tree along each asset's `parent` relation.
   The top level is the assets without a parent, 50 at a time, read by cursor without a sort (so
   CDF never sorts the whole register). Each row has a chevron button ("Show child assets of …",
-  "Hide child assets of …") that expands it in place: its children are read only then, 50 at a
+  "Hide child assets of …") that expands it in place; clicking anywhere else on the row also expands or collapses it,
+  besides finding the asset in 3D (search matches are only found, not expanded): its children are read only then, 50 at a
   time by cursor with an equality filter on `parent`, and are indented under it with their own
   chevrons. An expanded row says "Loading child assets…", "No child assets", or that the child
   assets could not be loaded with the reason and Retry. "See more" at the end of each level reads

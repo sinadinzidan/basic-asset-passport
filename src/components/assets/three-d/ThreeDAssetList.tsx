@@ -194,6 +194,7 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
 
   function handleSelect(): void {
     onSelect(asset);
+    tree?.onToggle(asset);
   }
 
   function handleToggle(): void {

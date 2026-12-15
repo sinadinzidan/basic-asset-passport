@@ -233,6 +233,49 @@ describe(ThreeDAssetList.name, () => {
     expect(store.getState().navigationState.twinExpandedAssets).toHaveLength(1);
   });
 
+  it('expands an asset and finds it in 3D when its row is clicked', async () => {
+    // Arrange
+    const { store } = renderList();
+    const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+
+    // Act
+    await userEvent.click(row);
+
+    // Assert
+    expect(await screen.findByRole('button', { name: /^Strainer 1/ })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Hide child assets of Cooling Water Pump 1' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(store.getState().navigationState.threeDAsset).toEqual({
+      space: PUMP.space,
+      externalId: 'FLOC-1',
+    });
+  });
+
+  it('collapses an expanded asset when its row is clicked again', async () => {
+    renderList({}, '', undefined, { expanded: [PUMP] });
+
+    await screen.findByRole('button', { name: /^Strainer 1/ });
+    await userEvent.click(screen.getByRole('button', { name: /^Cooling Water Pump 1/ }));
+
+    expect(screen.queryByRole('button', { name: /^Strainer 1/ })).not.toBeInTheDocument();
+  });
+
+  it('finds a search match in 3D without expanding it', async () => {
+    const { store } = renderList(
+      { searchAssets: () => Promise.resolve(makeAssetPage([PUMP])) },
+      'pump',
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Cooling Water Pump 1/ }));
+
+    expect(store.getState().navigationState.threeDAsset).toEqual({
+      space: PUMP.space,
+      externalId: 'FLOC-1',
+    });
+    expect(store.getState().navigationState.twinExpandedAssets).toBeUndefined();
+  });
+
   it('collapses an expanded asset', async () => {
     renderList({}, '', undefined, { expanded: [PUMP] });
 
