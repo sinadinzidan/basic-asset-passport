@@ -252,6 +252,40 @@ describe(ThreeDAssetList.name, () => {
     });
   });
 
+  it('shows how many child assets an asset has', async () => {
+    renderList({
+      listRootAssets: () => Promise.resolve(makeAssetPage([{ ...PUMP, childCount: 3 }])),
+    });
+
+    const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+
+    expect(row).toHaveAccessibleName(expect.stringContaining('3 child assets'));
+    expect(within(row).getByText('3')).toBeVisible();
+  });
+
+  it('neither offers nor expands an asset without children', async () => {
+    // Arrange
+    const listChildAssets = vi.fn<ChildAssetService['listChildAssets']>();
+    const { store } = renderList(
+      { listRootAssets: () => Promise.resolve(makeAssetPage([{ ...PUMP, childCount: 0 }])) },
+      '',
+      undefined,
+      { childService: { listChildAssets } },
+    );
+    const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+
+    // Act
+    await userEvent.click(row);
+
+    // Assert
+    expect(screen.queryByRole('button', { name: /child assets of/ })).not.toBeInTheDocument();
+    expect(listChildAssets).not.toHaveBeenCalled();
+    expect(store.getState().navigationState.threeDAsset).toEqual({
+      space: PUMP.space,
+      externalId: 'FLOC-1',
+    });
+  });
+
   it('collapses an expanded asset when its row is clicked again', async () => {
     renderList({}, '', undefined, { expanded: [PUMP] });
 

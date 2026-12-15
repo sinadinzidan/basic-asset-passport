@@ -21,6 +21,7 @@ const treeView = makeViewDefinition('Asset', {
   parent: { type: TestPropertyType.DIRECT },
 });
 const PUMP_PARENT = { space: 'instances', externalId: 'FLOC-1' };
+const VALVE_STATION = { space: 'instances', externalId: 'FLOC-9' };
 
 describe('listAssets', () => {
   let client: CogniteClient;
@@ -188,6 +189,7 @@ describe('listRootAssets', () => {
 
   beforeEach(() => {
     client = makeOfflineSdkClient();
+    vi.spyOn(client.instances, 'aggregate').mockResolvedValue({ items: [] });
   });
 
   it('reads one unsorted page of the assets that have no parent', async () => {
@@ -289,6 +291,103 @@ describe('listRootAssets', () => {
   });
 });
 
+describe('child counts', () => {
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+  });
+
+  it('counts the children of the page rows with one aggregate grouped by parent', async () => {
+    // Arrange
+    stubModelViews(client, [treeView]);
+    const pump = makeNodeInstance(treeView, PUMP_PARENT, { name: 'Pump station' });
+    const valve = makeNodeInstance(treeView, VALVE_STATION, { name: 'Valve station' });
+
+    vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({ assets: [pump, valve] }),
+    );
+    const aggregate = vi
+      .spyOn(client.instances, 'aggregate')
+      .mockResolvedValue({ items: [makeParentGroup(PUMP_PARENT, 3)] });
+
+    // Act
+    const page = await createAssetService(client).listRootAssets();
+
+    // Assert
+    expect(aggregate).toHaveBeenCalledWith({
+      view: assetReference,
+      instanceType: 'node',
+      groupBy: ['parent'],
+      aggregates: [{ count: { property: 'externalId' } }],
+      filter: { in: { property: PARENT_PATH, values: [PUMP_PARENT, VALVE_STATION] } },
+      limit: 2,
+    });
+    expect(page.items.map((item) => item.childCount)).toEqual([3, 0]);
+  });
+
+  it('counts the children of a page of child assets too', async () => {
+    stubModelViews(client, [treeView]);
+    vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({ assets: [makeNodeInstance(treeView, VALVE_STATION, {})] }),
+    );
+    vi.spyOn(client.instances, 'aggregate').mockResolvedValue({
+      items: [makeParentGroup(VALVE_STATION, 2)],
+    });
+
+    const page = await createAssetService(client).listChildAssets(PUMP_PARENT);
+
+    expect(page.items[0]?.childCount).toBe(2);
+  });
+
+  it('does not count when the page is empty', async () => {
+    stubModelViews(client, [treeView]);
+    vi.spyOn(client.instances, 'query').mockResolvedValue(makeQueryResponse({ assets: [] }));
+    const aggregate = vi.spyOn(client.instances, 'aggregate');
+
+    await createAssetService(client).listRootAssets();
+
+    expect(aggregate).not.toHaveBeenCalled();
+  });
+
+  it('does not count when the Asset view has no parent property', async () => {
+    stubModelViews(client, [assetView]);
+    vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({ assets: [makeNodeInstance(assetView, PUMP_PARENT, {})] }),
+    );
+    const aggregate = vi.spyOn(client.instances, 'aggregate');
+
+    const page = await createAssetService(client).listRootAssets();
+
+    expect(aggregate).not.toHaveBeenCalled();
+    expect(page.items[0]).not.toHaveProperty('childCount');
+  });
+
+  it('does not count the rows of the flat register list', async () => {
+    stubModelViews(client, [treeView]);
+    vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({ assets: [makeNodeInstance(treeView, PUMP_PARENT, {})] }),
+    );
+    const aggregate = vi.spyOn(client.instances, 'aggregate');
+
+    await createAssetService(client).listAssets();
+
+    expect(aggregate).not.toHaveBeenCalled();
+  });
+
+  it('fails the page when the children cannot be counted', async () => {
+    stubModelViews(client, [treeView]);
+    vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({ assets: [makeNodeInstance(treeView, PUMP_PARENT, {})] }),
+    );
+    vi.spyOn(client.instances, 'aggregate').mockRejectedValue(new Error('408 Request Timeout'));
+
+    await expect(createAssetService(client).listRootAssets()).rejects.toThrow(
+      '408 Request Timeout',
+    );
+  });
+});
+
 describe('findTreeTop', () => {
   let client: CogniteClient;
 
@@ -384,6 +483,7 @@ describe('listChildAssets', () => {
 
   beforeEach(() => {
     client = makeOfflineSdkClient();
+    vi.spyOn(client.instances, 'aggregate').mockResolvedValue({ items: [] });
   });
 
   it('reads one unsorted page of the assets whose parent is the given asset', async () => {
@@ -628,5 +728,16 @@ function makePlantGroup(plantName: string | null): AggregatedResultItem {
     instanceType: 'node',
     group,
     aggregates: [{ aggregate: 'count', property: 'externalId', value: 1 }],
+  };
+}
+
+function makeParentGroup(
+  parent: { space: string; externalId: string },
+  count: number,
+): AggregatedResultItem {
+  return {
+    instanceType: 'node',
+    group: { parent },
+    aggregates: [{ aggregate: 'count', property: 'externalId', value: count }],
   };
 }

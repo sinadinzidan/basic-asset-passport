@@ -9,6 +9,7 @@ export type AssetListItem = {
   plantName: string | null;
   flocStatus: string | null;
   abcIndicatorName: string | null;
+  childCount?: number;
 };
 
 export type AssetIdentifier = Pick<AssetListItem, 'space' | 'externalId'>;

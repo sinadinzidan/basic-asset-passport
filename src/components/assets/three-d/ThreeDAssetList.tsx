@@ -31,6 +31,7 @@ import { getErrorReason } from '../../../lib/errorReason';
 import { getInstanceKey } from '../../../lib/instanceKey';
 import { getNextListIndex } from '../../../lib/listNavigation';
 import {
+  formatChildAssetCount,
   formatChildAssetsToggleLabel,
   formatNoAssetMatchMessage,
 } from '../../../lib/twin/twinMessage';
@@ -190,11 +191,13 @@ type ThreeDAssetNodeProps = {
 
 function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNodeProps) {
   const name = asset.name ?? asset.externalId;
-  const isExpanded = tree?.isExpanded(asset) ?? false;
+  const canExpand = tree !== undefined && asset.childCount !== 0;
+  const isExpanded = canExpand && (tree?.isExpanded(asset) ?? false);
 
   function handleSelect(): void {
     onSelect(asset);
-    tree?.onToggle(asset);
+
+    if (canExpand) tree?.onToggle(asset);
   }
 
   function handleToggle(): void {
@@ -204,7 +207,8 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
   return (
     <li>
       <div className="asset-tree-row flex items-stretch">
-        {tree ? (
+        {tree && !canExpand ? <span aria-hidden className="w-8 shrink-0" /> : null}
+        {canExpand ? (
           <button
             type="button"
             aria-expanded={isExpanded}
@@ -227,7 +231,15 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
             tree ? 'pl-1' : 'pl-5',
           )}
         >
-          <span className="w-full truncate font-medium">{name}</span>
+          <span className="flex w-full items-center gap-2">
+            <span className="min-w-0 truncate font-medium">{name}</span>
+            {asset.childCount ? (
+              <span className="shrink-0 rounded-sm bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+                <span aria-hidden>{asset.childCount}</span>
+                <span className="sr-only">{formatChildAssetCount(asset.childCount)}</span>
+              </span>
+            ) : null}
+          </span>
           <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
             <AssetFact
               icon={IconMapPin}

@@ -92,6 +92,10 @@ function answerCount(request: AggregationRequest, stored: StoredInstances): Aggr
     return answerCountsBy(MODEL.properties.asset.status);
   }
 
+  if (request.groupBy?.includes(MODEL.properties.asset.parent)) {
+    return answerChildCounts();
+  }
+
   if (request.groupBy?.includes(MODEL.properties.asset.plantName)) {
     return answerCountsBy(MODEL.properties.asset.plantName);
   }
@@ -125,6 +129,39 @@ function answerCountsBy(property: string): AggregationResponse {
       group: { [property]: groupValue },
       aggregates: [{ aggregate: 'count', value }],
     })),
+  };
+}
+
+function answerChildCounts(): AggregationResponse {
+  const countsByParent = new Map<string, { parent: Record<string, unknown>; value: number }>();
+
+  for (const asset of MOCK_ASSETS) {
+    const parent = readMockAssetParent(asset);
+
+    if (!parent) continue;
+
+    const key = `${String(parent.space)}:${String(parent.externalId)}`;
+
+    countsByParent.set(key, { parent, value: (countsByParent.get(key)?.value ?? 0) + 1 });
+  }
+
+  return {
+    items: [...countsByParent.values()].flatMap(({ parent, value }) =>
+      typeof parent.space === 'string' && typeof parent.externalId === 'string'
+        ? [
+            {
+              instanceType: 'node' as const,
+              group: {
+                [MODEL.properties.asset.parent]: {
+                  space: parent.space,
+                  externalId: parent.externalId,
+                },
+              },
+              aggregates: [{ aggregate: 'count' as const, value }],
+            },
+          ]
+        : [],
+    ),
   };
 }
 

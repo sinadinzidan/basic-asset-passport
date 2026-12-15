@@ -862,6 +862,22 @@ describe(`${makeMockAssetContext.name} hierarchy`, () => {
     expect(page.items.map((asset) => asset.externalId)).toEqual(['FLOC-1001', 'FLOC-1004']);
   });
 
+  it('counts the children of each top-level asset', async () => {
+    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets(undefined, 100);
+
+    expect(page.items.map((asset) => asset.childCount)).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+
+  it('counts the children of child assets, leaves included', async () => {
+    const page = await createAssetService(makeMockAssetContext(0)).listChildAssets(
+      { space: MOCK_ASSET_INSTANCE_SPACE, externalId: 'FLOC-1007' },
+      undefined,
+      100,
+    );
+
+    expect(page.items.map((asset) => asset.childCount)).toEqual([0, 0, 0]);
+  });
+
   it('starts the tree at the assets without a parent', async () => {
     await expect(createAssetService(makeMockAssetContext(0)).findTreeTop()).resolves.toBeNull();
   });

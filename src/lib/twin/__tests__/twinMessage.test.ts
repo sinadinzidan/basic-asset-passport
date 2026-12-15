@@ -1,4 +1,5 @@
 import {
+  formatChildAssetCount,
   formatChildAssetsToggleLabel,
   formatFindingAssetMessage,
   formatNoAssetMatchMessage,
@@ -94,5 +95,15 @@ describe(formatChildAssetsToggleLabel.name, () => {
     expect(formatChildAssetsToggleLabel('Pump station', true)).toBe(
       'Hide child assets of Pump station',
     );
+  });
+});
+
+describe(formatChildAssetCount.name, () => {
+  it('names one child asset', () => {
+    expect(formatChildAssetCount(1)).toBe('1 child asset');
+  });
+
+  it('names several child assets', () => {
+    expect(formatChildAssetCount(3)).toBe('3 child assets');
   });
 });

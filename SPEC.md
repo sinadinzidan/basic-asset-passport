@@ -41,7 +41,12 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   plant has any; otherwise the app reads one asset of the plant and follows its `parent` up
   (one-node lookups by id, at most 20 steps) until the parent is outside the plant or the Asset
   view (for example a site node), and the top level is that parent's children. It is listed 50 at a time, read by cursor without a sort (so
-  CDF never sorts the whole register). Each row has a chevron button ("Show child assets of …",
+  CDF never sorts the whole register). Each page of rows (top level or children) is followed by one aggregate grouped by `parent`,
+  filtered to that page's rows, so every row knows how many child assets it has (CDF's aggregate
+  has no cursor and returns at most 1,000 groups, so the grouping runs per page of 50 rather than
+  over the whole tree). A row with children shows the count next to its name; a row without
+  children has no chevron and does not expand. Each row with children has a chevron button
+  ("Show child assets of …",
   "Hide child assets of …") that expands it in place; clicking anywhere else on the row also expands or collapses it,
   besides finding the asset in 3D (search matches are only found, not expanded): its children are read only then, 50 at a
   time by cursor with an equality filter on `parent`, and are indented under it with their own

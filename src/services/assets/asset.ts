@@ -16,6 +16,7 @@ import {
   NODE_EXTERNAL_ID_PROPERTY,
   NODE_SPACE_PROPERTY,
 } from '../../constants/cdfApi';
+import { getInstanceKey } from '../../lib/instanceKey';
 import { getRequestLimit, toLimitedList } from '../../lib/limitedList';
 import { AssetIdentifierSchema, AssetListPropertiesSchema } from '../../schemas/asset';
 import type { AssetIdentifier, AssetListItem, AssetPage } from '../../types/asset';
@@ -101,6 +102,7 @@ class CdfAssetService implements AssetService {
       [...rootFilters, ...plantFilters(assetView, plantName)],
       cursor,
       pageSize,
+      hasParentProperty(assetView),
     );
   };
 
@@ -113,7 +115,32 @@ class CdfAssetService implements AssetService {
 
     if (!hasParentProperty(assetView)) return NO_ASSET_PAGE;
 
-    return this.queryAssetPage(assetView, [matchParent(assetView, parent)], cursor, pageSize);
+    return this.queryAssetPage(assetView, [matchParent(assetView, parent)], cursor, pageSize, true);
+  };
+
+  private countChildren = async (
+    assetView: ViewDefinition,
+    items: AssetListItem[],
+  ): Promise<AssetListItem[]> => {
+    if (items.length === 0) return items;
+
+    const response = await this.client.instances.aggregate({
+      view: toViewReference(assetView),
+      instanceType: INSTANCE_TYPE_NODE,
+      groupBy: [MODEL.properties.asset.parent],
+      aggregates: [{ count: { property: COUNT_PROPERTY } }],
+      filter: {
+        in: {
+          property: toParentPath(assetView),
+          values: items.map(({ space, externalId }) => ({ space, externalId })),
+        },
+      },
+      limit: items.length,
+    });
+
+    const counts = readChildCounts(response);
+
+    return items.map((item) => ({ ...item, childCount: counts.get(getInstanceKey(item)) ?? 0 }));
   };
 
   private readAssetNodes = async (
@@ -144,6 +171,7 @@ class CdfAssetService implements AssetService {
     filters: FilterDefinition[],
     cursor: string | undefined,
     pageSize: number,
+    shouldCountChildren: boolean = false,
   ): Promise<AssetPage> => {
     const viewReference = toViewReference(assetView);
     const hasData: FilterDefinition = { hasData: [viewReference] };
@@ -168,8 +196,9 @@ class CdfAssetService implements AssetService {
       .map((node) => toAssetListItem(node, assetView));
 
     const nextCursor = response.nextCursor.assets ?? null;
+    const counted = shouldCountChildren ? await this.countChildren(assetView, items) : items;
 
-    return { items, nextCursor, hasMore: nextCursor !== null };
+    return { items: counted, nextCursor, hasMore: nextCursor !== null };
   };
 
   searchAssets = async (searchText: string, plantName?: string): Promise<AssetPage> => {
@@ -254,6 +283,19 @@ function readParent(node: NodeInstance, assetView: ViewDefinition): AssetIdentif
   );
 
   return parent.success ? { space: parent.data.space, externalId: parent.data.externalId } : null;
+}
+
+function readChildCounts(response: AggregationResponse): Map<string, number> {
+  return new Map(
+    response.items.flatMap((item) => {
+      const parent = AssetIdentifierSchema.safeParse(item.group?.[MODEL.properties.asset.parent]);
+      const count = item.aggregates[0];
+
+      return parent.success && count && 'value' in count && typeof count.value === 'number'
+        ? [[getInstanceKey(parent.data), count.value] as const]
+        : [];
+    }),
+  );
 }
 
 function plantFilters(assetView: ViewDefinition, plantName?: string): FilterDefinition[] {
