@@ -64,7 +64,7 @@ describe(createAssetDiagramRepository.name, () => {
       });
     });
 
-    it('lists each drawing once with its name and the pages the asset is on, by name', async () => {
+    it('lists each drawing once with its name and pages, in the order the server sorted', async () => {
       // Arrange
       query
         .mockResolvedValueOnce(
@@ -78,7 +78,7 @@ describe(createAssetDiagramRepository.name, () => {
         )
         .mockResolvedValueOnce(
           makeQueryResponse({
-            files: [makeFile(DRAWING_A, 'P&ID 10'), makeFile(DRAWING_B, 'P&ID 2')],
+            files: [makeFile(DRAWING_B, 'P&ID 2'), makeFile(DRAWING_A, 'P&ID 10')],
           }),
         );
 
@@ -92,7 +92,7 @@ describe(createAssetDiagramRepository.name, () => {
       ]);
     });
 
-    it('reads the names of the drawings it found', async () => {
+    it('reads the names of the drawings it found, sorted by name on the server', async () => {
       query
         .mockResolvedValueOnce(
           makeQueryResponse({ annotations: [makeAnnotation('a1', DRAWING_A, ASSET)] }),
@@ -117,6 +117,13 @@ describe(createAssetDiagramRepository.name, () => {
               },
             },
             limit: 1,
+            sort: [
+              {
+                property: ['cdf_cdm', 'CogniteFile/v1', 'name'],
+                direction: 'ascending',
+                nullsFirst: false,
+              },
+            ],
           },
         },
         select: {

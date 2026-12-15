@@ -1,4 +1,5 @@
 export const INSTANCE_TYPE_NODE = 'node';
+export const INSTANCE_TYPE_EDGE = 'edge';
 
 export const NODE_EXTERNAL_ID_PROPERTY = 'externalId';
 export const NODE_SPACE_PROPERTY = 'space';

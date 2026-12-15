@@ -60,7 +60,7 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   passport asset; the drawing is the edge's start node and its name is read from `CogniteFile`. While it looks
   them up the button is disabled with the hint "Looking for P&IDs that show this asset...", when there is none
   with "This asset is not on any P&ID." and when the lookup fails with "P&IDs could not be looked up.".
-- It opens the first drawing (by name) full screen over the 3D view, on the first page the asset is on. The
+- It opens the first drawing (sorted by name on the server; drawings without a name come last) full screen over the 3D view, on the first page the asset is on. The
   header has the drawing's name, the asset's name, a "P&ID" dropdown of every drawing the asset is on (only when
   there is more than one; picking one opens it on the asset's first page) and "Close P&ID". The drawing keeps
   its paper look and fits the width; every asset box on the page is outlined, and the boxes of the picked asset

@@ -1,20 +1,4 @@
-export const CDM_SPACE = 'cdf_cdm';
-export const CDM_VERSION = 'v1';
-export const DIAGRAM_ANNOTATION_VIEW = 'CogniteDiagramAnnotation';
-export const DIAGRAM_FILE_VIEW = 'CogniteFile';
-export const DIAGRAM_FILE_NAME_PROPERTY = 'name';
 export const REJECTED_ANNOTATION_STATUS = 'Rejected';
-export const EDGE_START_NODE_PROPERTY = ['edge', 'startNode'] as const;
-export const EDGE_END_NODE_PROPERTY = ['edge', 'endNode'] as const;
-export const DIAGRAM_ANNOTATION_PROPERTIES = [
-  'status',
-  'startNodeText',
-  'startNodeXMin',
-  'startNodeXMax',
-  'startNodeYMin',
-  'startNodeYMax',
-  'startNodePageNumber',
-] as const;
 export const DIAGRAM_QUERY_LIMIT = 1000;
 export const DIAGRAM_MAX_QUERY_PAGES = 10;
 export const DIAGRAM_FIRST_PAGE = 1;

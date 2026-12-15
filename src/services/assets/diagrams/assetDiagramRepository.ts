@@ -7,19 +7,18 @@ import type {
   ViewReference,
 } from '@cognite/sdk';
 
-import { INSTANCE_TYPE_NODE, VIEW_SOURCE_TYPE } from '../../../constants/cdfApi';
+import { CDM } from '../../../config/cdm';
 import {
-  CDM_SPACE,
-  CDM_VERSION,
-  DIAGRAM_ANNOTATION_PROPERTIES,
-  DIAGRAM_ANNOTATION_VIEW,
-  DIAGRAM_FILE_NAME_PROPERTY,
-  DIAGRAM_FILE_VIEW,
+  INSTANCE_TYPE_EDGE,
+  INSTANCE_TYPE_NODE,
+  NODE_EXTERNAL_ID_PROPERTY,
+  NODE_SPACE_PROPERTY,
+  VIEW_SOURCE_TYPE,
+} from '../../../constants/cdfApi';
+import {
   DIAGRAM_FIRST_PAGE,
   DIAGRAM_MAX_QUERY_PAGES,
   DIAGRAM_QUERY_LIMIT,
-  EDGE_END_NODE_PROPERTY,
-  EDGE_START_NODE_PROPERTY,
   REJECTED_ANNOTATION_STATUS,
 } from '../../../constants/diagrams';
 import { getInstanceKey } from '../../../lib/instanceKey';
@@ -29,6 +28,7 @@ import {
 } from '../../../schemas/diagram';
 import type { AssetIdentifier } from '../../../types/asset';
 import type { AssetDiagram, DiagramBox, DiagramDrawing } from '../../../types/assetDiagram';
+import { sortByViewProperty } from '../querySort';
 import { getNodeViewProperties, isNodeInstance } from '../viewHelpers';
 
 export interface AssetDiagramRepository {
@@ -40,23 +40,22 @@ export type DiagramQueryClient = { instances: Pick<CogniteClient['instances'], '
 
 const ANNOTATION_VIEW: ViewReference = {
   type: VIEW_SOURCE_TYPE,
-  space: CDM_SPACE,
-  externalId: DIAGRAM_ANNOTATION_VIEW,
-  version: CDM_VERSION,
+  space: CDM.space,
+  externalId: CDM.views.diagramAnnotation,
+  version: CDM.version,
 };
 
 const FILE_VIEW: ViewReference = {
   type: VIEW_SOURCE_TYPE,
-  space: CDM_SPACE,
-  externalId: DIAGRAM_FILE_VIEW,
-  version: CDM_VERSION,
+  space: CDM.space,
+  externalId: CDM.views.file,
+  version: CDM.version,
 };
 
 const ANNOTATION_RESULT = 'annotations';
 const FILE_RESULT = 'files';
 const ASSET_LINK_TYPE_PART = 'asset';
-const INSTANCE_TYPE_EDGE = 'edge';
-const NUMERIC_COLLATION_LOCALE = 'en-u-kn-true';
+const ANNOTATION_PROPERTIES = Object.values(CDM.properties.diagramAnnotation);
 
 class CdfAssetDiagramRepository implements AssetDiagramRepository {
   constructor(private readonly client: DiagramQueryClient) {}
@@ -65,7 +64,7 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
     if (assets.length === 0) return [];
 
     const edges = await this.queryAnnotations({
-      in: { property: [...EDGE_END_NODE_PROPERTY], values: assets.map(toIdentifier) },
+      in: { property: [...CDM.edgeEndNodeProperty], values: assets.map(toIdentifier) },
     });
 
     const pagesByFile = new Map<string, { file: AssetIdentifier; pages: Set<number> }>();
@@ -86,21 +85,24 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
 
     if (entries.length === 0) return [];
 
-    const names = await this.readFileNames(entries.map((entry) => entry.file));
+    const names = await this.readSortedFileNames(entries.map((entry) => entry.file));
 
-    return entries
-      .map(({ file, pages }) => ({
-        key: getInstanceKey(file),
-        file,
-        name: names.get(getInstanceKey(file)) ?? file.externalId,
-        pages: [...pages].sort((left, right) => left - right),
-      }))
-      .sort((left, right) => left.name.localeCompare(right.name, NUMERIC_COLLATION_LOCALE));
+    const sortedEntries = [
+      ...[...names.keys()].flatMap((key) => pagesByFile.get(key) ?? []),
+      ...entries.filter((entry) => !names.has(getInstanceKey(entry.file))),
+    ];
+
+    return sortedEntries.map(({ file, pages }) => ({
+      key: getInstanceKey(file),
+      file,
+      name: names.get(getInstanceKey(file)) ?? file.externalId,
+      pages: [...pages].sort((left, right) => left - right),
+    }));
   };
 
   loadDiagram = async (file: AssetIdentifier): Promise<DiagramDrawing> => {
     const edges = await this.queryAnnotations({
-      equals: { property: [...EDGE_START_NODE_PROPERTY], value: toIdentifier(file) },
+      equals: { property: [...CDM.edgeStartNodeProperty], value: toIdentifier(file) },
     });
 
     return {
@@ -123,7 +125,7 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
         },
         select: {
           [ANNOTATION_RESULT]: {
-            sources: [{ source: ANNOTATION_VIEW, properties: [...DIAGRAM_ANNOTATION_PROPERTIES] }],
+            sources: [{ source: ANNOTATION_VIEW, properties: ANNOTATION_PROPERTIES }],
           },
         },
         ...(cursor ? { cursors: { [ANNOTATION_RESULT]: cursor } } : {}),
@@ -141,7 +143,7 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
     return edges;
   }
 
-  private async readFileNames(files: AssetIdentifier[]): Promise<Map<string, string>> {
+  private async readSortedFileNames(files: AssetIdentifier[]): Promise<Map<string, string>> {
     const response = await this.client.instances.query({
       with: {
         [FILE_RESULT]: {
@@ -149,18 +151,24 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
             filter: {
               or: files.map(({ space, externalId }) => ({
                 and: [
-                  { equals: { property: [INSTANCE_TYPE_NODE, 'space'], value: space } },
-                  { equals: { property: [INSTANCE_TYPE_NODE, 'externalId'], value: externalId } },
+                  { equals: { property: [INSTANCE_TYPE_NODE, NODE_SPACE_PROPERTY], value: space } },
+                  {
+                    equals: {
+                      property: [INSTANCE_TYPE_NODE, NODE_EXTERNAL_ID_PROPERTY],
+                      value: externalId,
+                    },
+                  },
                 ],
               })),
             },
           },
           limit: files.length,
+          sort: [sortByViewProperty(FILE_VIEW, CDM.properties.file.name)],
         },
       },
       select: {
         [FILE_RESULT]: {
-          sources: [{ source: FILE_VIEW, properties: [DIAGRAM_FILE_NAME_PROPERTY] }],
+          sources: [{ source: FILE_VIEW, properties: [CDM.properties.file.name] }],
         },
       },
     });
@@ -197,7 +205,9 @@ function toIdentifier({ space, externalId }: AssetIdentifier): AssetIdentifier {
 
 function toDiagramBox(edge: EdgeDefinition): DiagramBox | null {
   const properties = DiagramAnnotationPropertiesSchema.parse(
-    edge.properties?.[CDM_SPACE]?.[`${DIAGRAM_ANNOTATION_VIEW}/${CDM_VERSION}`] ?? {},
+    edge.properties?.[ANNOTATION_VIEW.space]?.[
+      `${ANNOTATION_VIEW.externalId}/${ANNOTATION_VIEW.version}`
+    ] ?? {},
   );
 
   if (properties.status === REJECTED_ANNOTATION_STATUS) return null;
