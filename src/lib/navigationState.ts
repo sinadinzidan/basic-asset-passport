@@ -27,19 +27,17 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     twinNodeId,
     twinAssetSearch,
     threeDAsset,
+    twinDiagram,
   } = parsed.data;
+
+  const hasThreeDPick =
+    assetsView === AssetsView.THREE_D && twinRevisionId !== undefined && twinNodeId !== undefined;
 
   return {
     selectedAsset,
     activeAssetTab,
     ...(searchQuery ? { searchQuery } : {}),
-    ...(timeseriesChart &&
-    (selectedAsset ||
-      (assetsView === AssetsView.THREE_D &&
-        twinRevisionId !== undefined &&
-        twinNodeId !== undefined))
-      ? { timeseriesChart }
-      : {}),
+    ...(timeseriesChart && (selectedAsset || hasThreeDPick) ? { timeseriesChart } : {}),
     ...(!searchQuery && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
     ...(parsed.data.isAssistantOpen ? { isAssistantOpen: true } : {}),
     ...(assetsView === AssetsView.THREE_D ? { assetsView } : {}),
@@ -52,6 +50,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     ...((assetsView ?? DEFAULT_ASSETS_VIEW) === AssetsView.THREE_D && !selectedAsset && threeDAsset
       ? { threeDAsset }
       : {}),
+    ...(twinDiagram && hasThreeDPick && !selectedAsset ? { twinDiagram } : {}),
   };
 }
 

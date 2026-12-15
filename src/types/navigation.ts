@@ -17,7 +17,10 @@ export type NavigationState = {
   twinAssetSearch?: string;
   isTwinGhost?: boolean;
   threeDAsset?: AssetIdentifier;
+  twinDiagram?: TwinDiagramSelection;
 };
+
+export type TwinDiagramSelection = AssetIdentifier & { page: number };
 
 export type TwinPickSelection = { revisionId: number; nodeId: number };
 
@@ -38,6 +41,7 @@ type NavigationActions = {
   changeTwinGhost: (isGhost: boolean) => void;
   showAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
   resolveThreeDAsset: (pick: TwinPickSelection | null) => void;
+  changeTwinDiagram: (twinDiagram: TwinDiagramSelection | null) => void;
 };
 
 export type NavigationStore = {

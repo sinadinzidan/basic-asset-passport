@@ -130,6 +130,44 @@ describe(parseNavigationState.name, () => {
     expect(parseNavigationState(initialState)).not.toHaveProperty('timeseriesChart');
   });
 
+  it('restores a P&ID opened from the 3D callout together with its pick', () => {
+    const twinDiagram = { space: 'file-space', externalId: 'PID-1', page: 2 };
+    const initialState = JSON.stringify({
+      assetsView: 'THREE_D',
+      twinRevisionId: 111,
+      twinNodeId: 61,
+      twinDiagram,
+    });
+
+    expect(parseNavigationState(initialState).twinDiagram).toEqual(twinDiagram);
+  });
+
+  it.each([
+    ['without a pick', { assetsView: 'THREE_D' }],
+    ['on the list', { twinRevisionId: 111, twinNodeId: 61 }],
+  ])('drops a P&ID %s', (_description, state) => {
+    const initialState = JSON.stringify({
+      ...state,
+      twinDiagram: { space: 'file-space', externalId: 'PID-1', page: 1 },
+    });
+
+    expect(parseNavigationState(initialState)).not.toHaveProperty('twinDiagram');
+  });
+
+  it.each([
+    ['with no file', { page: 1 }],
+    ['on page zero', { space: 'file-space', externalId: 'PID-1', page: 0 }],
+  ])('drops a P&ID %s', (_description, twinDiagram) => {
+    const initialState = JSON.stringify({
+      assetsView: 'THREE_D',
+      twinRevisionId: 111,
+      twinNodeId: 61,
+      twinDiagram,
+    });
+
+    expect(parseNavigationState(initialState)).not.toHaveProperty('twinDiagram');
+  });
+
   it('drops a selection that is not an asset identifier', () => {
     const initialState = JSON.stringify({ selectedAsset: { space: 1 } });
 

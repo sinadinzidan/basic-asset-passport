@@ -28,6 +28,7 @@ export function createNavigationStore({
         twinAssetSearch,
         isTwinGhost,
         threeDAsset,
+        twinDiagram,
         ...rest
       } = {
         ...get().navigationState,
@@ -48,6 +49,7 @@ export function createNavigationStore({
         ...(twinAssetSearch ? { twinAssetSearch } : {}),
         ...(isTwinGhost ? { isTwinGhost } : {}),
         ...(threeDAsset ? { threeDAsset } : {}),
+        ...(twinDiagram ? { twinDiagram } : {}),
       };
 
       set({ navigationState });
@@ -76,11 +78,15 @@ export function createNavigationStore({
             selectedAsset: assetIdentifier,
             activeAssetTab: AssetTab.PROPERTIES,
             timeseriesChart: undefined,
+            twinDiagram: undefined,
           }),
         clearSelectedAsset: () => update({ selectedAsset: null, timeseriesChart: undefined }),
         changeAssetTab: (activeAssetTab) => update({ activeAssetTab, timeseriesChart: undefined }),
         changeTimeseriesChart: (timeseriesChart) =>
-          update({ timeseriesChart: timeseriesChart ?? undefined }),
+          update({
+            timeseriesChart: timeseriesChart ?? undefined,
+            ...(timeseriesChart ? { twinDiagram: undefined } : {}),
+          }),
         changeAssistantOpen: (isOpen) => {
           if (isOpen === Boolean(get().navigationState.isAssistantOpen)) return;
 
@@ -96,7 +102,12 @@ export function createNavigationStore({
             return;
           }
 
-          update({ assetsView, threeDAsset: undefined, timeseriesChart: undefined });
+          update({
+            assetsView,
+            threeDAsset: undefined,
+            timeseriesChart: undefined,
+            twinDiagram: undefined,
+          });
         },
         changeTwinScene: (twinScene) => {
           if (twinScene === (get().navigationState.twinScene ?? '')) return;
@@ -107,6 +118,7 @@ export function createNavigationStore({
             twinNodeId: undefined,
             twinAssetSearch: undefined,
             timeseriesChart: undefined,
+            twinDiagram: undefined,
           });
         },
         changeTwinPick: (pick) => {
@@ -118,6 +130,7 @@ export function createNavigationStore({
             twinRevisionId: pick?.revisionId,
             twinNodeId: pick?.nodeId,
             timeseriesChart: undefined,
+            twinDiagram: undefined,
           });
         },
         changeTwinAssetSearch: (twinAssetSearch) => {
@@ -134,6 +147,7 @@ export function createNavigationStore({
           update({
             selectedAsset: null,
             timeseriesChart: undefined,
+            twinDiagram: undefined,
             assetsView: AssetsView.THREE_D,
             threeDAsset: assetIdentifier,
             twinRevisionId: undefined,
@@ -144,6 +158,11 @@ export function createNavigationStore({
           update({
             threeDAsset: undefined,
             ...(pick ? { twinRevisionId: pick.revisionId, twinNodeId: pick.nodeId } : {}),
+          }),
+        changeTwinDiagram: (twinDiagram) =>
+          update({
+            twinDiagram: twinDiagram ?? undefined,
+            ...(twinDiagram ? { timeseriesChart: undefined } : {}),
           }),
       },
     };

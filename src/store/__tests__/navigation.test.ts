@@ -7,6 +7,7 @@ import type { NavigationState } from '../../types/navigation';
 import { createNavigationStore } from '../navigation';
 
 const selectedAsset = { space: 'asset-space', externalId: 'asset-1' };
+const TWIN_DIAGRAM = { space: 'file-space', externalId: 'PID-1', page: 2 };
 const FIRST_PAGE_STATE: NavigationState = {
   selectedAsset: null,
   activeAssetTab: AssetTab.PROPERTIES,
@@ -149,6 +150,64 @@ describe(createNavigationStore.name, () => {
     store.getState().actions.changeAssetsView(AssetsView.LIST);
 
     expect(store.getState().navigationState).not.toHaveProperty('timeseriesChart');
+  });
+
+  it('opens a P&ID from the 3D callout, closes the chart and reports it', () => {
+    const store = makeStore({
+      assetsView: AssetsView.THREE_D,
+      twinRevisionId: 111,
+      twinNodeId: 61,
+    });
+
+    store.getState().actions.changeTimeseriesChart({ sig: 'ts:PI.1' });
+
+    store.getState().actions.changeTwinDiagram(TWIN_DIAGRAM);
+
+    expect(store.getState().navigationState.twinDiagram).toEqual(TWIN_DIAGRAM);
+    expect(store.getState().navigationState).not.toHaveProperty('timeseriesChart');
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ twinDiagram: TWIN_DIAGRAM }),
+    );
+  });
+
+  it('closes the P&ID when given none or when a chart opens', () => {
+    const store = makeStore({
+      assetsView: AssetsView.THREE_D,
+      twinRevisionId: 111,
+      twinNodeId: 61,
+    });
+
+    store.getState().actions.changeTwinDiagram(TWIN_DIAGRAM);
+    store.getState().actions.changeTwinDiagram(null);
+    expect(store.getState().navigationState).not.toHaveProperty('twinDiagram');
+
+    store.getState().actions.changeTwinDiagram(TWIN_DIAGRAM);
+    store.getState().actions.changeTimeseriesChart({ sig: 'ts:PI.1' });
+    expect(store.getState().navigationState).not.toHaveProperty('twinDiagram');
+  });
+
+  it('closes the P&ID when the pick, the scene or the view changes, or an asset opens', () => {
+    const store = makeStore({
+      assetsView: AssetsView.THREE_D,
+      twinRevisionId: 111,
+      twinNodeId: 61,
+    });
+
+    store.getState().actions.changeTwinDiagram(TWIN_DIAGRAM);
+    store.getState().actions.changeTwinPick({ revisionId: 111, nodeId: 62 });
+    expect(store.getState().navigationState).not.toHaveProperty('twinDiagram');
+
+    store.getState().actions.changeTwinDiagram(TWIN_DIAGRAM);
+    store.getState().actions.changeTwinScene('scene:other');
+    expect(store.getState().navigationState).not.toHaveProperty('twinDiagram');
+
+    store.getState().actions.changeTwinDiagram(TWIN_DIAGRAM);
+    store.getState().actions.selectAsset(selectedAsset);
+    expect(store.getState().navigationState).not.toHaveProperty('twinDiagram');
+
+    store.getState().actions.changeTwinDiagram(TWIN_DIAGRAM);
+    store.getState().actions.changeAssetsView(AssetsView.LIST);
+    expect(store.getState().navigationState).not.toHaveProperty('twinDiagram');
   });
 
   it('changes the search text and reports it', () => {
