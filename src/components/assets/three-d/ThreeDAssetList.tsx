@@ -134,7 +134,7 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
         <ul
           ref={listReference}
           onKeyDown={handleMoveInList}
-          className="min-h-0 flex-1 divide-y divide-default overflow-y-auto bg-muted-background/80"
+          className="asset-tree min-h-0 flex-1 divide-y overflow-y-auto bg-muted-background/80"
         >
           {assets.map((asset) => (
             <ThreeDAssetNode
@@ -203,14 +203,14 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
 
   return (
     <li>
-      <div className="flex items-stretch">
+      <div className="asset-tree-row flex items-stretch">
         {tree ? (
           <button
             type="button"
             aria-expanded={isExpanded}
             aria-label={formatChildAssetsToggleLabel(name, isExpanded)}
             onClick={handleToggle}
-            className="asset-row flex shrink-0 cursor-pointer items-start pt-3.5 pr-1 pl-3 text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2"
+            className="flex shrink-0 cursor-pointer items-start pt-3.5 pr-1 pl-3 text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2"
           >
             <IconChevronRight
               aria-hidden
@@ -223,7 +223,7 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
           aria-pressed={getInstanceKey(asset) === selectedKey}
           onClick={handleSelect}
           className={cn(
-            'asset-row flex min-w-0 flex-1 cursor-pointer flex-col gap-1 py-3 pr-5 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2',
+            'flex min-w-0 flex-1 cursor-pointer flex-col gap-1 py-3 pr-5 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2',
             tree ? 'pl-1' : 'pl-5',
           )}
         >
@@ -289,7 +289,7 @@ function ThreeDAssetChildren({ parent, tree, selectedKey, onSelect }: ThreeDAsse
   } = useThreeDAssetChildrenViewModel(parent);
 
   return (
-    <ul className="ml-5 divide-y divide-default border-t border-l border-default">
+    <ul className="ml-5 divide-y border-t border-l">
       {children.map((child) => (
         <ThreeDAssetNode
           key={getInstanceKey(child)}

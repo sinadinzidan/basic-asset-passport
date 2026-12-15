@@ -3638,6 +3638,31 @@
   background: color-mix(in srgb, var(--neon-cyan) 18%, transparent);
 }
 
+/*
+ * The asset tree's dividers and branch lines are the soft cyan rule of the app's data cards. A row lights up as one:
+ * chevron and name share the hover and, when selected, the lit fill of the active tab, with no edge line.
+ */
+.asset-tree,
+.asset-tree :is(ul, li) {
+  border-color: color-mix(in srgb, var(--neon-cyan) 22%, transparent);
+}
+
+.asset-tree-row {
+  transition: background 160ms ease;
+}
+
+.asset-tree-row:hover {
+  background: color-mix(in srgb, var(--neon-cyan) 12%, transparent);
+}
+
+.asset-tree-row:has([aria-pressed='true']) {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--neon-cyan) 40%, transparent),
+    color-mix(in srgb, var(--neon-cyan) 12%, transparent)
+  );
+}
+
 .three-d-hover-label {
   background: var(--neon-surface-deep);
 }
