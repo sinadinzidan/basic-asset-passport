@@ -12,11 +12,10 @@ import { makeNavigationStore } from '../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../__mocks__/QueryClientWrapper';
 import { ASSET_SEARCH_LIMIT } from '../../../constants/assets';
 import { AssetClientContext } from '../../../hooks/assets/useAssetClient';
-import { UseAssetsContext } from '../../../hooks/assets/useAssets';
+import { UseAssetsContext, type AssetPageService } from '../../../hooks/assets/useAssets';
 import { UseAssetSummaryContext } from '../../../hooks/assets/useAssetSummary';
 import { DebounceContext, type DebounceDeps } from '../../../hooks/general/useDebouncedCallback';
 import { NavigationStoreContext } from '../../../hooks/general/useNavigationState';
-import type { AssetService } from '../../../services/assets/asset';
 import type { AssetSummaryService } from '../../../services/assets/assetSummary';
 import type { NavigationState, NavigationStore } from '../../../types/navigation';
 import { AssetTable } from '../AssetTable';
@@ -29,7 +28,7 @@ const immediateDebounce: DebounceDeps = {
 
 describe(AssetTable.name, () => {
   const client = makeMockClient();
-  let mockContext: AssetService;
+  let mockContext: AssetPageService;
   let countsContext: AssetSummaryService;
   let wrapper: ComponentType<{ children: ReactNode }>;
   let store: StoreApi<NavigationStore>;

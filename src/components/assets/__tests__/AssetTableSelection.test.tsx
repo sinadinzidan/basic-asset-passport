@@ -14,10 +14,9 @@ import { makeNavigationStore } from '../../../__mocks__/navigation';
 import { makeQueryClientWrapper, makeTestQueryClient } from '../../../__mocks__/QueryClientWrapper';
 import { ASSET_SEARCH_LIMIT } from '../../../constants/assets';
 import { AssetClientContext } from '../../../hooks/assets/useAssetClient';
-import { UseAssetsContext } from '../../../hooks/assets/useAssets';
+import { UseAssetsContext, type AssetPageService } from '../../../hooks/assets/useAssets';
 import { UseAssetSummaryContext } from '../../../hooks/assets/useAssetSummary';
 import { NavigationStoreContext } from '../../../hooks/general/useNavigationState';
-import type { AssetService } from '../../../services/assets/asset';
 import type { AssetListItem } from '../../../types/asset';
 import type { NavigationState, NavigationStore } from '../../../types/navigation';
 import { AssetTable } from '../AssetTable';
@@ -53,7 +52,7 @@ vi.mock('@cognite/aura/data-grid', () => ({
 }));
 
 describe('AssetTable rows', () => {
-  let mockContext: AssetService;
+  let mockContext: AssetPageService;
   let wrapper: ComponentType<{ children: ReactNode }>;
   let store: StoreApi<NavigationStore>;
   let queryClient: QueryClient;

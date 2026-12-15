@@ -5,13 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeAssetListItem, makeAssetPage } from '../../../__mocks__/assets';
 import { makeMockClient } from '../../../__mocks__/cogniteClient';
 import { makeQueryClientWrapper } from '../../../__mocks__/QueryClientWrapper';
-import type { AssetService } from '../../../services/assets/asset';
 import { AssetClientContext } from '../useAssetClient';
-import { useAssets, UseAssetsContext } from '../useAssets';
+import { useAssets, UseAssetsContext, type AssetPageService } from '../useAssets';
 
 describe(useAssets.name, () => {
   const client = makeMockClient();
-  let mockContext: AssetService;
+  let mockContext: AssetPageService;
   let wrapper: ComponentType<{ children: ReactNode }>;
 
   beforeEach(() => {

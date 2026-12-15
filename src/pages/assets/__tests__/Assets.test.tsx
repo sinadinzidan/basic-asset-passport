@@ -31,12 +31,11 @@ import { TimeseriesClientContext } from '../../../hooks/assets/timeseries/useTim
 import { AssetClientContext } from '../../../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../../../hooks/assets/useAssetDetails';
 import { UseAssetDetailsTabCountsContext } from '../../../hooks/assets/useAssetDetailsTabCounts';
-import { UseAssetsContext } from '../../../hooks/assets/useAssets';
+import { UseAssetsContext, type AssetPageService } from '../../../hooks/assets/useAssets';
 import { UseAssetSummaryContext } from '../../../hooks/assets/useAssetSummary';
 import { DebounceContext, type DebounceDeps } from '../../../hooks/general/useDebouncedCallback';
 import { useNavigationState } from '../../../hooks/general/useNavigationState';
 import { NavigationProvider } from '../../../providers/general/NavigationProvider';
-import type { AssetService } from '../../../services/assets/asset';
 import type { AssetDetailsService } from '../../../services/assets/assetDetails';
 import type { AssetDocumentService } from '../../../services/assets/documents/assetDocument';
 import type { StateSyncApi } from '../../../types/host';
@@ -55,7 +54,7 @@ const immediateDebounce: DebounceDeps = {
 
 describe(Assets.name, () => {
   let api: StateSyncApi;
-  let assetsContext: AssetService;
+  let assetsContext: AssetPageService;
   let wrapper: ComponentType<{ children: ReactNode }>;
 
   function renderWithThreeD(initialState?: string) {

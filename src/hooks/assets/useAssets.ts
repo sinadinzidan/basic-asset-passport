@@ -4,11 +4,16 @@ import { createContext, useContext } from 'react';
 import { MODEL } from '../../config/model';
 import { ASSET_QUERY_STALE_TIME_MS } from '../../constants/assets';
 import { toQueryState } from '../../lib/queryState';
-import { createAssetService } from '../../services/assets/asset';
+import { createAssetService, type AssetService } from '../../services/assets/asset';
+import type { AssetContextType } from '../../types/assetContext';
 
 import { useAssetClient } from './useAssetClient';
 
-const defaultDeps = { createAssetService };
+export type AssetPageService = Pick<AssetService, 'listAssets' | 'searchAssets'>;
+
+const defaultDeps: { createAssetService: (client: AssetContextType) => AssetPageService } = {
+  createAssetService,
+};
 
 export type UseAssetsContextType = typeof defaultDeps;
 export const UseAssetsContext = createContext<UseAssetsContextType>(defaultDeps);

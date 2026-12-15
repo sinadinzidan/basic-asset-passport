@@ -12,7 +12,9 @@ import { getRequestLimit, toLimitedList } from '../../lib/limitedList';
 import { AssetListPropertiesSchema } from '../../schemas/asset';
 import type { AssetListItem, AssetPage } from '../../types/asset';
 import type { AssetContextType } from '../../types/assetContext';
+import type { LimitedList } from '../../types/list';
 
+import { sortByName } from './querySort';
 import {
   findAssetPassportView,
   getNodeViewProperties,
@@ -24,6 +26,7 @@ import {
 export interface AssetService {
   listAssets(cursor?: string): Promise<AssetPage>;
   searchAssets(searchText: string): Promise<AssetPage>;
+  listAssetsByName(limit: number, searchText: string): Promise<LimitedList<AssetListItem>>;
 }
 
 class CdfAssetService implements AssetService {
@@ -73,6 +76,52 @@ class CdfAssetService implements AssetService {
       .map((node) => toAssetListItem(node, assetView));
 
     return { ...toLimitedList(matches, ASSET_SEARCH_LIMIT), nextCursor: null };
+  };
+
+  listAssetsByName = async (
+    limit: number,
+    searchText: string,
+  ): Promise<LimitedList<AssetListItem>> => {
+    const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
+    const viewReference = toViewReference(assetView);
+    const query = searchText.trim();
+
+    if (query) {
+      const response = await this.client.instances.search({
+        view: viewReference,
+        query,
+        instanceType: INSTANCE_TYPE_NODE,
+        properties: [...ASSET_SEARCH_PROPERTIES],
+        limit: getRequestLimit(limit),
+      });
+
+      return toLimitedList(
+        response.items.filter(isNodeInstance).map((node) => toAssetListItem(node, assetView)),
+        limit,
+      );
+    }
+
+    const response = await this.client.instances.query({
+      with: {
+        assets: {
+          nodes: { filter: { hasData: [viewReference] } },
+          sort: sortByName(assetView),
+          limit: getRequestLimit(limit),
+        },
+      },
+      select: {
+        assets: {
+          sources: [{ source: viewReference, properties: [...ASSET_LIST_PROPERTIES] }],
+        },
+      },
+    });
+
+    return toLimitedList(
+      (response.items.assets ?? [])
+        .filter(isNodeInstance)
+        .map((node) => toAssetListItem(node, assetView)),
+      limit,
+    );
   };
 }
 

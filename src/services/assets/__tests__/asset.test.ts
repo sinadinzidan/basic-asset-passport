@@ -248,3 +248,100 @@ describe('searchAssets', () => {
     await expect(createAssetService(client).searchAssets('pump')).rejects.toThrow('search failed');
   });
 });
+
+describe('listAssetsByName', () => {
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+  });
+
+  it('reads one row more than asked, sorted by name on the server', async () => {
+    // Arrange
+    stubModelViews(client, [assetView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    // Act
+    await createAssetService(client).listAssetsByName(20, '');
+
+    // Assert
+    expect(query).toHaveBeenCalledWith({
+      with: {
+        assets: {
+          nodes: { filter: { hasData: [assetReference] } },
+          sort: [
+            {
+              property: [assetView.space, `Asset/${assetView.version}`, 'name'],
+              direction: 'ascending',
+              nullsFirst: false,
+            },
+            { property: ['node', 'externalId'], direction: 'ascending', nullsFirst: false },
+          ],
+          limit: 21,
+        },
+      },
+      select: {
+        assets: {
+          sources: [
+            {
+              source: assetReference,
+              properties: ['name', 'description', 'plantName', 'flocStatus', 'abcIndicatorName'],
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  it('keeps the asked number of assets and says there are more', async () => {
+    stubModelViews(client, [assetView]);
+    const nodes = ['FLOC-1', 'FLOC-2', 'FLOC-3'].map((externalId) =>
+      makeNodeInstance(assetView, { space: 'instances', externalId }, { name: externalId }),
+    );
+
+    vi.spyOn(client.instances, 'query').mockResolvedValue(makeQueryResponse({ assets: nodes }));
+
+    const list = await createAssetService(client).listAssetsByName(2, '');
+
+    expect(list.items.map((asset) => asset.externalId)).toEqual(['FLOC-1', 'FLOC-2']);
+    expect(list.hasMore).toBe(true);
+  });
+
+  it('searches name, description and plant with one row more than asked', async () => {
+    // Arrange
+    stubModelViews(client, [assetView]);
+    const node = makeNodeInstance(
+      assetView,
+      { space: 'instances', externalId: 'FLOC-2' },
+      { name: 'Feed Pump' },
+    );
+    const search = vi.spyOn(client.instances, 'search').mockResolvedValue({ items: [node] });
+
+    // Act
+    const list = await createAssetService(client).listAssetsByName(20, '  pump ');
+
+    // Assert
+    expect(search).toHaveBeenCalledWith({
+      view: assetReference,
+      query: 'pump',
+      instanceType: 'node',
+      properties: ['name', 'description', 'plantName'],
+      limit: 21,
+    });
+    expect(list).toEqual({
+      items: [expect.objectContaining({ externalId: 'FLOC-2', name: 'Feed Pump' })],
+      hasMore: false,
+    });
+  });
+
+  it('propagates query failures', async () => {
+    stubModelViews(client, [assetView]);
+    vi.spyOn(client.instances, 'query').mockRejectedValue(new Error('403 Forbidden'));
+
+    await expect(createAssetService(client).listAssetsByName(20, '')).rejects.toThrow(
+      '403 Forbidden',
+    );
+  });
+});

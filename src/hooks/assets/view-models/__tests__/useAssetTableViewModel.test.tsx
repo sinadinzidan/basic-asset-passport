@@ -7,16 +7,15 @@ import { makeAssetListItem, makeAssetPage } from '../../../../__mocks__/assets';
 import { makeMockClient } from '../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../__mocks__/QueryClientWrapper';
-import type { AssetService } from '../../../../services/assets/asset';
 import type { NavigationState, NavigationStore } from '../../../../types/navigation';
 import { NavigationStoreContext } from '../../../general/useNavigationState';
 import { AssetClientContext } from '../../useAssetClient';
-import { UseAssetsContext } from '../../useAssets';
+import { UseAssetsContext, type AssetPageService } from '../../useAssets';
 import { useAssetTableViewModel } from '../useAssetTableViewModel';
 
 describe(useAssetTableViewModel.name, () => {
   const client = makeMockClient();
-  let assetService: AssetService;
+  let assetService: AssetPageService;
   let store: StoreApi<NavigationStore>;
   let wrapper: ComponentType<{ children: ReactNode }>;
 
