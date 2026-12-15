@@ -10,6 +10,7 @@ import { makeCaseCountService } from '../../../__mocks__/cases';
 import { makeMockClient } from '../../../__mocks__/cogniteClient';
 import { makeAssetDocument } from '../../../__mocks__/documents';
 import { makeLimitedList } from '../../../__mocks__/lists';
+import { makeMockDiagramRepository } from '../../../__mocks__/mockAssetDiagrams';
 import { makeMockThreeDContext } from '../../../__mocks__/mockThreeDContext';
 import {
   makeMockSceneRepository,
@@ -18,6 +19,7 @@ import {
 import { makeQueryClientWrapper } from '../../../__mocks__/QueryClientWrapper';
 import { AssetsView } from '../../../enums/assetsView';
 import { AssetTab } from '../../../enums/assetTab';
+import { DiagramContext } from '../../../hooks/assets/diagrams/useDiagramContext';
 import { UseAssetDocumentsContext } from '../../../hooks/assets/documents/useAssetDocuments';
 import { DocumentFileClientContext } from '../../../hooks/assets/documents/useDocumentFileClient';
 import { DocumentPreviewRendererContext } from '../../../hooks/assets/documents/useDocumentPreviewRenderer';
@@ -75,7 +77,9 @@ describe(Assets.name, () => {
             <UseTwinSceneContextContext.Provider value={models}>
               <UseTwinNodeContext.Provider value={models}>
                 <UsePassportAssetContext.Provider value={lookups}>
-                  <AssetsWithState api={api} initialState={initialState} />
+                  <DiagramContext.Provider value={{ repository: makeMockDiagramRepository() }}>
+                    <AssetsWithState api={api} initialState={initialState} />
+                  </DiagramContext.Provider>
                 </UsePassportAssetContext.Provider>
               </UseTwinNodeContext.Provider>
             </UseTwinSceneContextContext.Provider>

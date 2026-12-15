@@ -1,6 +1,7 @@
-import { IconCube, IconX } from '@tabler/icons-react';
+import { IconCube, IconSchema, IconX } from '@tabler/icons-react';
 import { lazy, Suspense } from 'react';
 
+import { SHOW_IN_DIAGRAM_LABEL } from '../../../constants/diagrams';
 import { RETRY_LABEL } from '../../../constants/labels';
 import {
   CALLOUT_ASSET_ID_LABEL,
@@ -16,6 +17,7 @@ import {
   SEE_MORE_DETAILS_LABEL,
   TWIN,
 } from '../../../constants/threeD';
+import { useThreeDDiagramViewModel } from '../../../hooks/assets/diagrams/view-models/useThreeDDiagramViewModel';
 import { useThreeDCalloutViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDCalloutViewModel';
 import { formatMoreFieldsMessage } from '../../../lib/twin/twinMessage';
 import { cdfBoxSize, formatDimensions } from '../../../lib/twin/twinRules';
@@ -31,6 +33,12 @@ import { TwinCalloutSeries } from './TwinCalloutSeries';
 const TimeseriesChartDialog = lazy(() =>
   import('../timeseries/TimeseriesChartDialog').then((module) => ({
     default: module.TimeseriesChartDialog,
+  })),
+);
+
+const AssetDiagramDialog = lazy(() =>
+  import('../diagrams/AssetDiagramDialog').then((module) => ({
+    default: module.AssetDiagramDialog,
   })),
 );
 
@@ -62,6 +70,7 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
     caseSeries,
     caseAsset,
   } = useThreeDCalloutViewModel(asset);
+  const diagram = useThreeDDiagramViewModel(asset, caseAsset);
 
   const size = node?.nodeId === asset.nodeId && node.box ? cdfBoxSize(node.box) : undefined;
   const facts = asset.metadata.slice(0, TWIN.CALLOUT_FACT_COUNT);
@@ -168,6 +177,18 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
             <p className="text-sm text-muted-foreground">{CALLOUT_NOT_IN_REGISTER_MESSAGE}</p>
           ) : null}
           <div className="grid grid-cols-2 gap-2">
+            <GeneralButton
+              type="button"
+              variant="outline"
+              disabled={!diagram.canShow}
+              aria-busy={diagram.isLookingUp}
+              title={diagram.hint}
+              onClick={diagram.open}
+              className={caseAsset ? 'w-full' : 'col-span-2 w-full'}
+            >
+              <IconSchema aria-hidden className="size-4" />
+              {SHOW_IN_DIAGRAM_LABEL}
+            </GeneralButton>
             {caseAsset ? (
               <CreateCalloutCaseAction
                 assetIdentifier={caseAsset}
@@ -179,7 +200,7 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
               type="button"
               disabled={!canOpenDetails}
               onClick={openDetails}
-              className={caseAsset ? 'w-full' : 'col-span-2 w-full'}
+              className="col-span-2 w-full"
             >
               {SEE_MORE_DETAILS_LABEL}
             </GeneralButton>
@@ -205,6 +226,27 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
                 />
               ) : undefined
             }
+          />
+        </Suspense>
+      ) : null}
+      {diagram.isOpen ? (
+        <Suspense fallback={null}>
+          <AssetDiagramDialog
+            assetName={asset.name}
+            diagrams={diagram.diagrams}
+            activeKey={diagram.activeKey}
+            title={diagram.title}
+            page={diagram.page}
+            drawing={diagram.drawing}
+            isLoadingDrawing={diagram.isLoadingDrawing}
+            drawingError={diagram.drawingError}
+            fileClient={diagram.fileClient}
+            isSelectedAsset={diagram.isSelectedAsset}
+            onRetry={diagram.retryDrawing}
+            onDiagramChange={diagram.changeDiagram}
+            onPageChange={diagram.changePage}
+            onOpenAsset={diagram.openAsset}
+            onClose={diagram.close}
           />
         </Suspense>
       ) : null}

@@ -1,3 +1,4 @@
+import type { DiagramContextType } from '../hooks/assets/diagrams/useDiagramContext';
 import type { SceneRepository } from '../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../services/assets/three-d/threeDModelRepository';
 
@@ -15,4 +16,5 @@ export type MockContexts = {
   threeDContext: ThreeDContextType;
   sceneRepository: SceneRepository;
   threeDModelRepository: ThreeDModelRepository;
+  diagramContext: DiagramContextType;
 };

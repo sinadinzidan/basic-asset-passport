@@ -3650,3 +3650,81 @@
   display: flex;
   gap: 0.5rem;
 }
+
+/*
+ * The P&ID dialog opened from the 3D callout. It is portaled outside .neon-stage, so it sets
+ * its own surface. The drawing keeps its paper look; the asset boxes sit over it, and the
+ * boxes of the asset picked in 3D glow and pulse so they are found at a glance.
+ */
+.diagram-dialog {
+  --background: var(--neon-surface-deep);
+  --border: color-mix(in srgb, var(--neon-cyan) 30%, transparent);
+  --muted-foreground: var(--hud-ink-muted);
+
+  color: var(--foreground);
+  background: var(--neon-surface-deep);
+  border: 0;
+}
+
+.diagram-dialog__viewer {
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 30%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--neon-cyan) 14%, transparent);
+}
+
+.diagram-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.diagram-box {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--neon-sky) 8%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--neon-sky) 55%, transparent);
+  border-radius: 4px;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.diagram-box:hover,
+.diagram-box:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--neon-cyan) 16%, transparent);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--neon-cyan) 45%, transparent);
+}
+
+.diagram-box--selected {
+  background: color-mix(in srgb, var(--neon-cyan) 18%, transparent);
+  border: 2.5px solid var(--neon-cyan);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--neon-cyan) 35%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+  animation: diagram-box-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes diagram-box-pulse {
+  50% {
+    box-shadow:
+      0 0 0 7px color-mix(in srgb, var(--neon-cyan) 18%, transparent),
+      0 0 30px 8px color-mix(in srgb, var(--neon-cyan) 45%, transparent);
+  }
+}
+
+.diagram-legend-swatch {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--neon-cyan);
+  border-radius: 3px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--neon-cyan) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram-box--selected {
+    animation: none;
+  }
+}

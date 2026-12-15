@@ -120,6 +120,60 @@ describe(TwinAssetCallout.name, () => {
     expect(store.getState().navigationState.selectedAsset).toEqual(PASSPORT_ASSET);
   });
 
+  describe('Show in P&ID', () => {
+    const DIAGRAM = {
+      key: 'files:PID-1',
+      file: { space: 'files', externalId: 'PID-1' },
+      name: 'P&ID 1',
+      pages: [2],
+    };
+
+    it('is disabled, with the reason, while no P&ID shows the asset', async () => {
+      renderCallout();
+
+      const button = screen.getByRole('button', { name: 'Show in P&ID' });
+
+      await waitFor(() =>
+        expect(button).toHaveAttribute('title', 'This asset is not on any P&ID.'),
+      );
+      expect(button).toBeDisabled();
+    });
+
+    it('opens the P&ID of the picked asset on its page', async () => {
+      // Arrange
+      const user = userEvent.setup();
+      const store = makeNavigationStore();
+      const findAssetDiagrams = vi.fn(() => Promise.resolve([DIAGRAM]));
+
+      renderCallout({ store, diagramRepository: { findAssetDiagrams } });
+      const button = screen.getByRole('button', { name: 'Show in P&ID' });
+
+      await waitFor(() => expect(button).toBeEnabled());
+
+      // Act
+      await user.click(button);
+
+      // Assert
+      expect(await screen.findByRole('dialog', { name: 'P&ID 1' })).toBeInTheDocument();
+      expect(store.getState().navigationState.twinDiagram).toEqual({ ...DIAGRAM.file, page: 2 });
+      expect(findAssetDiagrams).toHaveBeenCalledWith([PASSPORT_ASSET]);
+    });
+
+    it('takes half the footer next to Create case, and the whole row without it', async () => {
+      const { unmount } = renderCallout({
+        lookup: { findPassportAsset: () => Promise.resolve(PASSPORT_ASSET) },
+      });
+
+      await screen.findByRole('button', { name: 'Create case' });
+      expect(screen.getByRole('button', { name: 'Show in P&ID' })).not.toHaveClass('col-span-2');
+      expect(screen.getByRole('button', { name: 'See more details' })).toHaveClass('col-span-2');
+      unmount();
+
+      renderCallout();
+      expect(screen.getByRole('button', { name: 'Show in P&ID' })).toHaveClass('col-span-2');
+    });
+  });
+
   it('says so, and cannot open details, when the asset is not in the register', async () => {
     renderCallout();
 
@@ -325,6 +379,7 @@ type CalloutOptions = {
   series?: ReturnType<typeof makeSeries>[];
   trends?: { space: string; externalId: string; points: { timestamp: number; value: number }[] }[];
   timeseriesService?: ThreeDTestOptions['timeseriesService'];
+  diagramRepository?: ThreeDTestOptions['diagramRepository'];
   store?: ReturnType<typeof makeNavigationStore>;
 };
 
@@ -336,10 +391,12 @@ function renderCallout({
   series = [],
   trends = [],
   timeseriesService,
+  diagramRepository,
   store = makeNavigationStore(),
 }: CalloutOptions = {}) {
   const wrapper = makeThreeDWrapper({
     store,
+    diagramRepository,
     passportAssetLookup: lookup,
     timeseriesService: timeseriesService ?? {
       listAssetTimeseries: vi.fn(() => Promise.resolve(makeLimitedList(series))),

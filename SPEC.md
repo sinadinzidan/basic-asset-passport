@@ -51,16 +51,37 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   with the asset still picked. Picking another asset, clearing the pick, changing the scene or
   switching to the List closes the chart. When the asset is in the register, the chart's header
   has a "Create case" button (see Asset cases); it is disabled while the chart shows no series. Its footer
-  holds "Create case" (see Asset cases, shown when the asset is in the register) and "See more details", which opens the
-  passport asset page (the scene asset is resolved to the passport asset by the
-  same instance, otherwise by name or tag).
+  holds "Show in P&ID" (below) and "Create case" (see Asset cases, shown when the asset is in the register) side by
+  side, each half the width ("Show in P&ID" takes the whole row without "Create case"), and under them, across the
+  whole width, "See more details", which opens the passport asset page (the scene asset is resolved to the passport
+  asset by the same instance, otherwise by name or tag).
+- "Show in P&ID" finds the P&IDs that show the picked asset: the drawings with a diagram annotation
+  (`CogniteDiagramAnnotation` edge in `cdf_cdm`, not rejected, with a box) that ends at the scene asset or at its
+  passport asset; the drawing is the edge's start node and its name is read from `CogniteFile`. While it looks
+  them up the button is disabled with the hint "Looking for P&IDs that show this asset...", when there is none
+  with "This asset is not on any P&ID." and when the lookup fails with "P&IDs could not be looked up.".
+- It opens the first drawing (by name) full screen over the 3D view, on the first page the asset is on. The
+  header has the drawing's name, the asset's name, a "P&ID" dropdown of every drawing the asset is on (only when
+  there is more than one; picking one opens it on the asset's first page) and "Close P&ID". The drawing keeps
+  its paper look and fits the width; every asset box on the page is outlined, and the boxes of the picked asset
+  are filled, glow cyan and pulse (they stay still under reduced motion), and are scrolled into view. The footer has a
+  legend ("Highlighted: the asset picked in 3D") and the same page and zoom controls as the document preview.
+  Clicking any box opens the same asset popover as the document preview, whose "Open asset" closes the P&ID and
+  opens that asset in the register. Loading shows "Loading P&ID..."; a drawing that cannot be read shows "The
+  P&ID could not be loaded" with the reason and Retry. Closing (or Escape) returns to the 3D view with the asset
+  still picked. Opening the P&ID closes the trend chart and the other way round; picking another asset,
+  clearing the pick, changing the scene, switching to the List or opening an asset closes it.
 - The asset page header has "Show in 3D". From the 3D view the page's "Assets"
   breadcrumb returns to the 3D view with the asset still picked.
-- Host-synced: the scene, the pick, the asset search, X-ray and the trend chart opened from the
-  callout (with its setup), which a reload or a shared link reopens only together with the pick.
+- Host-synced: the scene, the pick, the asset search, X-ray, the trend chart opened from the
+  callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
+  together with the pick.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" lists the
   mock passport assets in the side panel; the viewport says "3D view unavailable"
-  with the reason, and a picked asset's callout is docked in the viewport.
+  with the reason, and a picked asset's callout is docked in the viewport. "Show in P&ID" uses four mock
+  drawings served by the app (`public/mock-diagrams/`): "P&ID 0001 · Utility overview" with the first four
+  assets on a P&ID, and one per plant ("P&ID G307 · North Plant process" and so on) with that plant's assets.
+  Every seventh asset (Gas Compressor 7, Separator Vessel 14 and Cooling Water Pump 21) is on no P&ID.
 
 ## Asset register
 
@@ -270,9 +291,8 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   leaves the chart open. A failed save shows "The case could not be saved" with the reason in
   the dialog and keeps what was typed. The form is not host-synced.
 - A case can also be created straight from the callout: when the picked asset is in the
-  register, the callout's footer holds "Create case" and "See more details" side by side,
-  each half the footer's width ("See more details" takes the whole width when the asset is
-  not in the register). "Create case" is disabled, with the hint "This asset has no numeric
+  register, the callout's footer holds "Create case" next to "Show in P&ID", each half the
+  footer's width, with "See more details" under them (see 3D view). "Create case" is disabled, with the hint "This asset has no numeric
   time series to raise a case on.", when none of the callout's series is numeric. It opens
   the same "Create case" dialog with "Pick the time series and the time range the case is
   about, then who should look into it.", then:
@@ -660,4 +680,4 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 CDF writes other than adding, editing and deleting notes and uploading or deleting documents
 (notes or documents on equipment or TFN row items,
 renaming documents), search beyond the asset register (equipment, notes, documents), signals and time series,
-SAP integration, health or risk scoring, reports and P&ID drawings.
+SAP integration, health or risk scoring, reports, and P&ID drawings beyond showing a 3D asset on its P&IDs.

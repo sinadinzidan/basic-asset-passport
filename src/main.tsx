@@ -28,6 +28,7 @@ async function loadMockContexts(): Promise<MockContexts | undefined> {
   const { makeMockThreeDContext } = await import('./__mocks__/mockThreeDContext');
   const { makeMockSceneRepository, makeMockThreeDModelRepository } =
     await import('./__mocks__/mockThreeDRepositories');
+  const { makeMockDiagramRepository } = await import('./__mocks__/mockAssetDiagrams');
   const assetContext = makeMockAssetContext();
 
   return {
@@ -38,6 +39,7 @@ async function loadMockContexts(): Promise<MockContexts | undefined> {
     threeDContext: makeMockThreeDContext(),
     sceneRepository: makeMockSceneRepository(),
     threeDModelRepository: makeMockThreeDModelRepository(),
+    diagramContext: { repository: makeMockDiagramRepository() },
   };
 }
 

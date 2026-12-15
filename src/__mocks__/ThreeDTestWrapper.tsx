@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentType, ReactNode } from 'react';
 import type { StoreApi } from 'zustand';
 
+import { DiagramContext } from '../hooks/assets/diagrams/useDiagramContext';
 import { UsePassportAssetContext } from '../hooks/assets/three-d/usePassportAsset';
 import { ThreeDClientContext } from '../hooks/assets/three-d/useThreeDClient';
 import { UseTwinNodeContext } from '../hooks/assets/three-d/useTwinNode';
@@ -15,6 +16,7 @@ import { AssetClientContext } from '../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../hooks/assets/useAssetDetails';
 import { NavigationStoreContext } from '../hooks/general/useNavigationState';
 import type { AssetDetailsService } from '../services/assets/assetDetails';
+import type { AssetDiagramRepository } from '../services/assets/diagrams/assetDiagramRepository';
 import type { PassportAssetLookupService } from '../services/assets/three-d/passportAssetLookup';
 import type { SceneRepository } from '../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../services/assets/three-d/threeDModelRepository';
@@ -36,6 +38,7 @@ export type ThreeDTestOptions = {
   passportAssetLookup?: Partial<PassportAssetLookupService>;
   timeseriesService?: Partial<AssetTimeseriesService>;
   timeseriesClient?: TimeseriesContextType;
+  diagramRepository?: Partial<AssetDiagramRepository>;
   now?: number;
   store?: StoreApi<NavigationStore>;
 };
@@ -53,6 +56,7 @@ export function makeThreeDWrapper({
     project: THREE_D_TEST_PROJECT,
     getTrends: () => Promise.resolve([]),
   },
+  diagramRepository = {},
   now = THREE_D_TEST_NOW,
   store = makeNavigationStore(),
 }: ThreeDTestOptions = {}): ComponentType<{ children: ReactNode }> {
@@ -78,6 +82,13 @@ export function makeThreeDWrapper({
     }),
   };
   const clock = { now: () => now };
+  const diagrams = {
+    repository: {
+      findAssetDiagrams: () => Promise.resolve([]),
+      loadDiagram: () => new Promise<never>(() => undefined),
+      ...diagramRepository,
+    },
+  };
 
   return function ThreeDTestWrapper({ children }) {
     return (
@@ -93,7 +104,9 @@ export function makeThreeDWrapper({
                         <UseAssetTimeseriesContext.Provider value={series}>
                           <TimeseriesClientContext.Provider value={timeseriesClient}>
                             <UseTimeseriesTrendsContext.Provider value={clock}>
-                              <TooltipProvider>{children}</TooltipProvider>
+                              <DiagramContext.Provider value={diagrams}>
+                                <TooltipProvider>{children}</TooltipProvider>
+                              </DiagramContext.Provider>
                             </UseTimeseriesTrendsContext.Provider>
                           </TimeseriesClientContext.Provider>
                         </UseAssetTimeseriesContext.Provider>

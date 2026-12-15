@@ -7,6 +7,7 @@ import {
   makeMockAssetContext,
   makeMockDocumentFileContext,
 } from '../../../__mocks__/mockAssetContext';
+import { makeMockDiagramRepository } from '../../../__mocks__/mockAssetDiagrams';
 import { makeMockThreeDContext } from '../../../__mocks__/mockThreeDContext';
 import {
   makeMockSceneRepository,
@@ -116,5 +117,6 @@ function makeMockContexts(): MockContexts {
     threeDContext: makeMockThreeDContext(),
     sceneRepository: makeMockSceneRepository(),
     threeDModelRepository: makeMockThreeDModelRepository(),
+    diagramContext: { repository: makeMockDiagramRepository() },
   };
 }
