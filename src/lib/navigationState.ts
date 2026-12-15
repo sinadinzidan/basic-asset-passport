@@ -25,7 +25,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     twinScene,
     twinRevisionId,
     twinNodeId,
-    twinPlant,
+    twinExpandedAssets,
     threeDAsset,
     twinDiagram,
   } = parsed.data;
@@ -48,7 +48,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     ...(twinRevisionId !== undefined && twinNodeId !== undefined
       ? { twinRevisionId, twinNodeId }
       : {}),
-    ...(twinPlant ? { twinPlant } : {}),
+    ...(twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
     ...(parsed.data.isTwinGhost ? { isTwinGhost: true } : {}),
     ...(isFindingAsset ? { threeDAsset } : {}),
     ...(twinDiagram && (hasThreeDPick || isFindingAsset) && !selectedAsset ? { twinDiagram } : {}),

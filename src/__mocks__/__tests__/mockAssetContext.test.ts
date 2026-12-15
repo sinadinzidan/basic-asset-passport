@@ -838,6 +838,53 @@ describe(`${makeMockAssetContext.name} plants`, () => {
   });
 });
 
+describe(`${makeMockAssetContext.name} hierarchy`, () => {
+  it('lists only the top-level assets', async () => {
+    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets(undefined, 100);
+
+    expect(page.items.map((asset) => asset.externalId)).toEqual([
+      'FLOC-1001',
+      'FLOC-1002',
+      'FLOC-1003',
+      'FLOC-1004',
+      'FLOC-1005',
+      'FLOC-1006',
+    ]);
+  });
+
+  it('lists only the top-level assets of a plant', async () => {
+    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets(
+      undefined,
+      100,
+      'North Plant',
+    );
+
+    expect(page.items.map((asset) => asset.externalId)).toEqual(['FLOC-1001', 'FLOC-1004']);
+  });
+
+  it('lists the children of an asset', async () => {
+    const service = createAssetService(makeMockAssetContext(0));
+
+    const children = await service.listChildAssets(
+      { space: MOCK_ASSET_INSTANCE_SPACE, externalId: 'FLOC-1007' },
+      undefined,
+      100,
+    );
+    const leaves = await service.listChildAssets(
+      { space: MOCK_ASSET_INSTANCE_SPACE, externalId: 'FLOC-1013' },
+      undefined,
+      100,
+    );
+
+    expect(children.items.map((asset) => asset.externalId)).toEqual([
+      'FLOC-1013',
+      'FLOC-1019',
+      'FLOC-1025',
+    ]);
+    expect(leaves.items).toEqual([]);
+  });
+});
+
 describe(`${makeMockAssetContext.name} sorting and paging`, () => {
   const firstAsset = {
     space: MOCK_ASSET_INSTANCE_SPACE,

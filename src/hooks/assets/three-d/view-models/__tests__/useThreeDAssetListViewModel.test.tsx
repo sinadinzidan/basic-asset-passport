@@ -7,11 +7,12 @@ import { makeAssetListItem, makeAssetPage } from '../../../../../__mocks__/asset
 import { makeMockClient } from '../../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../../__mocks__/QueryClientWrapper';
-import { ALL_PLANTS_VALUE, ASSET_LIST_PAGE_SIZE } from '../../../../../constants/threeD';
+import { ALL_PLANTS_LABEL, ASSET_LIST_PAGE_SIZE } from '../../../../../constants/threeD';
+import { getInstanceKey } from '../../../../../lib/instanceKey';
 import type { NavigationState, NavigationStore } from '../../../../../types/navigation';
 import { NavigationStoreContext } from '../../../../general/useNavigationState';
 import { AssetClientContext } from '../../../useAssetClient';
-import { UseAssetsContext, type AssetPageService } from '../../../useAssets';
+import { UseAssetFeedContext, type AssetFeedService } from '../../../useAssetFeed';
 import { UsePlantNamesContext, type PlantNameService } from '../../../usePlantNames';
 import { useThreeDAssetListViewModel } from '../useThreeDAssetListViewModel';
 
@@ -19,20 +20,20 @@ const PUMP = makeAssetListItem({ externalId: 'FLOC-1', name: 'Pump' });
 const VALVE = makeAssetListItem({ externalId: 'FLOC-2', name: 'Valve' });
 
 describe(useThreeDAssetListViewModel.name, () => {
-  let service: AssetPageService;
+  let service: AssetFeedService;
   let plants: PlantNameService;
   let store: StoreApi<NavigationStore>;
 
   beforeEach(() => {
     service = {
-      listAssets: vi.fn(() => Promise.resolve(makeAssetPage([PUMP], 'cursor-2'))),
+      listRootAssets: vi.fn(() => Promise.resolve(makeAssetPage([PUMP], 'cursor-2'))),
       searchAssets: vi.fn(() => Promise.resolve(makeAssetPage([VALVE]))),
     };
     plants = { listPlantNames: vi.fn(() => Promise.resolve(['Ruwais', 'Habshan'])) };
   });
 
   it('is loading the register assets first', () => {
-    vi.mocked(service.listAssets).mockReturnValue(new Promise(() => undefined));
+    vi.mocked(service.listRootAssets).mockReturnValue(new Promise(() => undefined));
 
     const { result } = renderViewModel();
 
@@ -40,18 +41,18 @@ describe(useThreeDAssetListViewModel.name, () => {
     expect(result.current.assets).toEqual([]);
   });
 
-  it('lists the first page of the register by cursor, without a sort', async () => {
+  it('lists the first page of top-level assets by cursor, without a sort', async () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
 
-    expect(service.listAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
+    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
     expect(result.current.canSeeMore).toBe(true);
   });
 
   it('adds the next page below on see more', async () => {
     // Arrange
-    vi.mocked(service.listAssets)
+    vi.mocked(service.listRootAssets)
       .mockResolvedValueOnce(makeAssetPage([PUMP], 'cursor-2'))
       .mockResolvedValueOnce(makeAssetPage([VALVE]));
     const { result } = renderViewModel();
@@ -63,7 +64,7 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     // Assert
     await waitFor(() => expect(result.current.assets).toEqual([PUMP, VALVE]));
-    expect(service.listAssets).toHaveBeenLastCalledWith(
+    expect(service.listRootAssets).toHaveBeenLastCalledWith(
       'cursor-2',
       ASSET_LIST_PAGE_SIZE,
       undefined,
@@ -86,9 +87,8 @@ describe(useThreeDAssetListViewModel.name, () => {
     const { result } = renderViewModel({}, 'RUWAIS');
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
-    expect(result.current.plants).toEqual(['Habshan', 'Ruwais']);
-    expect(result.current.selectedPlant).toBe('Ruwais');
-    expect(service.listAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, 'Ruwais');
+    expect(result.current.plantLabel).toBe('Ruwais');
+    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, 'Ruwais');
   });
 
   it('waits for the plants before it reads the assets of the scene', () => {
@@ -96,16 +96,16 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     const { result } = renderViewModel({}, 'Ruwais');
 
-    expect(result.current.isLoadingPlants).toBe(true);
-    expect(service.listAssets).not.toHaveBeenCalled();
+    expect(result.current.isPending).toBe(true);
+    expect(service.listRootAssets).not.toHaveBeenCalled();
   });
 
   it('lists every asset when no plant is named like the scene', async () => {
     const { result } = renderViewModel({}, 'Offshore platform');
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
-    expect(result.current.selectedPlant).toBe(ALL_PLANTS_VALUE);
-    expect(service.listAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
+    expect(result.current.plantLabel).toBe(ALL_PLANTS_LABEL);
+    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
   });
 
   it('lists every asset when the plants cannot be read', async () => {
@@ -114,32 +114,41 @@ describe(useThreeDAssetListViewModel.name, () => {
     const { result } = renderViewModel({}, 'Ruwais');
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
-    expect(result.current.plantsError?.message).toBe('403 Forbidden');
-    expect(service.listAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
+    expect(result.current.plantLabel).toBe(ALL_PLANTS_LABEL);
+    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
   });
 
-  it('saves a chosen plant and reads its assets', async () => {
-    const { result } = renderViewModel({}, 'Ruwais');
-
-    await waitFor(() => expect(result.current.selectedPlant).toBe('Ruwais'));
-    act(() => result.current.choosePlant('Habshan'));
-
-    expect(store.getState().navigationState.twinPlant).toBe('Habshan');
-    await waitFor(() =>
-      expect(service.listAssets).toHaveBeenLastCalledWith(
-        undefined,
-        ASSET_LIST_PAGE_SIZE,
-        'Habshan',
-      ),
-    );
-  });
-
-  it('lists every asset when all plants are chosen', async () => {
-    const { result } = renderViewModel({ twinPlant: ALL_PLANTS_VALUE }, 'Ruwais');
+  it('shows the top-level assets as a tree and search matches as a flat list', async () => {
+    const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
-    expect(result.current.selectedPlant).toBe(ALL_PLANTS_VALUE);
-    expect(service.listAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
+    expect(result.current.isTree).toBe(true);
+
+    act(() => result.current.changeSearchQuery('valve'));
+
+    await waitFor(() => expect(result.current.assets).toEqual([VALVE]));
+    expect(result.current.isTree).toBe(false);
+  });
+
+  it('expands and collapses an asset and saves it with the view', async () => {
+    const { result } = renderViewModel();
+
+    await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
+    act(() => result.current.toggleAsset(PUMP));
+
+    expect(result.current.isExpanded(PUMP)).toBe(true);
+    expect(store.getState().navigationState.twinExpandedAssets).toEqual([getInstanceKey(PUMP)]);
+
+    act(() => result.current.toggleAsset(PUMP));
+
+    expect(result.current.isExpanded(PUMP)).toBe(false);
+  });
+
+  it('restores the expanded assets of a shared view', () => {
+    const { result } = renderViewModel({ twinExpandedAssets: [getInstanceKey(VALVE)] });
+
+    expect(result.current.isExpanded(VALVE)).toBe(true);
+    expect(result.current.isExpanded(PUMP)).toBe(false);
   });
 
   it('finds the chosen asset in 3D', async () => {
@@ -155,7 +164,7 @@ describe(useThreeDAssetListViewModel.name, () => {
   });
 
   it('reports a failed read and retries it', async () => {
-    vi.mocked(service.listAssets)
+    vi.mocked(service.listRootAssets)
       .mockRejectedValueOnce(new Error('408 Request Timeout'))
       .mockResolvedValue(makeAssetPage([PUMP]));
     const { result } = renderViewModel();
@@ -173,11 +182,11 @@ describe(useThreeDAssetListViewModel.name, () => {
       <QueryWrapper>
         <NavigationStoreContext.Provider value={store}>
           <AssetClientContext.Provider value={makeMockClient()}>
-            <UseAssetsContext.Provider value={{ createAssetService: () => service }}>
+            <UseAssetFeedContext.Provider value={{ createAssetService: () => service }}>
               <UsePlantNamesContext.Provider value={{ createAssetService: () => plants }}>
                 {children}
               </UsePlantNamesContext.Provider>
-            </UseAssetsContext.Provider>
+            </UseAssetFeedContext.Provider>
           </AssetClientContext.Provider>
         </NavigationStoreContext.Provider>
       </QueryWrapper>

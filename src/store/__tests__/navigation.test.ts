@@ -388,12 +388,12 @@ describe(createNavigationStore.name, () => {
     });
   });
 
-  it('changes the scene, reports it and clears the pick and the chosen plant', () => {
+  it('changes the scene, reports it and clears the pick and the expanded assets', () => {
     const store = makeStore({
       twinScene: 'scene:a',
       twinRevisionId: 4,
       twinNodeId: 9,
-      twinPlant: 'Ruwais',
+      twinExpandedAssets: ['s:FLOC-1'],
     });
 
     store.getState().actions.changeTwinScene('scene:b');
@@ -441,22 +441,23 @@ describe(createNavigationStore.name, () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('chooses the plant of the 3D asset list and leaves a cleared one out', () => {
-    const store = makeStore();
+  it('expands an asset of the 3D asset tree and reports it', () => {
+    const store = makeStore({ twinExpandedAssets: ['s:FLOC-1'] });
 
-    store.getState().actions.changeTwinPlant('Ruwais');
-    expect(store.getState().navigationState.twinPlant).toBe('Ruwais');
+    store.getState().actions.toggleTwinAsset('s:FLOC-2');
 
-    store.getState().actions.changeTwinPlant('');
-    expect(store.getState().navigationState).not.toHaveProperty('twinPlant');
+    expect(store.getState().navigationState.twinExpandedAssets).toEqual(['s:FLOC-1', 's:FLOC-2']);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ twinExpandedAssets: ['s:FLOC-1', 's:FLOC-2'] }),
+    );
   });
 
-  it('does not report a plant that did not change', () => {
-    const store = makeStore({ twinPlant: 'Ruwais' });
+  it('collapses an expanded asset and leaves an empty tree state out', () => {
+    const store = makeStore({ twinExpandedAssets: ['s:FLOC-1'] });
 
-    store.getState().actions.changeTwinPlant('Ruwais');
+    store.getState().actions.toggleTwinAsset('s:FLOC-1');
 
-    expect(onChange).not.toHaveBeenCalled();
+    expect(store.getState().navigationState).not.toHaveProperty('twinExpandedAssets');
   });
 
   it('turns X-ray on and leaves the flag out when it is off', () => {

@@ -10,6 +10,9 @@ import { formatCount } from '../countBadge';
 export const formatNoAssetMatchMessage = (search: string): string =>
   `No assets match “${search.trim()}”.`;
 
+export const formatChildAssetsToggleLabel = (assetName: string, isExpanded: boolean): string =>
+  `${isExpanded ? 'Hide' : 'Show'} child assets of ${assetName}`;
+
 export const formatFindingAssetMessage = (assetName: string): string =>
   `Finding ${assetName} in the 3D scene…`;
 

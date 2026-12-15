@@ -71,7 +71,7 @@ describe(ThreeDView.name, () => {
   it('lists the scenes, the scene summary and the register assets', async () => {
     renderView();
 
-    expect(await screen.findByRole('button', { name: /Export pump A/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Export pump A/ })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Scene' })).toHaveTextContent('Offshore platform');
     expect(screen.getByText('1 model · 1 asset')).toBeInTheDocument();
   });
@@ -98,7 +98,7 @@ describe(ThreeDView.name, () => {
 
     renderView({ findPassportAsset: vi.fn(() => Promise.resolve(passport)) });
 
-    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Export pump A/ }));
 
     const button = await screen.findByRole('button', { name: 'See more details' });
 
@@ -120,7 +120,7 @@ describe(ThreeDView.name, () => {
   it('pins the callout of an asset picked from the list and closes it again', async () => {
     renderView();
 
-    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Export pump A/ }));
 
     const callout = await screen.findByRole('group', { name: 'CDF asset P-201A' });
 
@@ -152,7 +152,7 @@ describe(ThreeDView.name, () => {
       },
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Export pump A/ }));
     await userEvent.click(
       await screen.findByRole('button', { name: 'Open Discharge pressure in the trend chart' }),
     );
@@ -169,7 +169,7 @@ describe(ThreeDView.name, () => {
   it('clears the pick with Escape', async () => {
     renderView();
 
-    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Export pump A/ }));
     await screen.findByRole('group', { name: 'CDF asset P-201A' });
     await userEvent.click(screen.getByRole('button', { name: 'Fit the whole scene' }));
     await userEvent.keyboard('{Escape}');
@@ -210,7 +210,7 @@ describe(ThreeDView.name, () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByRole('button', { name: /Export pump A/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Export pump A/ })).toBeInTheDocument();
   });
 
   it('finds the clicked register asset in 3D and marks it in the list', async () => {
@@ -218,7 +218,7 @@ describe(ThreeDView.name, () => {
       findPassportAsset: () => Promise.resolve({ space: 'space', externalId: 'P-201A' }),
     });
 
-    const row = await screen.findByRole('button', { name: /Export pump A/ });
+    const row = await screen.findByRole('button', { name: /^Export pump A/ });
 
     await userEvent.click(row);
 
@@ -233,7 +233,7 @@ describe(ThreeDView.name, () => {
     };
 
     renderView();
-    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Export pump A/ }));
 
     expect(
       await screen.findByRole('status', { name: 'Finding the asset in 3D' }),
@@ -312,8 +312,8 @@ describe(ThreeDView.name, () => {
         assetDetailsService,
         passportAssetLookup,
         timeseriesService,
-        assetPageService: {
-          listAssets: () => Promise.resolve(makeAssetPage([REGISTER_PUMP])),
+        assetFeedService: {
+          listRootAssets: () => Promise.resolve(makeAssetPage([REGISTER_PUMP])),
         },
         store,
       }),

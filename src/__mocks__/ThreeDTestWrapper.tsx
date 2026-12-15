@@ -13,7 +13,8 @@ import { TimeseriesClientContext } from '../hooks/assets/timeseries/useTimeserie
 import { UseTimeseriesTrendsContext } from '../hooks/assets/timeseries/useTimeseriesTrends';
 import { AssetClientContext } from '../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../hooks/assets/useAssetDetails';
-import { UseAssetsContext, type AssetPageService } from '../hooks/assets/useAssets';
+import { UseAssetFeedContext, type AssetFeedService } from '../hooks/assets/useAssetFeed';
+import { UseChildAssetsContext } from '../hooks/assets/useChildAssets';
 import { UsePlantNamesContext } from '../hooks/assets/usePlantNames';
 import { NavigationStoreContext } from '../hooks/general/useNavigationState';
 import type { AssetDetailsService } from '../services/assets/assetDetails';
@@ -41,7 +42,7 @@ export type ThreeDTestOptions = {
   sceneRepository?: Partial<SceneRepository>;
   modelRepository?: Partial<ThreeDModelRepository>;
   assetDetailsService?: Partial<AssetDetailsService>;
-  assetPageService?: Partial<AssetPageService>;
+  assetFeedService?: Partial<AssetFeedService>;
   passportAssetLookup?: Partial<PassportAssetLookupService>;
   timeseriesService?: Partial<AssetTimeseriesService>;
   timeseriesClient?: TimeseriesContextType;
@@ -57,7 +58,7 @@ export function makeThreeDWrapper({
   sceneRepository = {},
   modelRepository = {},
   assetDetailsService = {},
-  assetPageService = {},
+  assetFeedService = {},
   passportAssetLookup = {},
   timeseriesService = {},
   timeseriesClient = {
@@ -78,11 +79,14 @@ export function makeThreeDWrapper({
   };
 
   const assetPages = {
-    createAssetService: (): AssetPageService => ({
-      listAssets: () => Promise.resolve(makeAssetPage([])),
+    createAssetService: (): AssetFeedService => ({
+      listRootAssets: () => Promise.resolve(makeAssetPage([])),
       searchAssets: () => Promise.resolve(makeAssetPage([])),
-      ...assetPageService,
+      ...assetFeedService,
     }),
+  };
+  const childAssets = {
+    createAssetService: () => ({ listChildAssets: () => Promise.resolve(makeAssetPage([])) }),
   };
 
   const lookups = {
@@ -112,27 +116,29 @@ export function makeThreeDWrapper({
         <NavigationStoreContext.Provider value={store}>
           <AssetClientContext.Provider value={makeMockClient()}>
             <UseAssetDetailsContext.Provider value={details}>
-              <UseAssetsContext.Provider value={assetPages}>
-                <UsePlantNamesContext.Provider value={NO_PLANT_NAMES}>
-                  <ThreeDClientContext.Provider value={client}>
-                    <UseTwinScenesContext.Provider value={scenes}>
-                      <UseTwinSceneContextContext.Provider value={models}>
-                        <UsePassportAssetContext.Provider value={lookups}>
-                          <UseAssetTimeseriesContext.Provider value={series}>
-                            <TimeseriesClientContext.Provider value={timeseriesClient}>
-                              <UseTimeseriesTrendsContext.Provider value={clock}>
-                                <DiagramContext.Provider value={diagrams}>
-                                  <TooltipProvider>{children}</TooltipProvider>
-                                </DiagramContext.Provider>
-                              </UseTimeseriesTrendsContext.Provider>
-                            </TimeseriesClientContext.Provider>
-                          </UseAssetTimeseriesContext.Provider>
-                        </UsePassportAssetContext.Provider>
-                      </UseTwinSceneContextContext.Provider>
-                    </UseTwinScenesContext.Provider>
-                  </ThreeDClientContext.Provider>
-                </UsePlantNamesContext.Provider>
-              </UseAssetsContext.Provider>
+              <UseAssetFeedContext.Provider value={assetPages}>
+                <UseChildAssetsContext.Provider value={childAssets}>
+                  <UsePlantNamesContext.Provider value={NO_PLANT_NAMES}>
+                    <ThreeDClientContext.Provider value={client}>
+                      <UseTwinScenesContext.Provider value={scenes}>
+                        <UseTwinSceneContextContext.Provider value={models}>
+                          <UsePassportAssetContext.Provider value={lookups}>
+                            <UseAssetTimeseriesContext.Provider value={series}>
+                              <TimeseriesClientContext.Provider value={timeseriesClient}>
+                                <UseTimeseriesTrendsContext.Provider value={clock}>
+                                  <DiagramContext.Provider value={diagrams}>
+                                    <TooltipProvider>{children}</TooltipProvider>
+                                  </DiagramContext.Provider>
+                                </UseTimeseriesTrendsContext.Provider>
+                              </TimeseriesClientContext.Provider>
+                            </UseAssetTimeseriesContext.Provider>
+                          </UsePassportAssetContext.Provider>
+                        </UseTwinSceneContextContext.Provider>
+                      </UseTwinScenesContext.Provider>
+                    </ThreeDClientContext.Provider>
+                  </UsePlantNamesContext.Provider>
+                </UseChildAssetsContext.Provider>
+              </UseAssetFeedContext.Provider>
             </UseAssetDetailsContext.Provider>
           </AssetClientContext.Provider>
         </NavigationStoreContext.Provider>

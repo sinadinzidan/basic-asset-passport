@@ -1,4 +1,5 @@
 import {
+  formatChildAssetsToggleLabel,
   formatFindingAssetMessage,
   formatNoAssetMatchMessage,
   formatAssetInSceneMessage,
@@ -79,5 +80,19 @@ describe(formatNoAssetMatchMessage.name, () => {
 describe(formatFindingAssetMessage.name, () => {
   it('names the asset it is looking for', () => {
     expect(formatFindingAssetMessage('Pump 1')).toBe('Finding Pump 1 in the 3D scene…');
+  });
+});
+
+describe(formatChildAssetsToggleLabel.name, () => {
+  it('offers to show the children of a collapsed asset', () => {
+    expect(formatChildAssetsToggleLabel('Pump station', false)).toBe(
+      'Show child assets of Pump station',
+    );
+  });
+
+  it('offers to hide the children of an expanded asset', () => {
+    expect(formatChildAssetsToggleLabel('Pump station', true)).toBe(
+      'Hide child assets of Pump station',
+    );
   });
 });

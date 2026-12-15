@@ -236,12 +236,12 @@ describe(parseNavigationState.name, () => {
     expect(state).not.toHaveProperty('twinScene');
   });
 
-  it('restores the chosen plant of the 3D asset list and drops a blank one', () => {
-    expect(parseNavigationState(JSON.stringify({ twinPlant: ' Ruwais ' }))).toMatchObject({
-      twinPlant: 'Ruwais',
-    });
-    expect(parseNavigationState(JSON.stringify({ twinPlant: ' ' }))).not.toHaveProperty(
-      'twinPlant',
+  it('restores the expanded assets of the 3D asset tree and drops an empty list', () => {
+    expect(
+      parseNavigationState(JSON.stringify({ twinExpandedAssets: ['s:FLOC-1'] })),
+    ).toMatchObject({ twinExpandedAssets: ['s:FLOC-1'] });
+    expect(parseNavigationState(JSON.stringify({ twinExpandedAssets: [] }))).not.toHaveProperty(
+      'twinExpandedAssets',
     );
   });
 

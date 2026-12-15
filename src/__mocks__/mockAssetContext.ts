@@ -149,6 +149,54 @@ function isAssetOfPlant(asset: NodeInstance, filter: unknown): boolean {
   );
 }
 
+function isAssetInBranch(asset: NodeInstance, filter: unknown): boolean {
+  const branch = findParentFilter(filter);
+
+  if (branch === undefined) return true;
+
+  const parent = readMockAssetParent(asset);
+
+  if (branch === null) return parent === undefined;
+
+  return (
+    parent !== undefined && parent.space === branch.space && parent.externalId === branch.externalId
+  );
+}
+
+function readMockAssetParent(asset: NodeInstance): Record<string, unknown> | undefined {
+  for (const viewProperties of Object.values(asset.properties ?? {})) {
+    for (const properties of Object.values(viewProperties)) {
+      const parent: unknown = properties[MODEL.properties.asset.parent];
+
+      if (isRecord(parent)) return parent;
+    }
+  }
+
+  return undefined;
+}
+
+function isParentPath(property: unknown): boolean {
+  return Array.isArray(property) && property[property.length - 1] === MODEL.properties.asset.parent;
+}
+
+function findParentFilter(filter: unknown): Record<string, unknown> | null | undefined {
+  if (!isRecord(filter)) return undefined;
+
+  if (Array.isArray(filter.and)) {
+    return filter.and.map(findParentFilter).find((value) => value !== undefined);
+  }
+
+  if (isRecord(filter.not) && isRecord(filter.not.exists)) {
+    return isParentPath(filter.not.exists.property) ? null : undefined;
+  }
+
+  const equals = filter.equals;
+
+  return isRecord(equals) && isParentPath(equals.property) && isRecord(equals.value)
+    ? equals.value
+    : undefined;
+}
+
 function findPlantNameFilter(filter: unknown): string | undefined {
   if (!isRecord(filter)) return undefined;
 
@@ -221,7 +269,9 @@ function answerQuery(request: QueryRequest, stored: StoredInstances): QueryRespo
     return answerPage(
       request,
       'assets',
-      MOCK_ASSETS.filter((asset) => isAssetOfPlant(asset, filter)),
+      MOCK_ASSETS.filter(
+        (asset) => isAssetOfPlant(asset, filter) && isAssetInBranch(asset, filter),
+      ),
     );
   }
 

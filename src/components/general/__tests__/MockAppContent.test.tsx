@@ -57,11 +57,14 @@ describe(MockAppContent.name, () => {
     ).toBeInTheDocument();
   });
 
-  it('lists the dummy register assets beside the viewer', async () => {
+  it('lists the top-level dummy register assets beside the viewer', async () => {
     renderContent();
     await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
 
-    expect(await screen.findByRole('button', { name: /^Flare Knock-out Drum 25/ })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /^Cooling Water Pump 6/ })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /^Flare Knock-out Drum 25/ }),
+    ).not.toBeInTheDocument();
     expect(await screen.findByText('1 model · 20 assets')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: FIRST_ASSET_BUTTON })).toBeInTheDocument();
   });

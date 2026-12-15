@@ -29,78 +29,31 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   with the project's CDF scenes (first scene by default). "No scenes found" and a
   scene without CAD models show their own states; load errors show the reason
   and Retry.
-- The panel has a "Plant" dropdown with "All plants" and every plant of the register (the
-  distinct `plantName` values, counted by the server and listed by name). Opening a scene selects
+- The plant comes from the open scene; there is no plant picker. The panel shows "Plant" with
   the plant named like the scene (same name ignoring case and punctuation, else a plant whose name
-  holds the scene name or the other way round, so the "Ruwais" scene lists the Ruwais assets);
-  with no such plant it shows all plants. Choosing a plant (or "All plants") is saved and kept
-  on reload and in a shared link until the scene changes. The list and the search read only that
-  plant's assets, filtered on the server. While the plants load the dropdown is disabled with
-  "Loading plants…" and the list waits; when they cannot be read it says "Plants unavailable"
-  and the list shows all plants.
-- A left side panel, "Assets", lists the register 50 at a time, read by cursor without a sort
-  (so CDF never sorts the whole register). "See more" at the end of the list reads only the next
-  50 and adds them below; when that read fails, the loaded assets stay with the reason and Retry,
-  which reads that page again. It shares the List view's "Search assets" search (it runs once
-  typing pauses or on Enter and shows the first 100 matches, without "See more", saying so when
-  there are more), so switching between List and 3D keeps the search. Each row shows the asset's
-  name, its functional location and plant, and its status; arrow keys move between rows. Loading,
-  a failed first read (with the reason and Retry), an empty register and no matches have their own
-  states. The row of the asset being found, or of the register asset of the picked 3D object, is
-  highlighted.
-- Clicking a row looks for the asset in the open scene only (the same instance first, then
-  its name or tag) and shows "Finding <name> in the 3D scene…" over the 3D area. When it is
-  found the camera flies to it and it is picked with its callout. When it is not, a card over
-  the 3D area says "<name> is not contextualized in the open 3D scene." with "Show in P&ID"
-  (below; disabled with its hint when the asset is on no P&ID), "Open asset" (opens the asset
-  page) and "Close". The asset page's "Show in 3D" uses the same find and card.
-- Hovering the model tints the smallest asset under the pointer and shows a small
-  label. Clicking picks it and pins a callout: a diamond pin on the asset, a
-  leader line and a card that follows the camera each frame, scrolls when tall
-  and keeps the asset name at the top, in a header with a cyan-to-royal gradient
-  and a glowing lower edge. Escape or a click on empty space clears the
-  pick.
-- A toolbar offers zoom to pick, fit scene (scene camera) and X-ray. A progress
-  card shows while models load.
-- The callout shows the passport asset's basic details read from the data model, not the
-  3D model's properties: its name and description in the header, status and criticality
-  pills, then its functional location and plant. While the asset is looked up or its details
-  load, the header keeps the scene asset's name and the card says "Loading asset details…";
-  a failed read shows the reason with Retry; an asset not in the register keeps the scene
-  name with "CDF asset" under it and no details. Then come the first four
-  time series of the passport asset (latest value, unit, age of the reading and a
-  24-hour trend of 30-minute averages, drawn as a glowing sky-to-cyan neon line over a
-  soft fill with a pulsing end dot that stays still when reduced motion is set; "latest" is the last 30-minute average;
-  refreshed every 30 seconds). Each numeric series is a button ("Open <series> in the trend
-  chart") that opens that series in the same full-screen trend chart as the asset page's
-  Timeseries tab (see Asset timeseries), over the same window, with the passport asset's numeric
-  series to add; text series cannot be opened. Closing the chart, or Escape, returns to the 3D view
-  with the asset still picked. Picking another asset, clearing the pick, changing the scene or
-  switching to the List closes the chart. When the asset is in the register, the chart's header
-  has a "Create case" button (see Asset cases); it is disabled while the chart shows no series. Its footer
-  holds "Show in P&ID" (below) and "Create case" (see Asset cases, shown when the asset is in the register) side by
-  side, each half the width ("Show in P&ID" takes the whole row without "Create case"), and under them, across the
-  whole width, "See more details", which opens the passport asset page (the scene asset is resolved to the passport
-  asset by the same instance, otherwise by name or tag).
-- "Show in P&ID" finds the P&IDs that show the picked asset: the drawings with a diagram annotation
-  (`CogniteDiagramAnnotation` edge in `cdf_cdm`, not rejected, with a box) that ends at the scene asset or at its
-  passport asset; the drawing is the edge's start node and its name is read from `CogniteFile`. While it looks
-  them up the button is disabled with the hint "Looking for P&IDs that show this asset...", when there is none
-  with "This asset is not on any P&ID." and when the lookup fails with "P&IDs could not be looked up.".
-- It opens the first drawing (sorted by name on the server; drawings without a name come last) full screen over the 3D view, on the first page the asset is on. The
-  header has the drawing's name, the asset's name, a "P&ID" dropdown of every drawing the asset is on (only when
-  there is more than one; picking one opens it on the asset's first page) and "Close P&ID". The drawing keeps
-  its paper look and fits the width; every asset box on the page is outlined, and the boxes of the picked asset
-  are filled, glow cyan and pulse (they stay still under reduced motion), and are scrolled into view. The footer has a
-  legend ("Highlighted: the selected asset") and the same page and zoom controls as the document preview.
-  Clicking any box opens the same asset popover as the document preview, whose "Open asset" closes the P&ID and
-  opens that asset in the register. Loading shows "Loading P&ID..."; a drawing that cannot be read shows "The
-  P&ID could not be loaded" with the reason and Retry. Closing (or Escape) returns to the 3D view with the asset
-  still picked. Opening the P&ID closes the trend chart and the other way round; picking another asset,
-  clearing the pick, changing the scene, switching to the List or opening an asset closes it.
-- The asset page header has "Show in 3D". From the 3D view the page's "Assets"
-  breadcrumb returns to the 3D view with the asset still picked.
-- Host-synced: the scene, the pick, the chosen plant, the asset being found, X-ray, the trend chart opened from the
+  holds the scene name or the other way round, so the "Ruwais" scene shows the Ruwais assets),
+  read from the register's distinct `plantName` values counted by the server. With no such
+  plant, or when the plants cannot be read, it shows "All plants" and lists the whole register.
+  The list waits while the plants load. The tree and the search read only that plant's assets,
+  filtered on the server.
+- A left side panel, "Assets", shows the register as a tree along each asset's `parent` relation.
+  The top level is the assets without a parent, 50 at a time, read by cursor without a sort (so
+  CDF never sorts the whole register). Each row has a chevron button ("Show child assets of …",
+  "Hide child assets of …") that expands it in place: its children are read only then, 50 at a
+  time by cursor with an equality filter on `parent`, and are indented under it with their own
+  chevrons. An expanded row says "Loading child assets…", "No child assets", or that the child
+  assets could not be loaded with the reason and Retry. "See more" at the end of each level reads
+  only the next 50 of that level and adds them below; when that read fails, the loaded assets
+  stay with the reason and Retry, which reads that page again. If the Asset view has no `parent`
+  property, every asset is top level and no row has children. For speed, CDF should have a B-tree
+  index on `parent` (and on `plantName`). It shares the List view's "Search assets" search (it
+  runs once typing pauses or on Enter and shows the first 100 matches as a flat list without
+  chevrons or "See more", saying so when there are more), so switching between List and 3D keeps
+  the search. Each row shows the asset's name, its functional location and plant, and its status;
+  arrow keys move between the asset rows. Loading, a failed first read (with the reason and
+  Retry), an empty register and no matches have their own states. The row of the asset being
+  found, or of the register asset of the picked 3D object, is highlighted.
+- Host-synced: the scene, the pick, the expanded asset rows (cleared when the scene changes), the asset being found, X-ray, the trend chart opened from the
   callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
   together with the pick or the asset being found.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the

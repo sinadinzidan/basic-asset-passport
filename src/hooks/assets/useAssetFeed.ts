@@ -1,14 +1,23 @@
 import { skipToken, useInfiniteQuery } from '@tanstack/react-query';
-import { useContext } from 'react';
+import { createContext, useContext } from 'react';
 
 import { MODEL } from '../../config/model';
 import { ASSET_QUERY_STALE_TIME_MS } from '../../constants/assets';
-import type { AssetListItem, AssetPage } from '../../types/asset';
+import { toAssetPagesState } from '../../lib/assetPages';
+import { createAssetService, type AssetService } from '../../services/assets/asset';
+import type { AssetPage } from '../../types/asset';
+import type { AssetContextType } from '../../types/assetContext';
 
 import { useAssetClient } from './useAssetClient';
-import { UseAssetsContext } from './useAssets';
 
-const NO_ASSETS: AssetListItem[] = [];
+export type AssetFeedService = Pick<AssetService, 'listRootAssets' | 'searchAssets'>;
+
+const defaultDeps: { createAssetService: (client: AssetContextType) => AssetFeedService } = {
+  createAssetService,
+};
+
+export type UseAssetFeedContextType = typeof defaultDeps;
+export const UseAssetFeedContext = createContext<UseAssetFeedContextType>(defaultDeps);
 
 type AssetFeedOptions = {
   searchText: string;
@@ -23,7 +32,7 @@ export function useAssetFeed({
   plantName,
   isReady = true,
 }: AssetFeedOptions) {
-  const { createAssetService } = useContext(UseAssetsContext);
+  const { createAssetService } = useContext(UseAssetFeedContext);
   const client = useAssetClient();
   const assetService = createAssetService(client);
   const search = searchText.trim();
@@ -44,26 +53,17 @@ export function useAssetFeed({
       ? ({ pageParam }: { pageParam: string | undefined }): Promise<AssetPage> =>
           search
             ? assetService.searchAssets(search, plantName)
-            : assetService.listAssets(pageParam, pageSize, plantName)
+            : assetService.listRootAssets(pageParam, pageSize, plantName)
       : skipToken,
     initialPageParam: undefined,
     getNextPageParam: (lastPage: AssetPage) => lastPage.nextCursor ?? undefined,
     staleTime: ASSET_QUERY_STALE_TIME_MS,
   });
 
-  const pages = query.data?.pages ?? [];
-  const hasPages = pages.length > 0;
+  const pages = toAssetPagesState(query);
 
   return {
-    items: hasPages ? pages.flatMap((page) => page.items) : NO_ASSETS,
-    isSearchTruncated: search.length > 0 && (pages[0]?.hasMore ?? false),
-    canSeeMore: query.hasNextPage,
-    isLoadingMore: query.isFetchingNextPage,
-    error: query.error,
-    isError: query.isError,
-    isFetching: query.isFetching,
-    isPending: query.isPending,
-    seeMore: () => void query.fetchNextPage(),
-    retry: () => void (hasPages ? query.fetchNextPage() : query.refetch()),
+    ...pages,
+    isSearchTruncated: search.length > 0 && (query.data?.pages[0]?.hasMore ?? false),
   };
 }

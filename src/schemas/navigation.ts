@@ -20,7 +20,7 @@ export const NavigationStateSchema = z.object({
   twinScene: z.string().trim().catch(''),
   twinRevisionId: z.number().int().positive().optional().catch(undefined),
   twinNodeId: z.number().int().nonnegative().optional().catch(undefined),
-  twinPlant: z.string().trim().catch(''),
+  twinExpandedAssets: z.array(z.string().min(1)).catch([]),
   isTwinGhost: z.literal(true).optional().catch(undefined),
   threeDAsset: AssetIdentifierSchema.optional().catch(undefined),
   twinDiagram: AssetIdentifierSchema.extend({ page: z.number().int().positive() })

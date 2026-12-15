@@ -25,7 +25,7 @@ export function createNavigationStore({
         twinScene,
         twinRevisionId,
         twinNodeId,
-        twinPlant,
+        twinExpandedAssets,
         isTwinGhost,
         threeDAsset,
         twinDiagram,
@@ -46,7 +46,7 @@ export function createNavigationStore({
         ...(twinRevisionId !== undefined && twinNodeId !== undefined
           ? { twinRevisionId, twinNodeId }
           : {}),
-        ...(twinPlant ? { twinPlant } : {}),
+        ...(twinExpandedAssets && twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
         ...(isTwinGhost ? { isTwinGhost } : {}),
         ...(threeDAsset ? { threeDAsset } : {}),
         ...(twinDiagram ? { twinDiagram } : {}),
@@ -116,7 +116,7 @@ export function createNavigationStore({
             twinScene,
             twinRevisionId: undefined,
             twinNodeId: undefined,
-            twinPlant: undefined,
+            twinExpandedAssets: undefined,
             timeseriesChart: undefined,
             twinDiagram: undefined,
           });
@@ -133,10 +133,14 @@ export function createNavigationStore({
             twinDiagram: undefined,
           });
         },
-        changeTwinPlant: (twinPlant) => {
-          if (twinPlant === (get().navigationState.twinPlant ?? '')) return;
+        toggleTwinAsset: (instanceKey) => {
+          const expanded = get().navigationState.twinExpandedAssets ?? [];
 
-          update({ twinPlant });
+          update({
+            twinExpandedAssets: expanded.includes(instanceKey)
+              ? expanded.filter((key) => key !== instanceKey)
+              : [...expanded, instanceKey],
+          });
         },
         changeTwinGhost: (isGhost) => {
           if (isGhost === Boolean(get().navigationState.isTwinGhost)) return;

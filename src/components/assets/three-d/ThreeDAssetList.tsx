@@ -1,12 +1,6 @@
-import { Label } from '@cognite/aura/components/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@cognite/aura/components/select';
-import { useId, useRef, type KeyboardEvent } from 'react';
+import { Loader } from '@cognite/aura/components/loader';
+import { IconChevronRight } from '@tabler/icons-react';
+import { useRef, type KeyboardEvent } from 'react';
 
 import { ASSET_SEARCH_TRUNCATED_MESSAGE } from '../../../constants/assets';
 import { ARROW_DOWN_KEY } from '../../../constants/keyboard';
@@ -18,20 +12,24 @@ import {
   ASSET_SEARCH_PLACEHOLDER,
   ASSETS_PANEL_DESCRIPTION,
   ASSETS_PANEL_TITLE,
+  CHILD_ASSETS_FAILED_TITLE,
+  CHILD_ASSETS_LOADING_MESSAGE,
   CONNECTION_HINT,
+  NO_CHILD_ASSETS_MESSAGE,
+  PLANT_LABEL,
   SEE_MORE_ASSETS_LABEL,
-  ALL_PLANTS_LABEL,
-  ALL_PLANTS_VALUE,
-  LOADING_PLANTS_MESSAGE,
-  PLANT_PICKER_LABEL,
-  PLANTS_UNAVAILABLE_MESSAGE,
 } from '../../../constants/threeD';
+import { useThreeDAssetChildrenViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetChildrenViewModel';
 import { useThreeDAssetListViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
 import { getStatusTone } from '../../../lib/assetStatus';
 import { getErrorReason } from '../../../lib/errorReason';
 import { getInstanceKey } from '../../../lib/instanceKey';
 import { getNextListIndex } from '../../../lib/listNavigation';
-import { formatNoAssetMatchMessage } from '../../../lib/twin/twinMessage';
+import {
+  formatChildAssetsToggleLabel,
+  formatNoAssetMatchMessage,
+} from '../../../lib/twin/twinMessage';
+import { cn } from '../../../lib/utils';
 import type { AssetIdentifier, AssetListItem } from '../../../types/asset';
 import { LoadingNotice, RetryAlert, ShowMoreButton, StatusPill } from '../../general';
 import { AssetSearchField } from '../AssetSearchField';
@@ -57,12 +55,11 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
     retry,
     changeSearchQuery,
     seeMore,
-    plants,
-    selectedPlant,
-    isLoadingPlants,
-    plantsError,
-    choosePlant,
+    plantLabel,
+    isTree,
     findAsset,
+    isExpanded,
+    toggleAsset,
   } = useThreeDAssetListViewModel(sceneName);
   const listReference = useRef<HTMLUListElement>(null);
 
@@ -104,13 +101,10 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
           <h2 className="text-base font-semibold">{ASSETS_PANEL_TITLE}</h2>
           <p className="text-sm text-muted-foreground">{ASSETS_PANEL_DESCRIPTION}</p>
         </div>
-        <ThreeDPlantPicker
-          plants={plants}
-          selectedPlant={selectedPlant}
-          isLoading={isLoadingPlants}
-          hasError={plantsError !== null}
-          onSelect={choosePlant}
-        />
+        <p className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">{PLANT_LABEL}</span>
+          <span className="font-medium">{plantLabel}</span>
+        </p>
         <AssetSearchField
           value={searchQuery}
           onChange={changeSearchQuery}
@@ -140,10 +134,11 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
           className="min-h-0 flex-1 divide-y divide-default overflow-y-auto bg-muted-background/80"
         >
           {assets.map((asset) => (
-            <ThreeDAssetRow
+            <ThreeDAssetNode
               key={getInstanceKey(asset)}
               asset={asset}
-              isSelected={getInstanceKey(asset) === selectedKey}
+              tree={isTree ? { isExpanded, onToggle: toggleAsset } : undefined}
+              selectedKey={selectedKey}
               onSelect={findAsset}
             />
           ))}
@@ -178,94 +173,141 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
   );
 }
 
-type ThreeDAssetRowProps = {
+type AssetTree = {
+  isExpanded: (asset: AssetIdentifier) => boolean;
+  onToggle: (asset: AssetIdentifier) => void;
+};
+
+type ThreeDAssetNodeProps = {
   asset: AssetListItem;
-  isSelected: boolean;
+  tree?: AssetTree;
+  selectedKey?: string;
   onSelect: (asset: AssetListItem) => void;
 };
 
-function ThreeDAssetRow({ asset, isSelected, onSelect }: ThreeDAssetRowProps) {
+function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNodeProps) {
+  const name = asset.name ?? asset.externalId;
   const detail = [asset.externalId, asset.plantName].filter(Boolean).join(DETAIL_SEPARATOR);
+  const isExpanded = tree?.isExpanded(asset) ?? false;
 
-  function handleClick(): void {
+  function handleSelect(): void {
     onSelect(asset);
+  }
+
+  function handleToggle(): void {
+    tree?.onToggle(asset);
   }
 
   return (
     <li>
-      <button
-        type="button"
-        aria-pressed={isSelected}
-        onClick={handleClick}
-        className="asset-row flex w-full cursor-pointer flex-col gap-1 px-5 py-3 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2"
-      >
-        <span className="w-full truncate font-medium">{asset.name ?? asset.externalId}</span>
-        <span className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="min-w-0 truncate text-muted-foreground">{detail}</span>
-          {asset.flocStatus ? (
-            <StatusPill status={asset.flocStatus} tone={getStatusTone(asset.flocStatus)} />
-          ) : null}
-        </span>
-      </button>
+      <div className="flex items-stretch">
+        {tree ? (
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-label={formatChildAssetsToggleLabel(name, isExpanded)}
+            onClick={handleToggle}
+            className="asset-row flex shrink-0 cursor-pointer items-start pt-3.5 pr-1 pl-3 text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            <IconChevronRight
+              aria-hidden
+              className={cn('size-4 transition-transform', isExpanded && 'rotate-90')}
+            />
+          </button>
+        ) : null}
+        <button
+          type="button"
+          aria-pressed={getInstanceKey(asset) === selectedKey}
+          onClick={handleSelect}
+          className={cn(
+            'asset-row flex min-w-0 flex-1 cursor-pointer flex-col gap-1 py-3 pr-5 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2',
+            tree ? 'pl-1' : 'pl-5',
+          )}
+        >
+          <span className="w-full truncate font-medium">{name}</span>
+          <span className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="min-w-0 truncate text-muted-foreground">{detail}</span>
+            {asset.flocStatus ? (
+              <StatusPill status={asset.flocStatus} tone={getStatusTone(asset.flocStatus)} />
+            ) : null}
+          </span>
+        </button>
+      </div>
+      {tree && isExpanded ? (
+        <ThreeDAssetChildren
+          parent={asset}
+          tree={tree}
+          selectedKey={selectedKey}
+          onSelect={onSelect}
+        />
+      ) : null}
     </li>
   );
 }
 
-type ThreeDPlantPickerProps = {
-  plants: string[];
-  selectedPlant: string;
-  isLoading: boolean;
-  hasError: boolean;
-  onSelect: (plant: string) => void;
+type ThreeDAssetChildrenProps = {
+  parent: AssetListItem;
+  tree: AssetTree;
+  selectedKey?: string;
+  onSelect: (asset: AssetListItem) => void;
 };
 
-function getPlantPlaceholder(isLoading: boolean): string {
-  return isLoading ? LOADING_PLANTS_MESSAGE : PLANTS_UNAVAILABLE_MESSAGE;
-}
-
-function ThreeDPlantPicker({
-  plants,
-  selectedPlant,
-  isLoading,
-  hasError,
-  onSelect,
-}: ThreeDPlantPickerProps) {
-  const triggerId = useId();
-  const isDisabled = isLoading || hasError;
-  const placeholder = getPlantPlaceholder(isLoading);
-  const options = [ALL_PLANTS_VALUE, ...plants];
-
-  function getOptionLabel(option: unknown): string {
-    if (option === ALL_PLANTS_VALUE) return ALL_PLANTS_LABEL;
-
-    return typeof option === 'string' ? option : placeholder;
-  }
-
-  function handleValueChange(next: unknown): void {
-    if (typeof next === 'string' && options.includes(next)) onSelect(next);
-  }
+function ThreeDAssetChildren({ parent, tree, selectedKey, onSelect }: ThreeDAssetChildrenProps) {
+  const {
+    children,
+    hasNoChildren,
+    canSeeMore,
+    isLoadingMore,
+    error,
+    isFetching,
+    isPending,
+    seeMore,
+    retry,
+  } = useThreeDAssetChildrenViewModel(parent);
 
   return (
-    <div className="flex items-center gap-2">
-      <Label htmlFor={triggerId} className="pb-0">
-        {PLANT_PICKER_LABEL}
-      </Label>
-      <Select
-        value={isDisabled ? '' : selectedPlant}
-        disabled={isDisabled}
-        onValueChange={handleValueChange}
-      >
-        <SelectTrigger id={triggerId} className="w-full">
-          <SelectValue placeholder={placeholder}>{getOptionLabel}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option} value={option}>
-              {getOptionLabel(option)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <ul className="ml-5 divide-y divide-default border-t border-l border-default">
+      {children.map((child) => (
+        <ThreeDAssetNode
+          key={getInstanceKey(child)}
+          asset={child}
+          tree={tree}
+          selectedKey={selectedKey}
+          onSelect={onSelect}
+        />
+      ))}
+      {isPending ? (
+        <li
+          role="status"
+          className="flex items-center gap-2 px-5 py-3 text-sm text-muted-foreground"
+        >
+          <Loader aria-hidden size={16} />
+          {CHILD_ASSETS_LOADING_MESSAGE}
+        </li>
+      ) : null}
+      {hasNoChildren ? (
+        <li className="px-5 py-3 text-sm text-muted-foreground">{NO_CHILD_ASSETS_MESSAGE}</li>
+      ) : null}
+      {error ? (
+        <li>
+          <RetryAlert
+            title={CHILD_ASSETS_FAILED_TITLE}
+            description={CONNECTION_HINT}
+            reason={getErrorReason(error)}
+            isRetrying={isFetching}
+            onRetry={retry}
+          />
+        </li>
+      ) : null}
+      {!error && canSeeMore ? (
+        <li className="px-5 py-3">
+          <ShowMoreButton
+            label={SEE_MORE_ASSETS_LABEL}
+            isLoading={isLoadingMore}
+            onShowMore={seeMore}
+          />
+        </li>
+      ) : null}
+    </ul>
   );
 }

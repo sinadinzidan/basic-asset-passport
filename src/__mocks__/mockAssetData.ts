@@ -13,6 +13,8 @@ export const MOCK_ASSET_INSTANCE_SPACE = 'mock-asset-instances';
 const MOCK_EQUIPMENT_INSTANCE_SPACE = 'mock-equipment-instances';
 
 const MOCK_ASSET_COUNT = 25;
+const MOCK_ROOT_ASSET_COUNT = 6;
+const MOCK_ASSET_NUMBER_BASE = 1000;
 
 const MOCK_ASSET_VIEW: ViewDefinition = makeViewDefinition(
   MODEL.views.asset,
@@ -169,16 +171,29 @@ const STATUSES = ['Operating', 'Operating', 'Under maintenance', 'Decommissioned
 const CRITICALITIES = ['A - High criticality', 'B - Medium criticality', 'C - Low criticality'];
 const MANUFACTURERS = ['Northwind Industrial', 'Contoso Rotating', 'Fabrikam Process'];
 
+function toMockAssetExternalId(index: number): string {
+  return `FLOC-${MOCK_ASSET_NUMBER_BASE + index + 1}`;
+}
+
+function findMockParentIndex(index: number): number | undefined {
+  if (index < MOCK_ROOT_ASSET_COUNT) return undefined;
+
+  return index < MOCK_ROOT_ASSET_COUNT * 2
+    ? index - MOCK_ROOT_ASSET_COUNT
+    : (index % MOCK_ROOT_ASSET_COUNT) + MOCK_ROOT_ASSET_COUNT;
+}
+
 function makeMockAsset(index: number): NodeInstance {
   const number = index + 1;
   const plant = PLANTS[index % PLANTS.length];
   const hasDescription = index % 7 !== 3;
+  const parentIndex = findMockParentIndex(index);
 
   return makeNodeInstance(
     MOCK_ASSET_VIEW,
     {
       space: MOCK_ASSET_INSTANCE_SPACE,
-      externalId: `FLOC-${1000 + number}`,
+      externalId: toMockAssetExternalId(index),
     },
     {
       name: `${ASSET_TYPES[index % ASSET_TYPES.length]} ${number}`,
@@ -190,6 +205,14 @@ function makeMockAsset(index: number): NodeInstance {
       installationDate: `20${10 + (index % 12)}-0${(index % 9) + 1}-15`,
       sourceSystem: 'MOCK-ERP',
       functionalLocationId: `FL-${number}`,
+      ...(parentIndex === undefined
+        ? {}
+        : {
+            parent: {
+              space: MOCK_ASSET_INSTANCE_SPACE,
+              externalId: toMockAssetExternalId(parentIndex),
+            },
+          }),
       metadata: { revision: number },
     },
   );

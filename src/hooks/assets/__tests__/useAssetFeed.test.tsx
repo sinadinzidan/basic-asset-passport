@@ -6,49 +6,48 @@ import { makeAssetListItem, makeAssetPage } from '../../../__mocks__/assets';
 import { makeMockClient } from '../../../__mocks__/cogniteClient';
 import { makeQueryClientWrapper } from '../../../__mocks__/QueryClientWrapper';
 import { AssetClientContext } from '../useAssetClient';
-import { useAssetFeed } from '../useAssetFeed';
-import { UseAssetsContext, type AssetPageService } from '../useAssets';
+import { UseAssetFeedContext, useAssetFeed, type AssetFeedService } from '../useAssetFeed';
 
 const PAGE_SIZE = 50;
 const FIRST = makeAssetListItem({ externalId: 'FLOC-1' });
 const SECOND = makeAssetListItem({ externalId: 'FLOC-2' });
 
 describe(useAssetFeed.name, () => {
-  let service: AssetPageService;
+  let service: AssetFeedService;
   let wrapper: ComponentType<{ children: ReactNode }>;
 
   beforeEach(() => {
     service = {
-      listAssets: vi.fn(() => Promise.resolve(makeAssetPage([FIRST]))),
+      listRootAssets: vi.fn(() => Promise.resolve(makeAssetPage([FIRST]))),
       searchAssets: vi.fn(() => Promise.resolve(makeAssetPage([SECOND]))),
     };
     const QueryWrapper = makeQueryClientWrapper();
 
     wrapper = ({ children }) => (
-      <UseAssetsContext.Provider value={{ createAssetService: () => service }}>
+      <UseAssetFeedContext.Provider value={{ createAssetService: () => service }}>
         <QueryWrapper>
           <AssetClientContext.Provider value={makeMockClient()}>
             {children}
           </AssetClientContext.Provider>
         </QueryWrapper>
-      </UseAssetsContext.Provider>
+      </UseAssetFeedContext.Provider>
     );
   });
 
-  it('reads the first page of the register without a sort', async () => {
+  it('reads the first page of top-level assets without a sort', async () => {
     const { result } = renderHook(() => useAssetFeed({ searchText: '', pageSize: PAGE_SIZE }), {
       wrapper,
     });
 
     await waitFor(() => expect(result.current.items).toEqual([FIRST]));
 
-    expect(service.listAssets).toHaveBeenCalledWith(undefined, PAGE_SIZE, undefined);
+    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, PAGE_SIZE, undefined);
     expect(service.searchAssets).not.toHaveBeenCalled();
   });
 
   it('adds only the next page, read from its cursor, on see more', async () => {
     // Arrange
-    vi.mocked(service.listAssets)
+    vi.mocked(service.listRootAssets)
       .mockResolvedValueOnce(makeAssetPage([FIRST], 'cursor-2'))
       .mockResolvedValueOnce(makeAssetPage([SECOND]));
     const { result } = renderHook(() => useAssetFeed({ searchText: '', pageSize: PAGE_SIZE }), {
@@ -62,13 +61,13 @@ describe(useAssetFeed.name, () => {
 
     // Assert
     await waitFor(() => expect(result.current.items).toEqual([FIRST, SECOND]));
-    expect(service.listAssets).toHaveBeenLastCalledWith('cursor-2', PAGE_SIZE, undefined);
-    expect(service.listAssets).toHaveBeenCalledTimes(2);
+    expect(service.listRootAssets).toHaveBeenLastCalledWith('cursor-2', PAGE_SIZE, undefined);
+    expect(service.listRootAssets).toHaveBeenCalledTimes(2);
     expect(result.current.canSeeMore).toBe(false);
   });
 
   it('keeps the rows on screen while the next page loads', async () => {
-    vi.mocked(service.listAssets)
+    vi.mocked(service.listRootAssets)
       .mockResolvedValueOnce(makeAssetPage([FIRST], 'cursor-2'))
       .mockReturnValueOnce(new Promise(() => undefined));
     const { result } = renderHook(() => useAssetFeed({ searchText: '', pageSize: PAGE_SIZE }), {
@@ -103,7 +102,7 @@ describe(useAssetFeed.name, () => {
     );
 
     await waitFor(() => expect(result.current.items).toEqual([FIRST]));
-    expect(service.listAssets).toHaveBeenCalledWith(undefined, PAGE_SIZE, 'Ruwais');
+    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, PAGE_SIZE, 'Ruwais');
 
     rerender({ searchText: 'pump' });
 
@@ -118,12 +117,12 @@ describe(useAssetFeed.name, () => {
     );
 
     expect(result.current.isPending).toBe(true);
-    expect(service.listAssets).not.toHaveBeenCalled();
+    expect(service.listRootAssets).not.toHaveBeenCalled();
   });
 
   it('retries a failed next page without reading the loaded pages again', async () => {
     // Arrange
-    vi.mocked(service.listAssets)
+    vi.mocked(service.listRootAssets)
       .mockResolvedValueOnce(makeAssetPage([FIRST], 'cursor-2'))
       .mockRejectedValueOnce(new Error('408 Request Timeout'))
       .mockResolvedValueOnce(makeAssetPage([SECOND]));
@@ -140,12 +139,12 @@ describe(useAssetFeed.name, () => {
 
     // Assert
     await waitFor(() => expect(result.current.items).toEqual([FIRST, SECOND]));
-    expect(service.listAssets).toHaveBeenCalledTimes(3);
-    expect(service.listAssets).toHaveBeenLastCalledWith('cursor-2', PAGE_SIZE, undefined);
+    expect(service.listRootAssets).toHaveBeenCalledTimes(3);
+    expect(service.listRootAssets).toHaveBeenLastCalledWith('cursor-2', PAGE_SIZE, undefined);
   });
 
   it('reports a failed first read and retries it', async () => {
-    vi.mocked(service.listAssets)
+    vi.mocked(service.listRootAssets)
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValue(makeAssetPage([FIRST]));
     const { result } = renderHook(() => useAssetFeed({ searchText: '', pageSize: PAGE_SIZE }), {

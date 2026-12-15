@@ -32,8 +32,10 @@ import { TimeseriesClientContext } from '../../../hooks/assets/timeseries/useTim
 import { AssetClientContext } from '../../../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../../../hooks/assets/useAssetDetails';
 import { UseAssetDetailsTabCountsContext } from '../../../hooks/assets/useAssetDetailsTabCounts';
+import { UseAssetFeedContext } from '../../../hooks/assets/useAssetFeed';
 import { UseAssetsContext, type AssetPageService } from '../../../hooks/assets/useAssets';
 import { UseAssetSummaryContext } from '../../../hooks/assets/useAssetSummary';
+import { UseChildAssetsContext } from '../../../hooks/assets/useChildAssets';
 import { UsePlantNamesContext } from '../../../hooks/assets/usePlantNames';
 import { DebounceContext, type DebounceDeps } from '../../../hooks/general/useDebouncedCallback';
 import { useNavigationState } from '../../../hooks/general/useNavigationState';
@@ -73,9 +75,17 @@ describe(Assets.name, () => {
       }),
     };
 
-    vi.mocked(assetsContext.listAssets).mockResolvedValue(makeAssetPage([REGISTER_PUMP]));
     const plantNames = {
       createAssetService: () => ({ listPlantNames: () => Promise.resolve([]) }),
+    };
+    const assetFeed = {
+      createAssetService: () => ({
+        listRootAssets: () => Promise.resolve(makeAssetPage([REGISTER_PUMP])),
+        searchAssets: assetsContext.searchAssets,
+      }),
+    };
+    const childAssets = {
+      createAssetService: () => ({ listChildAssets: () => Promise.resolve(makeAssetPage([])) }),
     };
 
     return render(
@@ -88,7 +98,11 @@ describe(Assets.name, () => {
               <UsePassportAssetContext.Provider value={lookups}>
                 <DiagramContext.Provider value={{ repository: makeMockDiagramRepository() }}>
                   <UsePlantNamesContext.Provider value={plantNames}>
-                    <AssetsWithState api={api} initialState={initialState} />
+                    <UseAssetFeedContext.Provider value={assetFeed}>
+                      <UseChildAssetsContext.Provider value={childAssets}>
+                        <AssetsWithState api={api} initialState={initialState} />
+                      </UseChildAssetsContext.Provider>
+                    </UseAssetFeedContext.Provider>
                   </UsePlantNamesContext.Provider>
                 </DiagramContext.Provider>
               </UsePassportAssetContext.Provider>

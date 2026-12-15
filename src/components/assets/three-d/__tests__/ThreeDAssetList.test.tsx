@@ -8,13 +8,18 @@ import { makeMockClient } from '../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../__mocks__/QueryClientWrapper';
 import { AssetClientContext } from '../../../../hooks/assets/useAssetClient';
-import { UseAssetsContext, type AssetPageService } from '../../../../hooks/assets/useAssets';
+import { UseAssetFeedContext, type AssetFeedService } from '../../../../hooks/assets/useAssetFeed';
+import {
+  UseChildAssetsContext,
+  type ChildAssetService,
+} from '../../../../hooks/assets/useChildAssets';
 import {
   UsePlantNamesContext,
   type PlantNameService,
 } from '../../../../hooks/assets/usePlantNames';
 import { DebounceContext, type DebounceDeps } from '../../../../hooks/general/useDebouncedCallback';
 import { NavigationStoreContext } from '../../../../hooks/general/useNavigationState';
+import { getInstanceKey } from '../../../../lib/instanceKey';
 import type { AssetIdentifier } from '../../../../types/asset';
 import { ThreeDAssetList } from '../ThreeDAssetList';
 
@@ -25,12 +30,14 @@ const PUMP = makeAssetListItem({
   flocStatus: 'Operating',
 });
 const VALVE = makeAssetListItem({ externalId: 'FLOC-2', name: null, plantName: null });
+const CHILD = makeAssetListItem({ externalId: 'FLOC-3', name: 'Strainer 1' });
+const SECOND_CHILD = makeAssetListItem({ externalId: 'FLOC-4', name: 'Strainer 2' });
 
 describe(ThreeDAssetList.name, () => {
-  it('lists register assets with functional location, plant and status', async () => {
+  it('lists the top-level assets with functional location, plant and status', async () => {
     renderList();
 
-    const row = await screen.findByRole('button', { name: /Cooling Water Pump 1/ });
+    const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
 
     expect(within(row).getByText('FLOC-1 · North Plant')).toBeInTheDocument();
     expect(within(row).getByText('Operating')).toBeInTheDocument();
@@ -46,27 +53,27 @@ describe(ThreeDAssetList.name, () => {
   });
 
   it('says it is loading the assets', () => {
-    renderList({ listAssets: () => new Promise(() => undefined) });
+    renderList({ listRootAssets: () => new Promise(() => undefined) });
 
     expect(screen.getByText('Loading assets…')).toBeVisible();
   });
 
   it('shows why the assets could not be read and retries', async () => {
-    const listAssets = vi
-      .fn<AssetPageService['listAssets']>()
+    const listRootAssets = vi
+      .fn<AssetFeedService['listRootAssets']>()
       .mockRejectedValueOnce(new Error('403 Forbidden'))
       .mockResolvedValue(makeAssetPage([PUMP]));
 
-    renderList({ listAssets });
+    renderList({ listRootAssets });
 
     expect(await screen.findByText('The assets could not be loaded.')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByRole('button', { name: /Cooling Water Pump 1/ })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /^Cooling Water Pump 1/ })).toBeVisible();
   });
 
   it('says when the register has no assets', async () => {
-    renderList({ listAssets: () => Promise.resolve(makeAssetPage([])) });
+    renderList({ listRootAssets: () => Promise.resolve(makeAssetPage([])) });
 
     expect(await screen.findByText('There are no assets in the register.')).toBeVisible();
   });
@@ -79,7 +86,7 @@ describe(ThreeDAssetList.name, () => {
 
   it('searches once, after typing pauses', async () => {
     // Arrange
-    const searchAssets = vi.fn<AssetPageService['searchAssets']>(() =>
+    const searchAssets = vi.fn<AssetFeedService['searchAssets']>(() =>
       Promise.resolve(makeAssetPage([PUMP])),
     );
     const { store, flushTimers } = renderList({ searchAssets });
@@ -109,115 +116,184 @@ describe(ThreeDAssetList.name, () => {
 
   it('adds the next assets below on see more, read by cursor', async () => {
     // Arrange
-    const listAssets = vi
-      .fn<AssetPageService['listAssets']>()
+    const listRootAssets = vi
+      .fn<AssetFeedService['listRootAssets']>()
       .mockResolvedValueOnce(makeAssetPage([PUMP], 'cursor-2'))
       .mockResolvedValueOnce(makeAssetPage([VALVE]));
 
-    renderList({ listAssets });
-    await screen.findByRole('button', { name: /Cooling Water Pump 1/ });
+    renderList({ listRootAssets });
+    await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
 
     // Act
     await userEvent.click(screen.getByRole('button', { name: 'See more' }));
 
     // Assert
     expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
-    expect(screen.getByRole('button', { name: /Cooling Water Pump 1/ })).toBeVisible();
-    expect(listAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined);
+    expect(screen.getByRole('button', { name: /^Cooling Water Pump 1/ })).toBeVisible();
+    expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined);
     expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument();
   });
 
   it('keeps the loaded assets and offers a retry when more cannot be read', async () => {
-    const listAssets = vi
-      .fn<AssetPageService['listAssets']>()
+    const listRootAssets = vi
+      .fn<AssetFeedService['listRootAssets']>()
       .mockResolvedValueOnce(makeAssetPage([PUMP], 'cursor-2'))
       .mockRejectedValueOnce(new Error('408 Request Timeout'))
       .mockResolvedValueOnce(makeAssetPage([VALVE]));
 
-    renderList({ listAssets });
+    renderList({ listRootAssets });
     await userEvent.click(await screen.findByRole('button', { name: 'See more' }));
 
     expect(await screen.findByText('The assets could not be loaded.')).toBeVisible();
-    expect(screen.getByRole('button', { name: /Cooling Water Pump 1/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Cooling Water Pump 1/ })).toBeVisible();
 
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
-    expect(listAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined);
+    expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined);
   });
 
-  it('selects the plant named like the scene and lists only its assets', async () => {
-    const listAssets = vi.fn<AssetPageService['listAssets']>(() =>
+  it('shows the plant named like the scene and lists only its assets', async () => {
+    const listRootAssets = vi.fn<AssetFeedService['listRootAssets']>(() =>
       Promise.resolve(makeAssetPage([PUMP])),
     );
 
-    renderList({ listAssets }, '', undefined, { sceneName: 'Ruwais' });
+    renderList({ listRootAssets }, '', undefined, { sceneName: 'Ruwais' });
 
-    await screen.findByRole('button', { name: /Cooling Water Pump 1/ });
-    expect(screen.getByRole('combobox', { name: 'Plant' })).toHaveTextContent('Ruwais');
-    expect(listAssets).toHaveBeenCalledWith(undefined, 50, 'Ruwais');
+    await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+    expect(screen.getByText('Ruwais')).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: 'Plant' })).not.toBeInTheDocument();
+    expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, 'Ruwais');
   });
 
-  it('lists the assets of the plant picked from the list', async () => {
-    // Arrange
-    const listAssets = vi.fn<AssetPageService['listAssets']>(() =>
-      Promise.resolve(makeAssetPage([PUMP])),
-    );
-    const { store } = renderList({ listAssets }, '', undefined, { sceneName: 'Ruwais' });
-
-    await screen.findByRole('button', { name: /Cooling Water Pump 1/ });
-
-    // Act
-    await userEvent.click(screen.getByRole('combobox', { name: 'Plant' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Habshan' }));
-
-    // Assert
-    expect(store.getState().navigationState.twinPlant).toBe('Habshan');
-    await waitFor(() => expect(listAssets).toHaveBeenLastCalledWith(undefined, 50, 'Habshan'));
-  });
-
-  it('lists every asset when all plants are picked', async () => {
-    const listAssets = vi.fn<AssetPageService['listAssets']>(() =>
+  it('lists every asset when no plant is named like the scene', async () => {
+    const listRootAssets = vi.fn<AssetFeedService['listRootAssets']>(() =>
       Promise.resolve(makeAssetPage([PUMP])),
     );
 
-    renderList({ listAssets }, '', undefined, { sceneName: 'Ruwais' });
-    await screen.findByRole('button', { name: /Cooling Water Pump 1/ });
-    await userEvent.click(screen.getByRole('combobox', { name: 'Plant' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'All plants' }));
+    renderList({ listRootAssets }, '', undefined, { sceneName: 'Offshore platform' });
 
-    await waitFor(() => expect(listAssets).toHaveBeenLastCalledWith(undefined, 50, undefined));
-    expect(screen.getByRole('combobox', { name: 'Plant' })).toHaveTextContent('All plants');
+    await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+    expect(screen.getByText('All plants')).toBeVisible();
+    expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, undefined);
   });
 
-  it('disables the plant picker and says so while the plants load', () => {
-    renderList({}, '', undefined, {
+  it('waits for the plants before it lists the assets', () => {
+    const listRootAssets = vi.fn<AssetFeedService['listRootAssets']>();
+
+    renderList({ listRootAssets }, '', undefined, {
+      sceneName: 'Ruwais',
       plantService: { listPlantNames: () => new Promise(() => undefined) },
     });
 
-    const picker = screen.getByRole('combobox', { name: 'Plant' });
-
-    expect(picker).toHaveTextContent('Loading plants…');
-    expect(picker).toBeDisabled();
+    expect(screen.getByText('Loading assets…')).toBeVisible();
+    expect(listRootAssets).not.toHaveBeenCalled();
   });
 
-  it('lists every asset with a disabled picker when the plants cannot be read', async () => {
+  it('lists every asset when the plants cannot be read', async () => {
     renderList({}, '', undefined, {
       sceneName: 'Ruwais',
       plantService: { listPlantNames: () => Promise.reject(new Error('403 Forbidden')) },
     });
 
-    expect(await screen.findByRole('button', { name: /Cooling Water Pump 1/ })).toBeVisible();
-    const picker = screen.getByRole('combobox', { name: 'Plant' });
+    expect(await screen.findByRole('button', { name: /^Cooling Water Pump 1/ })).toBeVisible();
+    expect(screen.getByText('All plants')).toBeVisible();
+  });
 
-    expect(picker).toHaveTextContent('Plants unavailable');
-    expect(picker).toBeDisabled();
+  it('expands an asset to list its children below it and saves that', async () => {
+    // Arrange
+    const listChildAssets = vi.fn<ChildAssetService['listChildAssets']>(() =>
+      Promise.resolve(makeAssetPage([CHILD])),
+    );
+    const { store } = renderList({}, '', undefined, { childService: { listChildAssets } });
+    const toggle = await screen.findByRole('button', {
+      name: 'Show child assets of Cooling Water Pump 1',
+    });
+
+    // Act
+    await userEvent.click(toggle);
+
+    // Assert
+    const parentRow = toggle.closest('li');
+
+    expect(parentRow).not.toBeNull();
+    expect(
+      await within(parentRow ?? document.body).findByRole('button', { name: /^Strainer 1/ }),
+    ).toBeVisible();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAccessibleName('Hide child assets of Cooling Water Pump 1');
+    expect(listChildAssets).toHaveBeenCalledWith(
+      { space: PUMP.space, externalId: 'FLOC-1' },
+      undefined,
+      50,
+    );
+    expect(store.getState().navigationState.twinExpandedAssets).toHaveLength(1);
+  });
+
+  it('collapses an expanded asset', async () => {
+    renderList({}, '', undefined, { expanded: [PUMP] });
+
+    expect(await screen.findByRole('button', { name: /^Strainer 1/ })).toBeVisible();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Hide child assets of Cooling Water Pump 1' }),
+    );
+
+    expect(screen.queryByRole('button', { name: /^Strainer 1/ })).not.toBeInTheDocument();
+  });
+
+  it('says when an expanded asset has no children', async () => {
+    renderList({}, '', undefined, {
+      expanded: [PUMP],
+      childService: { listChildAssets: () => Promise.resolve(makeAssetPage([])) },
+    });
+
+    expect(await screen.findByText('No child assets')).toBeVisible();
+  });
+
+  it('adds the next children on see more, read by cursor', async () => {
+    const listChildAssets = vi
+      .fn<ChildAssetService['listChildAssets']>()
+      .mockResolvedValueOnce(makeAssetPage([CHILD], 'cursor-2'))
+      .mockResolvedValueOnce(makeAssetPage([SECOND_CHILD]));
+
+    renderList({}, '', undefined, { expanded: [PUMP], childService: { listChildAssets } });
+    await screen.findByRole('button', { name: /^Strainer 1/ });
+    await userEvent.click(screen.getByRole('button', { name: 'See more' }));
+
+    expect(await screen.findByRole('button', { name: /^Strainer 2/ })).toBeVisible();
+    expect(listChildAssets).toHaveBeenLastCalledWith(
+      { space: PUMP.space, externalId: 'FLOC-1' },
+      'cursor-2',
+      50,
+    );
+  });
+
+  it('shows why the children could not be read and retries', async () => {
+    const listChildAssets = vi
+      .fn<ChildAssetService['listChildAssets']>()
+      .mockRejectedValueOnce(new Error('408 Request Timeout'))
+      .mockResolvedValue(makeAssetPage([CHILD]));
+
+    renderList({}, '', undefined, { expanded: [PUMP], childService: { listChildAssets } });
+
+    expect(await screen.findByText('The child assets could not be loaded.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('button', { name: /^Strainer 1/ })).toBeVisible();
+  });
+
+  it('lists search matches flat, without expanding', async () => {
+    renderList({ searchAssets: () => Promise.resolve(makeAssetPage([PUMP])) }, 'pump');
+
+    await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+
+    expect(screen.queryByRole('button', { name: /child assets/ })).not.toBeInTheDocument();
   });
 
   it('finds the clicked asset in 3D', async () => {
     const { store } = renderList();
 
-    await userEvent.click(await screen.findByRole('button', { name: /Cooling Water Pump 1/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Cooling Water Pump 1/ }));
 
     expect(store.getState().navigationState.threeDAsset).toEqual({
       space: PUMP.space,
@@ -228,7 +304,7 @@ describe(ThreeDAssetList.name, () => {
   it('marks the selected asset', async () => {
     renderList({}, '', { space: PUMP.space, externalId: 'FLOC-1' });
 
-    expect(await screen.findByRole('button', { name: /Cooling Water Pump 1/ })).toHaveAttribute(
+    expect(await screen.findByRole('button', { name: /^Cooling Water Pump 1/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -242,11 +318,11 @@ describe(ThreeDAssetList.name, () => {
     const user = userEvent.setup();
 
     renderList();
-    await screen.findByRole('button', { name: /Cooling Water Pump 1/ });
+    await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
     await user.click(screen.getByRole('searchbox', { name: 'Search assets in the register' }));
     await user.keyboard('{ArrowDown}');
 
-    expect(screen.getByRole('button', { name: /Cooling Water Pump 1/ })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^Cooling Water Pump 1/ })).toHaveFocus();
 
     await user.keyboard('{ArrowDown}');
 
@@ -255,15 +331,31 @@ describe(ThreeDAssetList.name, () => {
 });
 
 function renderList(
-  service: Partial<AssetPageService> = {},
+  service: Partial<AssetFeedService> = {},
   searchQuery = '',
   selectedAsset?: AssetIdentifier,
-  { sceneName, plantService }: { sceneName?: string; plantService?: PlantNameService } = {},
+  {
+    sceneName,
+    plantService,
+    childService,
+    expanded = [],
+  }: {
+    sceneName?: string;
+    plantService?: PlantNameService;
+    childService?: ChildAssetService;
+    expanded?: AssetIdentifier[];
+  } = {},
 ) {
-  const store = makeNavigationStore(searchQuery ? { searchQuery } : {});
+  const store = makeNavigationStore({
+    ...(searchQuery ? { searchQuery } : {}),
+    ...(expanded.length > 0 ? { twinExpandedAssets: expanded.map(getInstanceKey) } : {}),
+  });
+  const children: ChildAssetService = childService ?? {
+    listChildAssets: () => Promise.resolve(makeAssetPage([CHILD])),
+  };
   const QueryWrapper = makeQueryClientWrapper();
-  const assetService: AssetPageService = {
-    listAssets: () => Promise.resolve(makeAssetPage([PUMP, VALVE])),
+  const assetService: AssetFeedService = {
+    listRootAssets: () => Promise.resolve(makeAssetPage([PUMP, VALVE])),
     searchAssets: () => Promise.resolve(makeAssetPage([])),
     ...service,
   };
@@ -282,16 +374,18 @@ function renderList(
     },
   };
 
-  function Wrapper({ children }: { children: ReactNode }) {
+  function Wrapper({ children: content }: { children: ReactNode }) {
     return (
       <QueryWrapper>
         <NavigationStoreContext.Provider value={store}>
           <AssetClientContext.Provider value={makeMockClient()}>
-            <UseAssetsContext.Provider value={{ createAssetService: () => assetService }}>
+            <UseAssetFeedContext.Provider value={{ createAssetService: () => assetService }}>
               <UsePlantNamesContext.Provider value={{ createAssetService: () => plants }}>
-                <DebounceContext.Provider value={debounce}>{children}</DebounceContext.Provider>
+                <UseChildAssetsContext.Provider value={{ createAssetService: () => children }}>
+                  <DebounceContext.Provider value={debounce}>{content}</DebounceContext.Provider>
+                </UseChildAssetsContext.Provider>
               </UsePlantNamesContext.Provider>
-            </UseAssetsContext.Provider>
+            </UseAssetFeedContext.Provider>
           </AssetClientContext.Provider>
         </NavigationStoreContext.Provider>
       </QueryWrapper>
