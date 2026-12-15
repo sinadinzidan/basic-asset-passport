@@ -23,6 +23,7 @@ import type { TwinSceneAsset } from '../../../types/scene';
 import type { TwinNodeDetails } from '../../../types/twin';
 import { GeneralButton } from '../../general/GeneralButton';
 import { IconActionButton } from '../../general/IconActionButton';
+import { CreateCaseAction } from '../cases/CreateCaseAction';
 
 import { TwinCalloutSeries } from './TwinCalloutSeries';
 
@@ -56,6 +57,8 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
     retrySeries,
     openChart,
     chart,
+    chartSeries,
+    caseAsset,
   } = useThreeDCalloutViewModel(asset);
 
   const size = node?.nodeId === asset.nodeId && node.box ? cdfBoxSize(node.box) : undefined;
@@ -181,6 +184,16 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
             exportName={chart.exportName}
             onConfigurationChange={chart.setConfiguration}
             onClose={chart.close}
+            extraActions={
+              caseAsset && chart.configuration ? (
+                <CreateCaseAction
+                  assetIdentifier={caseAsset}
+                  series={chartSeries}
+                  configuration={chart.configuration}
+                  nowMs={chart.nowMs}
+                />
+              ) : undefined
+            }
           />
         </Suspense>
       ) : null}

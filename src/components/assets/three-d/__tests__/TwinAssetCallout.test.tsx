@@ -248,6 +248,20 @@ describe(TwinAssetCallout.name, () => {
       );
     });
 
+    it('offers to create a case from the trend chart of the asset', async () => {
+      renderCallout({
+        store: makeNavigationStore({ twinRevisionId: 111, twinNodeId: 61 }),
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        series: [makeSeries('PI.1', 'Discharge pressure', 'bar')],
+      });
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Open Discharge pressure in the trend chart' }),
+      );
+
+      expect(await screen.findByRole('button', { name: 'Create case' })).toBeEnabled();
+    });
+
     it('does not offer the trend chart for a series that is not numeric', async () => {
       renderCallout({
         lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },

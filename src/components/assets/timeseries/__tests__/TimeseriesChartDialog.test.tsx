@@ -5,6 +5,7 @@ import {
 } from '@flows/trend-chart';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeInstanceDetails } from '../../../../__mocks__/assets';
@@ -42,9 +43,10 @@ describe(TimeseriesChartDialog.name, () => {
     onConfigurationChange = vi.fn();
   });
 
-  function renderDialog(configuration: ChartConfiguration | null) {
+  function renderDialog(configuration: ChartConfiguration | null, extraActions?: ReactNode) {
     return render(
       <TimeseriesChartDialog
+        extraActions={extraActions}
         source={source}
         configuration={configuration}
         nowMs={NOW_MS}
@@ -62,6 +64,15 @@ describe(TimeseriesChartDialog.name, () => {
     const dialog = screen.getByRole('dialog', { name: 'Pressure chart' });
 
     expect(dialog).toHaveAccessibleDescription('The timeseries of FLOC-1 in the chart workspace.');
+  });
+
+  it('shows the extra actions it is given in the chart header', () => {
+    renderDialog(
+      createChartConfiguration(['ts:PI.1'], { title: 'Pressure' }),
+      <button type="button">Create case</button>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Create case' })).toBeInTheDocument();
   });
 
   it('closes from the chart', async () => {

@@ -3,16 +3,16 @@
 ## Purpose
 
 A Cognite Flows app that lists assets from CDF, shows the properties of an
-asset and of the equipment linked to it, and lets users add, edit and delete notes on an asset
-and upload, view and delete documents for it. Notes and documents are the only
-data the app writes. It shows only data read from CDF. Dummy
+asset and of the equipment linked to it, and lets users add, edit and delete notes on an asset,
+create cases on it from its time series, and upload, view and delete documents for it. Notes,
+cases and documents are the only data the app writes. It shows only data read from CDF. Dummy
 data appears only in the opt-in mock mode below, which is off by default and
 labelled on screen.
 
-Assets, equipment, timeseries, notes and documents are all read through one solution data
+Assets, equipment, timeseries, notes, cases and documents are all read through one solution data
 model, `dm_idi_asset_passport` (space `sp-asset-passport`, version `v1`). It references
-the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines the `Note` and
-`Document` views.
+the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines the `Note`,
+`Case` and `Document` views.
 
 ## Assets page: 3D and List
 
@@ -47,7 +47,8 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   Timeseries tab (see Asset timeseries), over the same window, with the passport asset's numeric
   series to add; text series cannot be opened. Closing the chart, or Escape, returns to the 3D view
   with the asset still picked. Picking another asset, clearing the pick, changing the scene or
-  switching to the List closes the chart. It ends with "See more details", which opens the
+  switching to the List closes the chart. When the asset is in the register, the chart's header
+  has a "Create case" button (see Asset cases); it is disabled while the chart shows no series. It ends with "See more details", which opens the
   passport asset page (the scene asset is resolved to the passport asset by the
   same instance, otherwise by name or tag).
 - The asset page header has "Show in 3D". From the 3D view the page's "Assets"
@@ -124,14 +125,14 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   icon, a maintenance status is amber and any other status is grey.
   Criticality is shown as its own value (for example "A - High criticality")
   with a colour by class: A red, B amber, C green, anything else grey.
-- Six tabs: Properties ("Asset ID: <external ID>", exactly as stored, then the
+- Seven tabs: Properties ("Asset ID: <external ID>", exactly as stored, then the
   asset's properties in the same grid of label and value cells as each equipment), Equipment (the
   `Equipment` nodes whose `asset` relation points to the asset, sorted by name on the server, the first 1000,
   loaded when the tab opens, with a count badge on the tab; when the asset has more than 1,000, the tab says "Showing the
-  first 1,000 equipment, sorted by name. This asset has more."), Timeseries (see below), Notes, Documents (see below) and 3D (see below). Each equipment is a card with its name,
+  first 1,000 equipment, sorted by name. This asset has more."), Timeseries (see below), Notes, Cases, Documents (see below) and 3D (see below). Each equipment is a card with its name,
   "Equipment ID: <external ID>" and its properties as a grid of label and value
   cells. With no linked equipment the tab shows
-  "No equipment linked"; a failed load shows "Equipment could not be loaded" with the reason and Retry. The Timeseries, Notes and Documents tabs carry a count badge too. The server counts all four lists (an aggregate request per list, with the same filter the list uses and no row read), so each badge is the whole number, with a thousands separator and no "+": the equipment of the asset, the series linked to it, the notes, and the uploaded documents plus the files already linked to the asset. The counts start together with the request for the asset itself, without waiting for it. While a tab's list is being counted the tab is disabled and shows no badge, except the tab that is open (Properties is never disabled). A list that could not be counted shows no badge and its tab stays open; a list with nothing in it shows "0". Adding, editing or deleting a note or document counts again.
+  "No equipment linked"; a failed load shows "Equipment could not be loaded" with the reason and Retry. The Timeseries, Notes, Cases and Documents tabs carry a count badge too. The server counts all five lists (an aggregate request per list, with the same filter the list uses and no row read), so each badge is the whole number, with a thousands separator and no "+": the equipment of the asset, the series linked to it, the notes, the cases, and the uploaded documents plus the files already linked to the asset. The counts start together with the request for the asset itself, without waiting for it. While a tab's list is being counted the tab is disabled and shows no badge, except the tab that is open (Properties is never disabled). A list that could not be counted shows no badge and its tab stays open; a list with nothing in it shows "0". Adding, editing or deleting a note or document, or creating a case, counts again.
 - The 3D tab, the last, shows the asset in the 3D view's open scene (the same scene dropdown and saved
   scene as the 3D view, first by name until one is chosen). When the tab opens it loads the scene's models
   and the assets contextualized to them, finds the asset among them as "See more details" does in reverse
@@ -244,6 +245,45 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   permanently. A failure shows "The note could not be deleted" with the reason and keeps the note. Any signed-in
   user who can open the asset sees both buttons; whether the write is allowed is decided by CDF access, and a
   refusal is shown as the failure above.
+
+## Asset cases
+
+- A case asks someone to look into what a time series of the asset shows over a time range.
+  It is created from the trend chart opened from a time series in the 3D view's callout: the
+  chart's header has a "Create case" button next to "Add data", shown only when the picked
+  asset is in the register and disabled (with the hint "Show at least one series in the
+  chart to create a case.") while every series is hidden.
+- The button opens a "Create case" dialog over the chart. It says "The case references the
+  series shown in the chart and its visible time range. Change them in the chart first.", then
+  lists the series shown (hidden series are left out) and the visible range in UTC to the
+  minute ("1 Nov 2026, 00:00 UTC – 2 Nov 2026, 00:00 UTC"; a preset range such as the last
+  24 hours is resolved against the chart's time). The fields are a required Title (up to 100
+  characters, hint "Say what needs looking into"), a required "Assign to" (a free-text name
+  of up to 100 characters, hint "Name of the person who takes the case") and an optional
+  Description (up to 2000, hint "Describe what you see in the chart"). Cancel and "Create
+  case" close it; "Create case" is disabled until the title and assignee are filled in and
+  while saving ("Saving..."). A created case closes the dialog, toasts "Case created." and
+  leaves the chart open. A failed save shows "The case could not be saved" with the reason in
+  the dialog and keeps what was typed. The form is not host-synced.
+- The Cases tab, after Notes, lists the asset's cases newest first by `createdAt`, the first
+  100, with "Show more cases" for the next 100. Each case is a card with its title, creator
+  and date ("<author or Unknown author> · <date>"), a status pill (Open, In progress or
+  Closed), "Assigned to" (or "Unassigned"), "Time range" (or "No time range") and the names
+  of its time series (a series no longer linked to the asset shows its external ID), then
+  the description. Loading shows "Loading cases..."; a failed load shows "Cases could not be
+  loaded" with the reason and Retry; none shows "No cases yet". Cases cannot be edited or
+  deleted in the app yet.
+- A case is a node of the `Case` view (`sp-asset-passport`, `v1`) written to the instance
+  space `sp-asset-passport-data` with a generated external ID (`case-<uuid>`). Its
+  properties are `title`, `description`, `status` (`OPEN` when created; `IN_PROGRESS` and
+  `CLOSED` are read; anything else reads as Open), `assignee`, `createdBy` and `createdById`
+  (from the signed-in user's profile, left out when it cannot be read), `createdAt`,
+  `rangeStart` and `rangeEnd` (timestamps), `timeseries` (a list of direct relations to the
+  `PI_Timeseries` nodes) and `asset` (a direct relation to the asset). Missing target nodes
+  are never auto-created. The container and view are in `cdf/data-modeling/`; until the
+  view is deployed and added to the data model, the tab shows its load error and creating a
+  case fails with "The Case view was not found in the dm_idi_asset_passport data model.".
+- Mock mode keeps created cases in memory for the session, like notes.
 
 ## Asset documents
 

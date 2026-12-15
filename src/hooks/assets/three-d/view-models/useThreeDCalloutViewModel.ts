@@ -75,6 +75,8 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
     retrySeries: series.retry,
     openChart,
     chart,
+    chartSeries: allSeries,
+    caseAsset: lookup.data,
   };
 }
 

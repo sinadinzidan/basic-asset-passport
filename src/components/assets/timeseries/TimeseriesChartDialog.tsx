@@ -11,6 +11,7 @@ import {
   type ChartConfiguration,
   type ChartDataSource,
 } from '@flows/trend-chart';
+import type { ReactNode } from 'react';
 
 type TimeseriesChartDialogProps = {
   source: ChartDataSource;
@@ -19,6 +20,7 @@ type TimeseriesChartDialogProps = {
   exportName: string;
   onConfigurationChange: (configuration: ChartConfiguration) => void;
   onClose: () => void;
+  extraActions?: ReactNode;
 };
 
 export function TimeseriesChartDialog({
@@ -28,6 +30,7 @@ export function TimeseriesChartDialog({
   exportName,
   onConfigurationChange,
   onClose,
+  extraActions,
 }: TimeseriesChartDialogProps) {
   function handleOpenChange(isNextOpen: boolean): void {
     if (!isNextOpen) onClose();
@@ -54,6 +57,7 @@ export function TimeseriesChartDialog({
               exportName={exportName}
               closeLabel="Close chart"
               onClose={onClose}
+              extraActions={extraActions}
             />
           </ChartAdapterContext.Provider>
         ) : null}
