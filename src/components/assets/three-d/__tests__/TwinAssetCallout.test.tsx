@@ -230,6 +230,34 @@ describe(TwinAssetCallout.name, () => {
       expect(await within(section).findByText('Discharge pressure')).toBeInTheDocument();
     });
 
+    it('opens a numeric series in the trend chart when it is clicked', async () => {
+      const store = makeNavigationStore({ twinRevisionId: 111, twinNodeId: 61 });
+
+      renderCallout({
+        store,
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        series: [makeSeries('PI.1', 'Discharge pressure', 'bar')],
+      });
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Open Discharge pressure in the trend chart' }),
+      );
+
+      expect(store.getState().navigationState.timeseriesChart).toEqual(
+        expect.objectContaining({ sig: 'ts:PI.1', title: 'Discharge pressure' }),
+      );
+    });
+
+    it('does not offer the trend chart for a series that is not numeric', async () => {
+      renderCallout({
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        series: [makeSeries('PI.2', 'Running status', '', 'string')],
+      });
+
+      expect(await screen.findByText('Running status')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /trend chart/ })).not.toBeInTheDocument();
+    });
+
     it('points to the asset page when the asset has more series than the first four', async () => {
       renderCallout({
         lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
@@ -280,14 +308,14 @@ function renderCallout({
   return render(<TwinAssetCallout asset={asset} node={node} onClose={onClose} />, { wrapper });
 }
 
-function makeSeries(externalId: string, name: string, unit: string) {
+function makeSeries(externalId: string, name: string, unit: string, type = 'numeric') {
   return makeInstanceDetails({
     space: 'ts',
     externalId,
     properties: [
       { identifier: 'name', label: 'Name', value: name },
       { identifier: 'engunits', label: 'Engineering units', value: unit },
-      { identifier: 'type', label: 'Type', value: 'numeric' },
+      { identifier: 'type', label: 'Type', value: type },
     ],
   });
 }

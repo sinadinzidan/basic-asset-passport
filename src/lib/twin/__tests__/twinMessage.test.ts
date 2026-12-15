@@ -5,6 +5,7 @@ import {
   formatMappedPartsMessage,
   formatMoreFieldsMessage,
   formatNotInSceneMessage,
+  formatOpenChartLabel,
   formatReadingAgeMessage,
   formatSceneSummaryMessage,
 } from '../twinMessage';
@@ -104,6 +105,14 @@ describe(formatAssetNotInSceneMessage.name, () => {
   it('names the asset and the scene it is missing from, and what to do', () => {
     expect(formatAssetNotInSceneMessage('Pump P-101', 'Platform')).toBe(
       'Pump P-101 is not in Platform. Pick another scene.',
+    );
+  });
+});
+
+describe(formatOpenChartLabel.name, () => {
+  it('names the series that opens in the trend chart', () => {
+    expect(formatOpenChartLabel('Discharge pressure')).toBe(
+      'Open Discharge pressure in the trend chart',
     );
   });
 });

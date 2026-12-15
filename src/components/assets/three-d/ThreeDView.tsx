@@ -43,7 +43,10 @@ export function ThreeDView() {
   const { scene, pickedAsset } = viewModel;
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-    if (event.key === ESCAPE_KEY && pickedAsset) viewModel.selectAsset(undefined);
+    const isInsideViewer =
+      event.target instanceof Node && event.currentTarget.contains(event.target);
+
+    if (event.key === ESCAPE_KEY && pickedAsset && isInsideViewer) viewModel.selectAsset(undefined);
   }
 
   return (

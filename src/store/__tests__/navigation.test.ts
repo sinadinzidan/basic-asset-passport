@@ -122,6 +122,35 @@ describe(createNavigationStore.name, () => {
     expect(store.getState().navigationState).not.toHaveProperty('timeseriesChart');
   });
 
+  it('closes a chart opened from the 3D callout when the pick or the scene changes', () => {
+    const store = makeStore({ twinRevisionId: 111, twinNodeId: 61 });
+
+    store.getState().actions.changeTimeseriesChart({ sig: 'ts:PI.1' });
+    store.getState().actions.changeTwinPick({ revisionId: 111, nodeId: 62 });
+    expect(store.getState().navigationState).not.toHaveProperty('timeseriesChart');
+
+    store.getState().actions.changeTimeseriesChart({ sig: 'ts:PI.1' });
+    store.getState().actions.changeTwinPick(null);
+    expect(store.getState().navigationState).not.toHaveProperty('timeseriesChart');
+
+    store.getState().actions.changeTimeseriesChart({ sig: 'ts:PI.1' });
+    store.getState().actions.changeTwinScene('scene:other');
+    expect(store.getState().navigationState).not.toHaveProperty('timeseriesChart');
+  });
+
+  it('closes a chart opened from the 3D callout when the view switches', () => {
+    const store = makeStore({
+      assetsView: AssetsView.THREE_D,
+      twinRevisionId: 111,
+      twinNodeId: 61,
+    });
+
+    store.getState().actions.changeTimeseriesChart({ sig: 'ts:PI.1' });
+    store.getState().actions.changeAssetsView(AssetsView.LIST);
+
+    expect(store.getState().navigationState).not.toHaveProperty('timeseriesChart');
+  });
+
   it('changes the search text and reports it', () => {
     const store = makeStore();
 

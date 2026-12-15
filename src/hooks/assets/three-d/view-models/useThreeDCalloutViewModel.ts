@@ -18,10 +18,12 @@ import {
   useRecentTimeseriesTrends,
   type RecentTimeseriesTrends,
 } from '../../timeseries/useRecentTimeseriesTrends';
+import { useTimeseriesChartViewModel } from '../../timeseries/view-models/useTimeseriesChartViewModel';
 import { usePassportAsset } from '../usePassportAsset';
 
 const NO_TIMESERIES: AssetInstanceDetails[] = [];
 const DESCRIPTION_PROPERTY = 'description';
+const SCENE_ASSET_SPACE = 'scene-asset';
 
 type TrendsState = Pick<
   ReturnType<typeof useRecentTimeseriesTrends>,
@@ -41,6 +43,16 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
   );
 
   const items = allSeries.map((timeseries) => toSeriesItem(timeseries, trends));
+  const chart = useTimeseriesChartViewModel(
+    allSeries,
+    lookup.data ?? { space: SCENE_ASSET_SPACE, externalId: asset.assetKey },
+  );
+
+  function openChart(seriesKey: string): void {
+    const item = items.find((candidate) => candidate.key === seriesKey);
+
+    if (item?.canOpenChart) chart.openSeries(item.key, item.name);
+  }
 
   function openDetails(): void {
     if (lookup.data) selectAsset(lookup.data);
@@ -61,6 +73,8 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
     hasSeriesFailed: series.isError,
     seriesError: series.error,
     retrySeries: series.retry,
+    openChart,
+    chart,
   };
 }
 
@@ -71,6 +85,7 @@ function toSeriesItem(timeseries: AssetInstanceDetails, trends: TrendsState): Ca
     name: getTimeseriesName(timeseries),
     description,
     unit: getTimeseriesUnit(timeseries),
+    canOpenChart: !isNonNumericTimeseries(timeseries),
   };
 
   if (isNonNumericTimeseries(timeseries)) {

@@ -8,10 +8,14 @@ import {
 } from '../../../constants/threeD';
 import { TimeseriesPreviewKind } from '../../../enums/timeseriesPreviewKind';
 import { buildSparkline, formatTrendValue } from '../../../lib/timeseriesTrend';
+import { formatOpenChartLabel } from '../../../lib/twin/twinMessage';
 import type { CalloutSeriesItem } from '../../../types/threeDCallout';
+
+const ROW_CLASS = 'grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 px-4 py-2.5';
 
 type TwinCalloutSeriesRowProps = {
   item: CalloutSeriesItem;
+  onOpenChart: (seriesKey: string) => void;
 };
 
 const NOTE_BY_PREVIEW_KIND: Partial<Record<TimeseriesPreviewKind, string>> = {
@@ -20,8 +24,8 @@ const NOTE_BY_PREVIEW_KIND: Partial<Record<TimeseriesPreviewKind, string>> = {
   [TimeseriesPreviewKind.UNAVAILABLE]: CALLOUT_SERIES_TREND_FAILED,
 };
 
-export function TwinCalloutSeriesRow({ item }: TwinCalloutSeriesRowProps) {
-  const { name, description, unit, preview, latest } = item;
+export function TwinCalloutSeriesRow({ item, onOpenChart }: TwinCalloutSeriesRowProps) {
+  const { name, description, unit, preview, latest, canOpenChart } = item;
   const sparkline =
     preview.kind === TimeseriesPreviewKind.READY &&
     preview.points.length >= CALLOUT_MINIMUM_TREND_POINTS
@@ -29,8 +33,8 @@ export function TwinCalloutSeriesRow({ item }: TwinCalloutSeriesRowProps) {
       : null;
   const note = NOTE_BY_PREVIEW_KIND[preview.kind];
 
-  return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 px-4 py-2.5">
+  const content = (
+    <>
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium" title={name}>
           {name}
@@ -65,6 +69,23 @@ export function TwinCalloutSeriesRow({ item }: TwinCalloutSeriesRowProps) {
           />
         </svg>
       ) : null}
+    </>
+  );
+
+  return (
+    <li>
+      {canOpenChart ? (
+        <button
+          type="button"
+          aria-label={formatOpenChartLabel(name)}
+          onClick={() => onOpenChart(item.key)}
+          className={`${ROW_CLASS} asset-row pointer-events-auto w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:-outline-offset-2`}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className={ROW_CLASS}>{content}</div>
+      )}
     </li>
   );
 }

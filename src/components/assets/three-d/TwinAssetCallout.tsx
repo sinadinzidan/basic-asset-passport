@@ -1,4 +1,5 @@
 import { IconCube, IconX } from '@tabler/icons-react';
+import { lazy, Suspense } from 'react';
 
 import { RETRY_LABEL } from '../../../constants/labels';
 import {
@@ -25,6 +26,12 @@ import { IconActionButton } from '../../general/IconActionButton';
 
 import { TwinCalloutSeries } from './TwinCalloutSeries';
 
+const TimeseriesChartDialog = lazy(() =>
+  import('../timeseries/TimeseriesChartDialog').then((module) => ({
+    default: module.TimeseriesChartDialog,
+  })),
+);
+
 type TwinAssetCalloutProps = {
   asset: TwinSceneAsset;
   node?: TwinNodeDetails;
@@ -47,6 +54,8 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
     isLoadingSeries,
     hasSeriesFailed,
     retrySeries,
+    openChart,
+    chart,
   } = useThreeDCalloutViewModel(asset);
 
   const size = node?.nodeId === asset.nodeId && node.box ? cdfBoxSize(node.box) : undefined;
@@ -129,6 +138,7 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
               isLoading={isLoadingSeries}
               hasFailed={hasSeriesFailed}
               onRetry={retrySeries}
+              onOpenChart={openChart}
             />
           ) : null}
         </div>
@@ -162,6 +172,18 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
           </GeneralButton>
         </footer>
       </article>
+      {chart.isOpen ? (
+        <Suspense fallback={null}>
+          <TimeseriesChartDialog
+            source={chart.source}
+            configuration={chart.configuration}
+            nowMs={chart.nowMs}
+            exportName={chart.exportName}
+            onConfigurationChange={chart.setConfiguration}
+            onClose={chart.close}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

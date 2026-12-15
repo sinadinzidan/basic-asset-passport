@@ -12,4 +12,5 @@ export type CalloutSeriesItem = {
   unit: string | null;
   preview: TimeseriesPreview;
   latest: CalloutSeriesLatest | undefined;
+  canOpenChart: boolean;
 };

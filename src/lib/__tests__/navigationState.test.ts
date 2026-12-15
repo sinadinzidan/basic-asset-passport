@@ -102,6 +102,34 @@ describe(parseNavigationState.name, () => {
     expect(parseNavigationState(initialState)).not.toHaveProperty('timeseriesChart');
   });
 
+  it('restores a chart opened from the 3D callout together with its pick', () => {
+    const timeseriesChart = { sig: 'ts:PI.1' };
+    const initialState = JSON.stringify({
+      assetsView: 'THREE_D',
+      twinRevisionId: 111,
+      twinNodeId: 61,
+      timeseriesChart,
+    });
+
+    expect(parseNavigationState(initialState).timeseriesChart).toEqual(timeseriesChart);
+  });
+
+  it('drops a 3D chart when nothing is picked', () => {
+    const initialState = JSON.stringify({ assetsView: 'THREE_D', timeseriesChart: { sig: 'a' } });
+
+    expect(parseNavigationState(initialState)).not.toHaveProperty('timeseriesChart');
+  });
+
+  it('drops a 3D chart when the list is open', () => {
+    const initialState = JSON.stringify({
+      twinRevisionId: 111,
+      twinNodeId: 61,
+      timeseriesChart: { sig: 'a' },
+    });
+
+    expect(parseNavigationState(initialState)).not.toHaveProperty('timeseriesChart');
+  });
+
   it('drops a selection that is not an asset identifier', () => {
     const initialState = JSON.stringify({ selectedAsset: { space: 1 } });
 

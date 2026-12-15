@@ -15,9 +15,8 @@ import {
   CHART_SOURCE_NAME,
 } from '../../../../constants/timeseries';
 import { createTimeseriesChartAdapter } from '../../../../services/assets/timeseries/timeseriesChartAdapter';
-import type { AssetInstanceDetails } from '../../../../types/asset';
+import type { AssetIdentifier, AssetInstanceDetails } from '../../../../types/asset';
 import { useNavigationState } from '../../../general/useNavigationState';
-import { useSelectedAsset } from '../../useSelectedAsset';
 import { useTimeseriesClient } from '../useTimeseriesClient';
 
 const defaultDeps = { now: () => Date.now() };
@@ -26,8 +25,10 @@ export type UseTimeseriesChartViewModelContextType = typeof defaultDeps;
 export const UseTimeseriesChartViewModelContext =
   createContext<UseTimeseriesChartViewModelContextType>(defaultDeps);
 
-export function useTimeseriesChartViewModel(series: readonly AssetInstanceDetails[]) {
-  const assetIdentifier = useSelectedAsset();
+export function useTimeseriesChartViewModel(
+  series: readonly AssetInstanceDetails[],
+  assetIdentifier: AssetIdentifier,
+) {
   const { now } = useContext(UseTimeseriesChartViewModelContext);
   const options = useNavigationState((store) => store.navigationState.timeseriesChart ?? null);
   const changeTimeseriesChart = useNavigationState((store) => store.actions.changeTimeseriesChart);

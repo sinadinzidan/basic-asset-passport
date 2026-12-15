@@ -96,7 +96,7 @@ export function createNavigationStore({
             return;
           }
 
-          update({ assetsView, threeDAsset: undefined });
+          update({ assetsView, threeDAsset: undefined, timeseriesChart: undefined });
         },
         changeTwinScene: (twinScene) => {
           if (twinScene === (get().navigationState.twinScene ?? '')) return;
@@ -106,6 +106,7 @@ export function createNavigationStore({
             twinRevisionId: undefined,
             twinNodeId: undefined,
             twinAssetSearch: undefined,
+            timeseriesChart: undefined,
           });
         },
         changeTwinPick: (pick) => {
@@ -113,7 +114,11 @@ export function createNavigationStore({
 
           if (pick?.revisionId === twinRevisionId && pick?.nodeId === twinNodeId) return;
 
-          update({ twinRevisionId: pick?.revisionId, twinNodeId: pick?.nodeId });
+          update({
+            twinRevisionId: pick?.revisionId,
+            twinNodeId: pick?.nodeId,
+            timeseriesChart: undefined,
+          });
         },
         changeTwinAssetSearch: (twinAssetSearch) => {
           if (twinAssetSearch === (get().navigationState.twinAssetSearch ?? '')) return;

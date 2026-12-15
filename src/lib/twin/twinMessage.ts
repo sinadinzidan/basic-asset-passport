@@ -57,6 +57,9 @@ export const formatAssetInSceneMessage = (assetName: string, sceneName: string):
 export const formatAssetNotInSceneMessage = (assetName: string, sceneName: string): string =>
   `${assetName} is not in ${sceneName}. Pick another scene.`;
 
+export const formatOpenChartLabel = (seriesName: string): string =>
+  `Open ${seriesName} in the trend chart`;
+
 export const formatReadingAgeMessage = (timestamp: number, now: number): string => {
   const age = Math.max(0, now - timestamp);
 

@@ -33,7 +33,13 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     selectedAsset,
     activeAssetTab,
     ...(searchQuery ? { searchQuery } : {}),
-    ...(selectedAsset && timeseriesChart ? { timeseriesChart } : {}),
+    ...(timeseriesChart &&
+    (selectedAsset ||
+      (assetsView === AssetsView.THREE_D &&
+        twinRevisionId !== undefined &&
+        twinNodeId !== undefined))
+      ? { timeseriesChart }
+      : {}),
     ...(!searchQuery && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
     ...(parsed.data.isAssistantOpen ? { isAssistantOpen: true } : {}),
     ...(assetsView === AssetsView.THREE_D ? { assetsView } : {}),

@@ -98,6 +98,7 @@ describe(useThreeDCalloutViewModel.name, () => {
       unit: 'bar',
       preview: { kind: TimeseriesPreviewKind.READY, points },
       latest: { value: 7.5, age: '30 min ago' },
+      canOpenChart: true,
     });
   });
 
@@ -146,6 +147,31 @@ describe(useThreeDCalloutViewModel.name, () => {
     await waitFor(() =>
       expect(result.current.items[0]?.preview.kind).toBe(TimeseriesPreviewKind.UNAVAILABLE),
     );
+  });
+
+  it('opens a numeric series in the trend chart, scoped to the asset in the register', async () => {
+    const { result } = renderViewModel({
+      timeseriesService: { listAssetTimeseries: () => Promise.resolve(makeLimitedList([NUMERIC])) },
+    });
+
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    act(() => result.current.openChart('ts:PI.1'));
+
+    expect(result.current.chart.isOpen).toBe(true);
+    expect(result.current.chart.configuration?.title).toBe('Discharge pressure');
+    expect(result.current.chart.source.scopeKey).toBe('timeseries:p:reg:A-1');
+  });
+
+  it('does not open a text series in the trend chart', async () => {
+    const { result } = renderViewModel({
+      timeseriesService: { listAssetTimeseries: () => Promise.resolve(makeLimitedList([TEXT])) },
+    });
+
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    act(() => result.current.openChart('ts:PI.2'));
+
+    expect(result.current.items[0]?.canOpenChart).toBe(false);
+    expect(result.current.chart.isOpen).toBe(false);
   });
 
   it('says when the asset has more series than it lists', async () => {

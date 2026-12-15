@@ -54,7 +54,7 @@ describe(useTimeseriesChartViewModel.name, () => {
   });
 
   function renderViewModel() {
-    return renderHook(() => useTimeseriesChartViewModel([pressure]), { wrapper });
+    return renderHook(() => useTimeseriesChartViewModel([pressure], assetIdentifier), { wrapper });
   }
 
   it('is closed with no configuration while there is no chart setup', () => {
@@ -181,6 +181,18 @@ describe(useTimeseriesChartViewModel.name, () => {
     const { result } = renderViewModel();
 
     expect(result.current.source.scopeKey).toBe('timeseries:p:asset-space:FLOC-1');
+  });
+
+  it('scopes the chart to the asset it is given, also with no asset open', () => {
+    store = createNavigationStore({ initialState: DEFAULT_NAVIGATION_STATE });
+
+    const { result } = renderHook(
+      () => useTimeseriesChartViewModel([pressure], { space: 'reg', externalId: 'P-201A' }),
+      { wrapper },
+    );
+
+    expect(result.current.source.scopeKey).toBe('timeseries:p:reg:P-201A');
+    expect(result.current.exportName).toBe('P-201A');
   });
 
   it('serves the series of the asset to the chart', async () => {

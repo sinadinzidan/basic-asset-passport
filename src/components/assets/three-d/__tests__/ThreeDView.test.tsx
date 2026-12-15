@@ -5,6 +5,7 @@ import type { StoreApi } from 'zustand';
 
 import { makeInstanceDetails } from '../../../../__mocks__/assets';
 import { buildFakeTwinViewer } from '../../../../__mocks__/fakeTwinViewer';
+import { makeLimitedList } from '../../../../__mocks__/lists';
 import { makeNavigationStore } from '../../../../__mocks__/navigation';
 import {
   makeThreeDClient,
@@ -127,6 +128,41 @@ describe(ThreeDView.name, () => {
     expect(store.getState().navigationState.twinNodeId).toBeUndefined();
   });
 
+  it('closes the trend chart with Escape and keeps the pick', async () => {
+    renderView(
+      { findPassportAsset: vi.fn(() => Promise.resolve({ space: 'reg', externalId: 'P-201A' })) },
+      {
+        listAssetTimeseries: vi.fn(() =>
+          Promise.resolve(
+            makeLimitedList([
+              makeInstanceDetails({
+                space: 'ts',
+                externalId: 'PI.1',
+                properties: [
+                  { identifier: 'name', label: 'Name', value: 'Discharge pressure' },
+                  { identifier: 'type', label: 'Type', value: 'numeric' },
+                ],
+              }),
+            ]),
+          ),
+        ),
+      },
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: /P-201A/ }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Open Discharge pressure in the trend chart' }),
+    );
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() =>
+      expect(store.getState().navigationState).not.toHaveProperty('timeseriesChart'),
+    );
+    expect(store.getState().navigationState.twinNodeId).toBe(61);
+  });
+
   it('clears the pick with Escape', async () => {
     renderView();
 
@@ -201,7 +237,10 @@ describe(ThreeDView.name, () => {
     await waitFor(() => expect(store.getState().navigationState.threeDAsset).toBeUndefined());
   });
 
-  function renderView(passportAssetLookup: ThreeDTestOptions['passportAssetLookup'] = {}) {
+  function renderView(
+    passportAssetLookup: ThreeDTestOptions['passportAssetLookup'] = {},
+    timeseriesService: ThreeDTestOptions['timeseriesService'] = {},
+  ) {
     return render(<ThreeDView />, {
       wrapper: makeThreeDWrapper({
         client: makeThreeDClient(viewer),
@@ -209,6 +248,7 @@ describe(ThreeDView.name, () => {
         modelRepository,
         assetDetailsService,
         passportAssetLookup,
+        timeseriesService,
         store,
       }),
     });

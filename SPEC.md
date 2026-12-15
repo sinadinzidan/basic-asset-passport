@@ -42,12 +42,18 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 - The callout shows the name, description and key fields, then the first four
   time series of the passport asset (latest value, unit, age of the reading and a
   24-hour trend of 30-minute averages; "latest" is the last 30-minute average;
-  refreshed every 30 seconds). It ends with "See more details", which opens the
+  refreshed every 30 seconds). Each numeric series is a button ("Open <series> in the trend
+  chart") that opens that series in the same full-screen trend chart as the asset page's
+  Timeseries tab (see Asset timeseries), over the same window, with the passport asset's numeric
+  series to add; text series cannot be opened. Closing the chart, or Escape, returns to the 3D view
+  with the asset still picked. Picking another asset, clearing the pick, changing the scene or
+  switching to the List closes the chart. It ends with "See more details", which opens the
   passport asset page (the scene asset is resolved to the passport asset by the
   same instance, otherwise by name or tag).
 - The asset page header has "Show in 3D". From the 3D view the page's "Assets"
   breadcrumb returns to the 3D view with the asset still picked.
-- Host-synced: the scene, the pick, the asset search and X-ray.
+- Host-synced: the scene, the pick, the asset search, X-ray and the trend chart opened from the
+  callout (with its setup), which a reload or a shared link reopens only together with the pick.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" lists the
   mock passport assets in the side panel; the viewport says "3D view unavailable"
   with the reason, and a picked asset's callout is docked in the viewport.
@@ -592,4 +598,4 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 CDF writes other than adding, editing and deleting notes and uploading or deleting documents
 (notes or documents on equipment or TFN row items,
 renaming documents), search beyond the asset register (equipment, notes, documents), signals and time series,
-SAP integration, health or risk scoring, reports, P&ID drawings and the full-screen trend chart of the 3D view.
+SAP integration, health or risk scoring, reports and P&ID drawings.

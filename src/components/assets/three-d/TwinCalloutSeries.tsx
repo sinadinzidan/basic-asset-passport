@@ -20,6 +20,7 @@ type TwinCalloutSeriesProps = {
   isLoading: boolean;
   hasFailed: boolean;
   onRetry: () => void;
+  onOpenChart: (seriesKey: string) => void;
 };
 
 const NOTE_CLASS = 'px-4 py-2 text-sm text-muted-foreground';
@@ -30,6 +31,7 @@ export function TwinCalloutSeries({
   isLoading,
   hasFailed,
   onRetry,
+  onOpenChart,
 }: TwinCalloutSeriesProps) {
   return (
     <section aria-label={CALLOUT_SERIES_LABEL} className="border-t border-default">
@@ -63,7 +65,7 @@ export function TwinCalloutSeries({
       {items.length > 0 ? (
         <ul className="divide-y divide-default">
           {items.map((item) => (
-            <TwinCalloutSeriesRow key={item.key} item={item} />
+            <TwinCalloutSeriesRow key={item.key} item={item} onOpenChart={onOpenChart} />
           ))}
         </ul>
       ) : null}

@@ -12,6 +12,7 @@ import {
 import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
 import { useAssetTimeseriesViewModel } from '../../../hooks/assets/timeseries/view-models/useAssetTimeseriesViewModel';
 import { useTimeseriesChartViewModel } from '../../../hooks/assets/timeseries/view-models/useTimeseriesChartViewModel';
+import { useSelectedAsset } from '../../../hooks/assets/useSelectedAsset';
 import { useListLimit } from '../../../hooks/general/useListLimit';
 import { getErrorReason } from '../../../lib/errorReason';
 import { getTimeseriesKey, getTimeseriesName } from '../../../lib/timeseriesProperties';
@@ -39,7 +40,8 @@ export function AssetTimeseries() {
     isPending,
     retry,
   } = useAssetTimeseriesViewModel(limit);
-  const chart = useTimeseriesChartViewModel(timeseries);
+  const assetIdentifier = useSelectedAsset();
+  const chart = useTimeseriesChartViewModel(timeseries, assetIdentifier);
 
   function handleOpenChart(opened: AssetInstanceDetails): void {
     chart.openSeries(getTimeseriesKey(opened), getTimeseriesName(opened));
