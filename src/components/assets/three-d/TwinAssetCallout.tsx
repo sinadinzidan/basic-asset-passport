@@ -1,32 +1,37 @@
 import { IconCube, IconSchema, IconX } from '@tabler/icons-react';
 import { lazy, Suspense } from 'react';
 
+import {
+  ASSET_DETAILS_ERROR_DESCRIPTION,
+  ASSET_DETAILS_ERROR_TITLE,
+} from '../../../constants/assets';
 import { SHOW_IN_DIAGRAM_LABEL } from '../../../constants/diagrams';
 import { RETRY_LABEL } from '../../../constants/labels';
 import {
-  CALLOUT_ASSET_ID_LABEL,
   CALLOUT_DETAILS_LABEL,
-  CALLOUT_FALLBACK_DESCRIPTION,
+  CALLOUT_DETAILS_LOADING_MESSAGE,
   CALLOUT_LOOKUP_ERROR_MESSAGE,
   CALLOUT_LOOKUP_LOADING_MESSAGE,
-  CALLOUT_MAPPED_PARTS_LABEL,
   CALLOUT_NOT_IN_REGISTER_MESSAGE,
-  CALLOUT_NO_SIZE,
-  CALLOUT_SIZE_LABEL,
   CLOSE_CALLOUT_LABEL,
   SEE_MORE_DETAILS_LABEL,
-  TWIN,
 } from '../../../constants/threeD';
+import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
 import { useThreeDDiagramViewModel } from '../../../hooks/assets/diagrams/view-models/useThreeDDiagramViewModel';
 import { useThreeDCalloutViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDCalloutViewModel';
-import { formatMoreFieldsMessage } from '../../../lib/twin/twinMessage';
-import { cdfBoxSize, formatDimensions } from '../../../lib/twin/twinRules';
+import { getStatusTone } from '../../../lib/assetStatus';
 import type { TwinSceneAsset } from '../../../types/scene';
-import type { TwinNodeDetails } from '../../../types/twin';
-import { GeneralButton } from '../../general/GeneralButton';
-import { IconActionButton } from '../../general/IconActionButton';
+import {
+  GeneralButton,
+  IconActionButton,
+  LoadingNotice,
+  PropertyGrid,
+  RetryAlert,
+  StatusPill,
+} from '../../general';
 import { CreateCalloutCaseAction } from '../cases/CreateCalloutCaseAction';
 import { CreateCaseAction } from '../cases/CreateCaseAction';
+import { CriticalityPill } from '../CriticalityPill';
 
 import { TwinCalloutSeries } from './TwinCalloutSeries';
 
@@ -44,14 +49,21 @@ const AssetDiagramDialog = lazy(() =>
 
 type TwinAssetCalloutProps = {
   asset: TwinSceneAsset;
-  node?: TwinNodeDetails;
   onClose?: () => void;
 };
 
-const VALUE_CLASS = 'mt-1 min-w-0 text-sm font-medium text-base-foreground';
-
-export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps) {
+export function TwinAssetCallout({ asset, onClose }: TwinAssetCalloutProps) {
   const {
+    title,
+    subtitle,
+    status,
+    criticality,
+    facts,
+    isLoadingDetails,
+    hasDetailsFailed,
+    detailsReason,
+    isRetryingDetails,
+    retryDetails,
     isLookingUp,
     hasLookupFailed,
     lookupReason,
@@ -72,10 +84,6 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
   } = useThreeDCalloutViewModel(asset);
   const diagram = useThreeDDiagramViewModel(asset, caseAsset);
 
-  const size = node?.nodeId === asset.nodeId && node.box ? cdfBoxSize(node.box) : undefined;
-  const facts = asset.metadata.slice(0, TWIN.CALLOUT_FACT_COUNT);
-  const hiddenCount = asset.metadata.length - facts.length;
-
   return (
     <div
       role="group"
@@ -91,10 +99,10 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
               </span>
               <div className="flex min-w-0 flex-col">
                 <h3 className="font-display line-clamp-2 min-w-0 break-words text-base font-semibold tracking-wide">
-                  {asset.name}
+                  {title}
                 </h3>
-                <p className="truncate text-sm text-muted-foreground">
-                  {asset.description ?? CALLOUT_FALLBACK_DESCRIPTION}
+                <p className="truncate text-sm text-muted-foreground" title={subtitle}>
+                  {subtitle}
                 </p>
               </div>
             </div>
@@ -114,36 +122,33 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
           tabIndex={0}
           className="pointer-events-auto min-h-0 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2"
         >
-          <dl className="property-grid property-grid--compact">
-            <div className="property-cell">
-              <dt className="property-label">{CALLOUT_SIZE_LABEL}</dt>
-              <dd className={VALUE_CLASS}>{size ? formatDimensions(size) : CALLOUT_NO_SIZE}</dd>
+          {isLoadingDetails ? (
+            <div className="px-4 py-3">
+              <LoadingNotice
+                message={CALLOUT_DETAILS_LOADING_MESSAGE}
+                variant={LoadingNoticeVariant.CARD}
+              />
             </div>
-            <div className="property-cell">
-              <dt className="property-label">{CALLOUT_MAPPED_PARTS_LABEL}</dt>
-              <dd className={VALUE_CLASS}>{asset.mappedNodeCount}</dd>
+          ) : null}
+          {hasDetailsFailed ? (
+            <div className="px-4 py-3">
+              <RetryAlert
+                title={ASSET_DETAILS_ERROR_TITLE}
+                description={ASSET_DETAILS_ERROR_DESCRIPTION}
+                reason={detailsReason}
+                isRetrying={isRetryingDetails}
+                onRetry={retryDetails}
+              />
             </div>
-            <div className="property-cell col-span-2">
-              <dt className="property-label">{CALLOUT_ASSET_ID_LABEL}</dt>
-              <dd className={`${VALUE_CLASS} truncate font-mono text-xs`} title={asset.assetKey}>
-                {asset.assetKey}
-              </dd>
+          ) : null}
+          {status || criticality ? (
+            <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+              {status ? <StatusPill status={status} tone={getStatusTone(status)} /> : null}
+              {criticality ? <CriticalityPill criticality={criticality} /> : null}
             </div>
-            {facts.map((fact) => (
-              <div key={fact.key} className="property-cell">
-                <dt className="property-label truncate" title={fact.key}>
-                  {fact.key}
-                </dt>
-                <dd className={`${VALUE_CLASS} truncate`} title={fact.value}>
-                  {fact.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {hiddenCount > 0 ? (
-            <p className="border-t border-default px-4 py-2 text-sm text-muted-foreground">
-              {formatMoreFieldsMessage(hiddenCount)}
-            </p>
+          ) : null}
+          {facts.length > 0 && !isLoadingDetails && !hasDetailsFailed ? (
+            <PropertyGrid properties={facts} isCompact />
           ) : null}
           {canShowSeries ? (
             <TwinCalloutSeries
@@ -232,7 +237,7 @@ export function TwinAssetCallout({ asset, node, onClose }: TwinAssetCalloutProps
       {diagram.isOpen ? (
         <Suspense fallback={null}>
           <AssetDiagramDialog
-            assetName={asset.name}
+            assetName={title}
             diagrams={diagram.diagrams}
             activeKey={diagram.activeKey}
             title={diagram.title}

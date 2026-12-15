@@ -4,7 +4,6 @@ export const TWIN = {
   REVEAL_CAD_MODEL_TYPE: 'cad',
   FOCUS_DURATION_MILLISECONDS: 900,
   FOCUS_RADIUS_FACTOR: 2.2,
-  DIMENSION_DECIMALS: 1,
   CAD_NODE_LIMIT: 100_000,
   MAPPING_PAGE_LIMIT: 1000,
   MAPPING_LIMIT: 100_000,
@@ -12,7 +11,6 @@ export const TWIN = {
   INSTANCE_RETRIEVE_LIMIT: 1000,
   QUERY_PAGE_LIMIT: 5000,
   ASSET_MATCH_LIMIT: 50,
-  CALLOUT_FACT_COUNT: 6,
   HOVER_TINT: 0x9be7ff,
 } as const;
 
@@ -75,11 +73,8 @@ export const XRAY_LABEL = 'X-ray: show the other parts as ghosts';
 export const CLOSE_CALLOUT_LABEL = 'Close';
 
 export const CALLOUT_FALLBACK_DESCRIPTION = 'CDF asset';
-export const CALLOUT_SIZE_LABEL = 'Size';
-export const CALLOUT_MAPPED_PARTS_LABEL = 'Mapped parts';
-export const CALLOUT_ASSET_ID_LABEL = 'Asset id';
 export const CALLOUT_DETAILS_LABEL = 'Asset details';
-export const CALLOUT_NO_SIZE = '—';
+export const CALLOUT_DETAILS_LOADING_MESSAGE = 'Loading asset details…';
 
 export const SHOW_IN_THREE_D_LABEL = 'Show in 3D';
 export const DISMISS_NOTICE_LABEL = 'Dismiss';

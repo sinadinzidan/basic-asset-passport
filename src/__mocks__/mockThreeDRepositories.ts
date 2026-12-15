@@ -77,6 +77,5 @@ export function makeMockThreeDModelRepository(): ThreeDModelRepository {
 
   return {
     loadContext: () => Promise.resolve(context),
-    getNode: () => Promise.resolve(undefined),
   };
 }

@@ -39,14 +39,6 @@ describe(createThreeDContext.name, () => {
     expect(retrieve).toHaveBeenCalledExactlyOnceWith(views);
   });
 
-  it('passes a node lookup on to the client', async () => {
-    const retrieve = vi.spyOn(client.revisions3D, 'retrieve3DNodes').mockResolvedValue([]);
-
-    await createThreeDContext(client).revisions3D.retrieve3DNodes(1, 2, [{ id: 3 }]);
-
-    expect(retrieve).toHaveBeenCalledExactlyOnceWith(1, 2, [{ id: 3 }]);
-  });
-
   it('reads every page of the asset mappings as one call of the client', async () => {
     // Arrange
     const mappings = [{ nodeId: 5, treeIndex: 1, subtreeSize: 1, assetId: 9 }];

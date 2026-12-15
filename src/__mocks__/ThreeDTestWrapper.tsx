@@ -6,7 +6,6 @@ import type { StoreApi } from 'zustand';
 import { DiagramContext } from '../hooks/assets/diagrams/useDiagramContext';
 import { UsePassportAssetContext } from '../hooks/assets/three-d/usePassportAsset';
 import { ThreeDClientContext } from '../hooks/assets/three-d/useThreeDClient';
-import { UseTwinNodeContext } from '../hooks/assets/three-d/useTwinNode';
 import { UseTwinSceneContextContext } from '../hooks/assets/three-d/useTwinSceneContext';
 import { UseTwinScenesContext } from '../hooks/assets/three-d/useTwinScenes';
 import { UseAssetTimeseriesContext } from '../hooks/assets/timeseries/useAssetTimeseries';
@@ -99,19 +98,17 @@ export function makeThreeDWrapper({
               <ThreeDClientContext.Provider value={client}>
                 <UseTwinScenesContext.Provider value={scenes}>
                   <UseTwinSceneContextContext.Provider value={models}>
-                    <UseTwinNodeContext.Provider value={models}>
-                      <UsePassportAssetContext.Provider value={lookups}>
-                        <UseAssetTimeseriesContext.Provider value={series}>
-                          <TimeseriesClientContext.Provider value={timeseriesClient}>
-                            <UseTimeseriesTrendsContext.Provider value={clock}>
-                              <DiagramContext.Provider value={diagrams}>
-                                <TooltipProvider>{children}</TooltipProvider>
-                              </DiagramContext.Provider>
-                            </UseTimeseriesTrendsContext.Provider>
-                          </TimeseriesClientContext.Provider>
-                        </UseAssetTimeseriesContext.Provider>
-                      </UsePassportAssetContext.Provider>
-                    </UseTwinNodeContext.Provider>
+                    <UsePassportAssetContext.Provider value={lookups}>
+                      <UseAssetTimeseriesContext.Provider value={series}>
+                        <TimeseriesClientContext.Provider value={timeseriesClient}>
+                          <UseTimeseriesTrendsContext.Provider value={clock}>
+                            <DiagramContext.Provider value={diagrams}>
+                              <TooltipProvider>{children}</TooltipProvider>
+                            </DiagramContext.Provider>
+                          </UseTimeseriesTrendsContext.Provider>
+                        </TimeseriesClientContext.Provider>
+                      </UseAssetTimeseriesContext.Provider>
+                    </UsePassportAssetContext.Provider>
                   </UseTwinSceneContextContext.Provider>
                 </UseTwinScenesContext.Provider>
               </ThreeDClientContext.Provider>

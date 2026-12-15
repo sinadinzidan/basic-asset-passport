@@ -1,6 +1,7 @@
-import { CALLOUT_SERIES_LIMIT } from '../../../../constants/threeD';
+import { MODEL } from '../../../../config/model';
+import { CALLOUT_FALLBACK_DESCRIPTION, CALLOUT_SERIES_LIMIT } from '../../../../constants/threeD';
 import { TimeseriesPreviewKind } from '../../../../enums/timeseriesPreviewKind';
-import { getPropertyValue } from '../../../../lib/assetProperties';
+import { getAssetFacts, getPropertyValue } from '../../../../lib/assetProperties';
 import { getErrorReason } from '../../../../lib/errorReason';
 import {
   getTimeseriesKey,
@@ -19,11 +20,13 @@ import {
   type RecentTimeseriesTrends,
 } from '../../timeseries/useRecentTimeseriesTrends';
 import { useTimeseriesChartViewModel } from '../../timeseries/view-models/useTimeseriesChartViewModel';
+import { useAssetDetails } from '../../useAssetDetails';
 import { usePassportAsset } from '../usePassportAsset';
 
 const NO_TIMESERIES: AssetInstanceDetails[] = [];
 const DESCRIPTION_PROPERTY = 'description';
 const SCENE_ASSET_SPACE = 'scene-asset';
+const FACT_PROPERTY_IDENTIFIERS = [MODEL.properties.asset.plantName];
 
 type TrendsState = Pick<
   ReturnType<typeof useRecentTimeseriesTrends>,
@@ -33,6 +36,7 @@ type TrendsState = Pick<
 export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
   const selectAsset = useNavigationState((store) => store.actions.selectAsset);
   const lookup = usePassportAsset(asset);
+  const details = useAssetDetails(lookup.data);
   const series = useAssetTimeseries(lookup.data, CALLOUT_SERIES_LIMIT);
 
   const allSeries = series.data?.items ?? NO_TIMESERIES;
@@ -58,6 +62,18 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
   }
 
   return {
+    title: getPropertyValue(details.data, MODEL.properties.asset.name) ?? asset.name,
+    subtitle:
+      getPropertyValue(details.data, MODEL.properties.asset.description) ??
+      CALLOUT_FALLBACK_DESCRIPTION,
+    status: getPropertyValue(details.data, MODEL.properties.asset.status),
+    criticality: getPropertyValue(details.data, MODEL.properties.asset.criticality),
+    facts: lookup.data ? getAssetFacts(lookup.data, details.data, FACT_PROPERTY_IDENTIFIERS) : [],
+    isLoadingDetails: lookup.isPending || (lookup.data !== undefined && details.isPending),
+    hasDetailsFailed: details.isError,
+    detailsReason: getErrorReason(details.error),
+    isRetryingDetails: details.isFetching,
+    retryDetails: details.retry,
     isLookingUp: lookup.isPending,
     hasLookupFailed: lookup.isError,
     lookupReason: getErrorReason(lookup.error),

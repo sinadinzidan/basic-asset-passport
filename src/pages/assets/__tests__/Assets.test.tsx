@@ -25,7 +25,6 @@ import { DocumentFileClientContext } from '../../../hooks/assets/documents/useDo
 import { DocumentPreviewRendererContext } from '../../../hooks/assets/documents/useDocumentPreviewRenderer';
 import { UsePassportAssetContext } from '../../../hooks/assets/three-d/usePassportAsset';
 import { ThreeDClientContext } from '../../../hooks/assets/three-d/useThreeDClient';
-import { UseTwinNodeContext } from '../../../hooks/assets/three-d/useTwinNode';
 import { UseTwinSceneContextContext } from '../../../hooks/assets/three-d/useTwinSceneContext';
 import { UseTwinScenesContext } from '../../../hooks/assets/three-d/useTwinScenes';
 import { TimeseriesClientContext } from '../../../hooks/assets/timeseries/useTimeseriesClient';
@@ -75,13 +74,11 @@ describe(Assets.name, () => {
         >
           <UseTwinScenesContext.Provider value={scenes}>
             <UseTwinSceneContextContext.Provider value={models}>
-              <UseTwinNodeContext.Provider value={models}>
-                <UsePassportAssetContext.Provider value={lookups}>
-                  <DiagramContext.Provider value={{ repository: makeMockDiagramRepository() }}>
-                    <AssetsWithState api={api} initialState={initialState} />
-                  </DiagramContext.Provider>
-                </UsePassportAssetContext.Provider>
-              </UseTwinNodeContext.Provider>
+              <UsePassportAssetContext.Provider value={lookups}>
+                <DiagramContext.Provider value={{ repository: makeMockDiagramRepository() }}>
+                  <AssetsWithState api={api} initialState={initialState} />
+                </DiagramContext.Provider>
+              </UsePassportAssetContext.Provider>
             </UseTwinSceneContextContext.Provider>
           </UseTwinScenesContext.Provider>
         </TimeseriesClientContext.Provider>

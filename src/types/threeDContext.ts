@@ -1,6 +1,5 @@
 import type {
   ListOfSpaceExternalIdsRequestWithTyping,
-  Node3D,
   NodeOrEdge,
   NodeOrEdgeListRequestV3,
   QueryRequest,
@@ -32,9 +31,6 @@ export type ThreeDContextType = {
     query(request: QueryRequest): Promise<QueryPage>;
     retrieve(request: ListOfSpaceExternalIdsRequestWithTyping): Promise<{ items: NodeOrEdge[] }>;
   };
-  revisions3D: {
-    retrieve3DNodes(modelId: number, revisionId: number, ids: { id: number }[]): Promise<Node3D[]>;
-  };
   assetMappings3D: {
     list(modelId: number, revisionId: number, scope: AssetMappingScope): AutoPaged<AssetMapping>;
   };
@@ -46,4 +42,4 @@ export type SceneClient = Pick<ThreeDContextType, 'views'> & {
   instances: Pick<ThreeDContextType['instances'], 'query'>;
 };
 
-export type ThreeDClient = Pick<ThreeDContextType, 'revisions3D' | 'assetMappings3D' | 'instances'>;
+export type ThreeDClient = Pick<ThreeDContextType, 'assetMappings3D' | 'instances'>;

@@ -59,7 +59,6 @@ export function makeThreeDClient(
       query: vi.fn(() => Promise.resolve({ items: {} })),
       retrieve: vi.fn(() => Promise.resolve({ items: [] })),
     },
-    revisions3D: { retrieve3DNodes: vi.fn(() => Promise.resolve([])) },
     assetMappings3D: {
       list: vi.fn(() => ({ autoPagingToArray: () => Promise.resolve([]) })),
     },

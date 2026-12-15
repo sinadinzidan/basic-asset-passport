@@ -1,12 +1,5 @@
 import type { TwinAsset, TwinAssetMapping } from '../../../types/twin';
-import {
-  buildTwinAssets,
-  cdfBoxSize,
-  compactTag,
-  findAssetForTreeIndex,
-  formatDimensions,
-  searchAssets,
-} from '../twinRules';
+import { buildTwinAssets, compactTag, findAssetForTreeIndex, searchAssets } from '../twinRules';
 
 describe(buildTwinAssets.name, () => {
   it('gives each contextualized asset its largest mapped subtree and its details', () => {
@@ -112,22 +105,6 @@ describe(searchAssets.name, () => {
 
     expect(matches).toHaveLength(1);
     expect(total).toBe(4);
-  });
-});
-
-describe(formatDimensions.name, () => {
-  it('formats width, depth and height in metres', () => {
-    expect(formatDimensions({ x: 12.44, y: 8, z: 21.66 })).toBe('12.4 × 8.0 × 21.7 m');
-  });
-});
-
-describe(cdfBoxSize.name, () => {
-  it('measures each axis of a CDF box', () => {
-    expect(cdfBoxSize({ min: [1, 2, 3], max: [4, 8, 13] })).toEqual({ x: 3, y: 6, z: 10 });
-  });
-
-  it('returns nothing for a malformed box', () => {
-    expect(cdfBoxSize({ min: [1, 2], max: [4, 8] })).toBeUndefined();
   });
 });
 

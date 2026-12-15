@@ -2,11 +2,12 @@ import type { PropertyDisplay } from '../../types/property';
 
 type PropertyGridProps = {
   properties: PropertyDisplay[];
+  isCompact?: boolean;
 };
 
-export function PropertyGrid({ properties }: PropertyGridProps) {
+export function PropertyGrid({ properties, isCompact = false }: PropertyGridProps) {
   return (
-    <dl className="property-grid">
+    <dl className={isCompact ? 'property-grid property-grid--compact' : 'property-grid'}>
       {properties.map((property) => (
         <div key={property.identifier} className="property-cell">
           <dt className="property-label break-words">{property.label}</dt>

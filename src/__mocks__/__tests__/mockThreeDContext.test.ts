@@ -24,7 +24,6 @@ describe(makeMockThreeDContext.name, () => {
     await expect(context.instances.list({ instanceType: 'node' })).resolves.toEqual({ items: [] });
     await expect(context.instances.query({ with: {}, select: {} })).resolves.toEqual({ items: {} });
     await expect(context.instances.retrieve({ items: [] })).resolves.toEqual({ items: [] });
-    await expect(context.revisions3D.retrieve3DNodes(1, 2, [])).resolves.toEqual([]);
     await expect(
       context.assetMappings3D.list(1, 2, { limit: 1, getDmsInstances: true }).autoPagingToArray(),
     ).resolves.toEqual([]);

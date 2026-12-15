@@ -40,7 +40,12 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   pick.
 - A toolbar offers zoom to pick, fit scene (scene camera) and X-ray. A progress
   card shows while models load.
-- The callout shows the name, description and key fields, then the first four
+- The callout shows the passport asset's basic details read from the data model, not the
+  3D model's properties: its name and description in the header, status and criticality
+  pills, then its functional location and plant. While the asset is looked up or its details
+  load, the header keeps the scene asset's name and the card says "Loading asset details…";
+  a failed read shows the reason with Retry; an asset not in the register keeps the scene
+  name with "CDF asset" under it and no details. Then come the first four
   time series of the passport asset (latest value, unit, age of the reading and a
   24-hour trend of 30-minute averages, drawn as a glowing sky-to-cyan neon line over a
   soft fill with a pulsing end dot that stays still when reduced motion is set; "latest" is the last 30-minute average;

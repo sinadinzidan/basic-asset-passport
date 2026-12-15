@@ -2,7 +2,6 @@ import { AgentClientContext } from '../../hooks/agents/useAgentClient';
 import { DiagramContext } from '../../hooks/assets/diagrams/useDiagramContext';
 import { DocumentFileClientContext } from '../../hooks/assets/documents/useDocumentFileClient';
 import { ThreeDClientContext } from '../../hooks/assets/three-d/useThreeDClient';
-import { UseTwinNodeContext } from '../../hooks/assets/three-d/useTwinNode';
 import { UseTwinSceneContextContext } from '../../hooks/assets/three-d/useTwinSceneContext';
 import { UseTwinScenesContext } from '../../hooks/assets/three-d/useTwinScenes';
 import { TimeseriesClientContext } from '../../hooks/assets/timeseries/useTimeseriesClient';
@@ -32,11 +31,9 @@ export function MockAppContent({ mockContexts }: MockAppContentProps) {
             <ThreeDClientContext.Provider value={mockContexts.threeDContext}>
               <UseTwinScenesContext.Provider value={scenes}>
                 <UseTwinSceneContextContext.Provider value={models}>
-                  <UseTwinNodeContext.Provider value={models}>
-                    <DiagramContext.Provider value={mockContexts.diagramContext}>
-                      <Assets />
-                    </DiagramContext.Provider>
-                  </UseTwinNodeContext.Provider>
+                  <DiagramContext.Provider value={mockContexts.diagramContext}>
+                    <Assets />
+                  </DiagramContext.Provider>
                 </UseTwinSceneContextContext.Provider>
               </UseTwinScenesContext.Provider>
             </ThreeDClientContext.Provider>

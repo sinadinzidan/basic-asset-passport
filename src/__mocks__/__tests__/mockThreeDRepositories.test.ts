@@ -40,10 +40,4 @@ describe(makeMockThreeDModelRepository.name, () => {
 
     expect(assets[0].metadata.map((fact) => fact.key)).toEqual(['Plant', 'Status', 'Criticality']);
   });
-
-  it('has no node details', async () => {
-    await expect(
-      makeMockThreeDModelRepository().getNode({ modelId: 1, revisionId: 1 }, 1),
-    ).resolves.toBeUndefined();
-  });
 });

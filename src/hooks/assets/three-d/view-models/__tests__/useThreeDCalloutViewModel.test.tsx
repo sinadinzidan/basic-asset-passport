@@ -18,6 +18,20 @@ import { useThreeDCalloutViewModel } from '../useThreeDCalloutViewModel';
 const PASSPORT_ASSET = { space: 'reg', externalId: 'A-1' };
 const NUMERIC = makeSeries('PI.1', 'Discharge pressure', 'numeric', 'bar');
 const TEXT = makeSeries('PI.2', 'Mode', 'string');
+const MODEL_DETAILS = makeInstanceDetails({
+  ...PASSPORT_ASSET,
+  properties: [
+    { identifier: 'name', label: 'Name', value: 'Cooling Water Pump 21' },
+    {
+      identifier: 'description',
+      label: 'Description',
+      value: 'Pumps cooling water to the gas train',
+    },
+    { identifier: 'plantName', label: 'Plant', value: 'North Plant' },
+    { identifier: 'flocStatus', label: 'Status', value: 'Running' },
+    { identifier: 'abcIndicatorName', label: 'Criticality', value: 'High' },
+  ],
+});
 
 describe(useThreeDCalloutViewModel.name, () => {
   it('is looking the asset up first, with nothing to open yet', () => {
@@ -67,6 +81,63 @@ describe(useThreeDCalloutViewModel.name, () => {
     act(() => result.current.retryLookup());
 
     await waitFor(() => expect(result.current.canOpenDetails).toBe(true));
+  });
+
+  describe('asset details', () => {
+    it('reads name, description, status, criticality and plant from the data model', async () => {
+      const getAssetDetails = vi.fn(() => Promise.resolve(MODEL_DETAILS));
+      const { result } = renderViewModel({ assetDetailsService: { getAssetDetails } });
+
+      await waitFor(() => expect(result.current.isLoadingDetails).toBe(false));
+
+      expect(getAssetDetails).toHaveBeenCalledWith(PASSPORT_ASSET);
+      expect(result.current.title).toBe('Cooling Water Pump 21');
+      expect(result.current.subtitle).toBe('Pumps cooling water to the gas train');
+      expect(result.current.status).toBe('Running');
+      expect(result.current.criticality).toBe('High');
+      expect(result.current.facts).toEqual([
+        { identifier: 'externalId', label: 'Functional location', value: 'A-1' },
+        { identifier: 'plantName', label: 'Plant', value: 'North Plant' },
+      ]);
+    });
+
+    it('shows the scene name and no facts while the asset is looked up', () => {
+      const { result } = renderViewModel({
+        passportAssetLookup: { findPassportAsset: () => new Promise(() => undefined) },
+      });
+
+      expect(result.current.isLoadingDetails).toBe(true);
+      expect(result.current.title).toBe(makeTwinSceneAsset().name);
+      expect(result.current.facts).toEqual([]);
+    });
+
+    it('does not read details for an asset that is not in the register', async () => {
+      const getAssetDetails = vi.fn(() => Promise.resolve(MODEL_DETAILS));
+      const { result } = renderViewModel({
+        passportAssetLookup: { findPassportAsset: () => Promise.resolve(null) },
+        assetDetailsService: { getAssetDetails },
+      });
+
+      await waitFor(() => expect(result.current.isLookingUp).toBe(false));
+
+      expect(result.current.isLoadingDetails).toBe(false);
+      expect(result.current.subtitle).toBe('CDF asset');
+      expect(getAssetDetails).not.toHaveBeenCalled();
+    });
+
+    it('reports failed details and retries them', async () => {
+      const getAssetDetails = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('403 Forbidden'))
+        .mockResolvedValue(MODEL_DETAILS);
+      const { result } = renderViewModel({ assetDetailsService: { getAssetDetails } });
+
+      await waitFor(() => expect(result.current.hasDetailsFailed).toBe(true));
+      expect(result.current.detailsReason).toBe('403 Forbidden');
+      act(() => result.current.retryDetails());
+
+      await waitFor(() => expect(result.current.title).toBe('Cooling Water Pump 21'));
+    });
   });
 
   it('asks for the first four time series of the asset', async () => {

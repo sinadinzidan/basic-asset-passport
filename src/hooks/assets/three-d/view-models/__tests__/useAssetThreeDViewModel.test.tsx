@@ -41,7 +41,6 @@ describe(useAssetThreeDViewModel.name, () => {
           ],
         }),
       ),
-      getNode: vi.fn(() => Promise.reject(new Error('not needed'))),
     };
     store = makeNavigationStore();
   });

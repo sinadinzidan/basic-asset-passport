@@ -1,10 +1,4 @@
-import type {
-  ContainerReference,
-  Node3D,
-  NodeOrEdge,
-  QueryRequest,
-  ViewReference,
-} from '@cognite/sdk';
+import type { ContainerReference, NodeOrEdge, QueryRequest, ViewReference } from '@cognite/sdk';
 
 import { CDM } from '../../../config/cdm';
 import {
@@ -23,17 +17,10 @@ import {
   type DescribableProperties,
 } from '../../../schemas/twin';
 import type { AssetMapping, ThreeDClient } from '../../../types/threeDContext';
-import type {
-  TwinAssetMapping,
-  TwinContext,
-  TwinModelReference,
-  TwinNodeDetails,
-  TwinNodeProperty,
-} from '../../../types/twin';
+import type { TwinAssetMapping, TwinContext, TwinModelReference } from '../../../types/twin';
 
 export interface ThreeDModelRepository {
   loadContext(reference: TwinModelReference): Promise<TwinContext>;
-  getNode(reference: TwinModelReference, nodeId: number): Promise<TwinNodeDetails | undefined>;
 }
 
 type InstanceReference = { space: string; externalId: string };
@@ -273,11 +260,6 @@ const linkAssets = (
   return { assets: buildTwinAssets(mappings, records), mappings };
 };
 
-const toProperties = (node: Node3D): TwinNodeProperty[] =>
-  Object.entries(node.properties ?? {}).flatMap(([category, values]) =>
-    Object.entries(values).map(([key, value]) => ({ category, key, value })),
-  );
-
 const NOTHING_CONTEXTUALIZED: TwinContext = { assets: [], mappings: [] };
 
 class CdfThreeDModelRepository implements ThreeDModelRepository {
@@ -436,29 +418,6 @@ class CdfThreeDModelRepository implements ThreeDModelRepository {
     }
 
     return { cadNodes, assets, nextCursor: nextPageCursor(cadNodes, page.nextCursor?.cadNodes) };
-  }
-
-  async getNode(
-    { modelId, revisionId }: TwinModelReference,
-    nodeId: number,
-  ): Promise<TwinNodeDetails | undefined> {
-    const [node] = await this.client.revisions3D.retrieve3DNodes(modelId, revisionId, [
-      { id: nodeId },
-    ]);
-
-    if (!node) {
-      return undefined;
-    }
-
-    return {
-      nodeId: node.id,
-      treeIndex: node.treeIndex,
-      name: node.name,
-      depth: node.depth,
-      subtreeSize: node.subtreeSize,
-      box: node.boundingBox ? { min: node.boundingBox.min, max: node.boundingBox.max } : undefined,
-      properties: toProperties(node),
-    };
   }
 }
 

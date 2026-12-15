@@ -23,4 +23,16 @@ describe(PropertyGrid.name, () => {
 
     expect(container.querySelectorAll('dt')).toHaveLength(0);
   });
+
+  it('fits two columns when compact', () => {
+    const { container } = render(<PropertyGrid properties={[]} isCompact />);
+
+    expect(container.firstChild).toHaveClass('property-grid', 'property-grid--compact');
+  });
+
+  it('fills the available width by default', () => {
+    const { container } = render(<PropertyGrid properties={[]} />);
+
+    expect(container.firstChild).not.toHaveClass('property-grid--compact');
+  });
 });

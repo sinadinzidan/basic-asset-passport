@@ -11,22 +11,13 @@ import {
   THREE_D_TEST_NOW,
   type ThreeDTestOptions,
 } from '../../../../__mocks__/ThreeDTestWrapper';
-import type { TwinNodeDetails } from '../../../../types/twin';
 import { TwinAssetCallout } from '../TwinAssetCallout';
 
 const ASSET = makeTwinSceneAsset({
   assetKey: 'space:7001',
   name: '27-PA-001',
-  description: 'Seawater lift pump',
-  metadata: [
-    { key: 'SITE', value: 'VPH' },
-    { key: 'AREA', value: 'Utilities' },
-    { key: 'SYSTEM', value: '27' },
-    { key: 'TYPE', value: 'Pump' },
-    { key: 'VENDOR', value: 'Framo' },
-    { key: 'CLASS', value: 'Rotating' },
-    { key: 'SAP', value: '1004211' },
-  ],
+  description: 'Seawater lift pump from the 3D model',
+  metadata: [{ key: 'VENDOR', value: 'Framo' }],
   nodeId: 42,
   treeIndex: 900,
   subtreeSize: 120,
@@ -34,41 +25,76 @@ const ASSET = makeTwinSceneAsset({
   revisionId: PLATFORM_MODEL.revisionId,
 });
 
-const NODE: TwinNodeDetails = {
-  nodeId: 42,
-  treeIndex: 900,
-  name: 'PUMP-ASSY',
-  depth: 5,
-  subtreeSize: 120,
-  box: { min: [0, 0, 0], max: [1.2, 0.8, 2] },
-  properties: [],
-};
-
 const PASSPORT_ASSET = { space: 'space', externalId: '7001' };
+const MODEL_DETAILS = makeInstanceDetails({
+  ...PASSPORT_ASSET,
+  properties: [
+    { identifier: 'name', label: 'Name', value: 'Seawater Lift Pump A' },
+    { identifier: 'description', label: 'Description', value: 'Lifts seawater to the coolers' },
+    { identifier: 'plantName', label: 'Plant', value: 'North Plant' },
+    { identifier: 'flocStatus', label: 'Status', value: 'Running' },
+    { identifier: 'abcIndicatorName', label: 'Criticality', value: 'High' },
+  ],
+});
+const FOUND = { findPassportAsset: () => Promise.resolve(PASSPORT_ASSET) };
 
 describe(TwinAssetCallout.name, () => {
-  it('shows the asset with its description, size and first metadata fields', () => {
-    renderCallout();
+  it('shows the basic details of the asset from the data model', async () => {
+    renderCallout({ lookup: FOUND });
 
     const card = screen.getByRole('group', { name: 'CDF asset 27-PA-001' });
 
-    expect(within(card).getByText('27-PA-001')).toBeInTheDocument();
-    expect(within(card).getByText('Seawater lift pump')).toBeInTheDocument();
-    expect(within(card).getByText('1.2 × 0.8 × 2.0 m')).toBeInTheDocument();
-    expect(within(card).getByText('2')).toBeInTheDocument();
-    expect(within(card).getByText('CLASS')).toBeInTheDocument();
+    expect(
+      await within(card).findByRole('heading', { name: 'Seawater Lift Pump A' }),
+    ).toBeVisible();
+    expect(within(card).getByText('Lifts seawater to the coolers')).toBeInTheDocument();
+    expect(within(card).getByText('Running')).toBeInTheDocument();
+    expect(within(card).getByText('High')).toBeInTheDocument();
+    expect(within(card).getByText('Functional location')).toBeInTheDocument();
+    expect(within(card).getByText('7001')).toBeInTheDocument();
+    expect(within(card).getByText('North Plant')).toBeInTheDocument();
   });
 
-  it('shows six metadata fields and counts the rest', () => {
+  it('leaves out the properties of the 3D model', async () => {
+    renderCallout({ lookup: FOUND });
+
+    await screen.findByText('North Plant');
+
+    expect(screen.queryByText('Seawater lift pump from the 3D model')).not.toBeInTheDocument();
+    expect(screen.queryByText('VENDOR')).not.toBeInTheDocument();
+    expect(screen.queryByText('Mapped parts')).not.toBeInTheDocument();
+    expect(screen.queryByText('Size')).not.toBeInTheDocument();
+  });
+
+  it('says it is loading the details while it reads them', async () => {
+    renderCallout({
+      lookup: FOUND,
+      details: { getAssetDetails: () => new Promise(() => undefined) },
+    });
+
+    expect(await screen.findByText('Loading asset details…')).toBeVisible();
+  });
+
+  it('shows why the details could not be read, and retries them', async () => {
+    const getAssetDetails = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('403 Forbidden'))
+      .mockResolvedValue(MODEL_DETAILS);
+
+    renderCallout({ lookup: FOUND, details: { getAssetDetails } });
+    const region = screen.getByRole('region', { name: 'Asset details' });
+
+    expect(await within(region).findByText('Reason: 403 Forbidden')).toBeVisible();
+    await userEvent.click(within(region).getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('North Plant')).toBeInTheDocument();
+  });
+
+  it('keeps the name from the scene, with a generic description, outside the register', async () => {
     renderCallout();
 
-    expect(screen.queryByText('SAP')).not.toBeInTheDocument();
-    expect(screen.getByText('+1 more field')).toBeInTheDocument();
-  });
-
-  it('falls back to a generic description', () => {
-    renderCallout({ asset: { ...ASSET, description: undefined } });
-
+    expect(await screen.findByText('This asset is not in the asset register.')).toBeVisible();
+    expect(screen.getByRole('heading', { name: '27-PA-001' })).toBeInTheDocument();
     expect(screen.getByText('CDF asset')).toBeInTheDocument();
   });
 
@@ -91,18 +117,6 @@ describe(TwinAssetCallout.name, () => {
     renderCallout();
 
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
-  });
-
-  it('shows the whole asset id on hover when it is cut short', () => {
-    renderCallout();
-
-    expect(screen.getByText(ASSET.assetKey)).toHaveAttribute('title', ASSET.assetKey);
-  });
-
-  it('leaves the size out until the asset’s own node is loaded', () => {
-    renderCallout({ node: { ...NODE, nodeId: 99 } });
-
-    expect(screen.getByText('—')).toBeInTheDocument();
   });
 
   it('ends with See more details, which opens the asset in the register', async () => {
@@ -373,7 +387,7 @@ describe(TwinAssetCallout.name, () => {
 
 type CalloutOptions = {
   asset?: typeof ASSET;
-  node?: TwinNodeDetails;
+  details?: ThreeDTestOptions['assetDetailsService'];
   onClose?: () => void;
   lookup?: ThreeDTestOptions['passportAssetLookup'];
   series?: ReturnType<typeof makeSeries>[];
@@ -385,7 +399,7 @@ type CalloutOptions = {
 
 function renderCallout({
   asset = ASSET,
-  node = NODE,
+  details = { getAssetDetails: () => Promise.resolve(MODEL_DETAILS) },
   onClose,
   lookup,
   series = [],
@@ -397,6 +411,7 @@ function renderCallout({
   const wrapper = makeThreeDWrapper({
     store,
     diagramRepository,
+    assetDetailsService: details,
     passportAssetLookup: lookup,
     timeseriesService: timeseriesService ?? {
       listAssetTimeseries: vi.fn(() => Promise.resolve(makeLimitedList(series))),
@@ -404,7 +419,7 @@ function renderCallout({
     timeseriesClient: { project: 'p', getTrends: vi.fn(() => Promise.resolve(trends)) },
   });
 
-  return render(<TwinAssetCallout asset={asset} node={node} onClose={onClose} />, { wrapper });
+  return render(<TwinAssetCallout asset={asset} onClose={onClose} />, { wrapper });
 }
 
 function makeSeries(externalId: string, name: string, unit: string, type = 'numeric') {

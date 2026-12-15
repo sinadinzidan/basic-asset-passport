@@ -1,23 +1,5 @@
 import { TWIN } from '../../constants/threeD';
-import type { CdfBox, TwinAsset, TwinAssetMapping } from '../../types/twin';
-
-const AXIS_COUNT = 3;
-
-export const formatDimensions = (size: { x: number; y: number; z: number }): string =>
-  `${[size.x, size.y, size.z].map((value) => value.toFixed(TWIN.DIMENSION_DECIMALS)).join(' × ')} m`;
-
-const X_AXIS = 0;
-const Y_AXIS = 1;
-const Z_AXIS = 2;
-
-export const cdfBoxSize = (box: CdfBox): { x: number; y: number; z: number } | undefined =>
-  box.min.length === AXIS_COUNT && box.max.length === AXIS_COUNT
-    ? {
-        x: box.max[X_AXIS] - box.min[X_AXIS],
-        y: box.max[Y_AXIS] - box.min[Y_AXIS],
-        z: box.max[Z_AXIS] - box.min[Z_AXIS],
-      }
-    : undefined;
+import type { TwinAsset, TwinAssetMapping } from '../../types/twin';
 
 const NON_ALPHANUMERIC = /[^\dA-Z]/g;
 

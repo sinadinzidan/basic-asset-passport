@@ -16,7 +16,6 @@ import type { TwinSceneAsset, TwinSceneContext, TwinSceneModel } from '../../../
 import type { TwinPick } from '../../../../types/twin';
 import { useNavigationState } from '../../../general/useNavigationState';
 import { useAssetDetails } from '../../useAssetDetails';
-import { useTwinNode } from '../useTwinNode';
 import { useTwinSceneContext } from '../useTwinSceneContext';
 import { useTwinScenes } from '../useTwinScenes';
 
@@ -50,7 +49,6 @@ export function useThreeDViewModel() {
 
   const pickedAsset = findSelectedAsset(assets, twinRevisionId, twinNodeId);
   const pickedModel = sceneModels.find((model) => model.revisionId === pickedAsset?.revisionId);
-  const nodeState = useTwinNode(pickedModel, pickedAsset?.nodeId);
 
   const assetSearchResult = searchAssets(assets, twinAssetSearch);
 
@@ -118,7 +116,6 @@ export function useThreeDViewModel() {
     selectNode,
     resolveHover: (revisionId: number, treeIndex: number) =>
       findSceneHoverTarget(context, revisionId, treeIndex),
-    node: nodeState.data,
 
     assets,
     assetCount: assets.length,

@@ -29,11 +29,6 @@ class CdfThreeDContext implements ThreeDContextType {
     retrieve: (request) => this.runner.schedule(() => this.client.instances.retrieve(request)),
   };
 
-  revisions3D: ThreeDContextType['revisions3D'] = {
-    retrieve3DNodes: (modelId, revisionId, ids) =>
-      this.runner.schedule(() => this.client.revisions3D.retrieve3DNodes(modelId, revisionId, ids)),
-  };
-
   assetMappings3D: ThreeDContextType['assetMappings3D'] = {
     list: (modelId: number, revisionId: number, scope: AssetMappingScope) => {
       const pages: PagedMappings = this.client.assetMappings3D.list(modelId, revisionId, scope);

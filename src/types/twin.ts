@@ -3,11 +3,6 @@ export type TwinModelReference = {
   revisionId: number;
 };
 
-export type CdfBox = {
-  min: number[];
-  max: number[];
-};
-
 export type TwinAssetMapping = {
   assetKey: string;
   nodeId: number;
@@ -34,22 +29,6 @@ export type TwinAsset = {
 export type TwinContext = {
   assets: TwinAsset[];
   mappings: TwinAssetMapping[];
-};
-
-export type TwinNodeProperty = {
-  category: string;
-  key: string;
-  value: string;
-};
-
-export type TwinNodeDetails = {
-  nodeId: number;
-  treeIndex: number;
-  name: string;
-  depth: number;
-  subtreeSize: number;
-  box?: CdfBox;
-  properties: TwinNodeProperty[];
 };
 
 export type TwinPick = {

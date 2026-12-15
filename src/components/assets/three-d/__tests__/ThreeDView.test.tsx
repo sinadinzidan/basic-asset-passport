@@ -51,7 +51,6 @@ describe(ThreeDView.name, () => {
           mappings: [{ assetKey: 'space:P-201A', nodeId: 61, treeIndex: 110, subtreeSize: 10 }],
         }),
       ),
-      getNode: vi.fn(() => Promise.reject(new Error('not needed'))),
     };
     assetDetailsService = {
       getAssetDetails: vi.fn(() =>

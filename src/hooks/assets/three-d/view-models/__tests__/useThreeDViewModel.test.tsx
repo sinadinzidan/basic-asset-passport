@@ -56,16 +56,6 @@ describe(useThreeDViewModel.name, () => {
           ],
         }),
       ),
-      getNode: vi.fn(() =>
-        Promise.resolve({
-          nodeId: 5,
-          treeIndex: 5,
-          name: 'Pump',
-          depth: 2,
-          subtreeSize: 3,
-          properties: [],
-        }),
-      ),
     };
     assetDetailsService = {
       getAssetDetails: vi.fn(() =>
@@ -240,8 +230,6 @@ describe(useThreeDViewModel.name, () => {
     });
     expect(result.current.pickedAsset?.name).toBe('V-101');
     expect(result.current.pickedModel).toEqual(OFFSHORE_PLATFORM.models[1]);
-    await waitFor(() => expect(result.current.node?.name).toBe('Pump'));
-    expect(modelRepository.getNode).toHaveBeenCalledWith(OFFSHORE_PLATFORM.models[1], 62);
   });
 
   it('loads the contextualized assets of every model in the scene', async () => {
@@ -320,7 +308,6 @@ describe(useThreeDViewModel.name, () => {
     expect(result.current.selectedNode).toBeUndefined();
     expect(result.current.pickedAsset).toBeUndefined();
     expect(store.getState().navigationState).not.toHaveProperty('twinNodeId');
-    expect(modelRepository.getNode).not.toHaveBeenCalledWith(expect.anything(), 5);
   });
 
   it('clears the pick when the pick is cleared by the callout', async () => {
@@ -342,7 +329,6 @@ describe(useThreeDViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
     expect(result.current.selectedNode).toBeUndefined();
-    expect(modelRepository.getNode).not.toHaveBeenCalled();
   });
 
   it('searches the contextualized assets, picks one and saves the search and the pick', async () => {

@@ -3,22 +3,11 @@ import {
   formatAssetInSceneMessage,
   formatAssetNotInSceneMessage,
   formatMappedPartsMessage,
-  formatMoreFieldsMessage,
   formatNotInSceneMessage,
   formatOpenChartLabel,
   formatReadingAgeMessage,
   formatSceneSummaryMessage,
 } from '../twinMessage';
-
-describe(formatMoreFieldsMessage.name, () => {
-  it('counts one field left off the card', () => {
-    expect(formatMoreFieldsMessage(1)).toBe('+1 more field');
-  });
-
-  it('counts several fields left off the card', () => {
-    expect(formatMoreFieldsMessage(4)).toBe('+4 more fields');
-  });
-});
 
 describe(formatAssetSearchMessage.name, () => {
   it('says how many of the model assets are listed before a search', () => {

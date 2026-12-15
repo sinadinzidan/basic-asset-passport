@@ -13,7 +13,6 @@ export function makeMockThreeDContext(): ThreeDContextType {
       query: () => Promise.resolve({ items: {} }),
       retrieve: () => Promise.resolve({ items: [] }),
     },
-    revisions3D: { retrieve3DNodes: () => Promise.resolve([]) },
     assetMappings3D: { list: () => ({ autoPagingToArray: () => Promise.resolve([]) }) },
     createViewer: () => Promise.reject(new Error(MOCK_VIEWER_UNAVAILABLE_MESSAGE)),
     frames: {

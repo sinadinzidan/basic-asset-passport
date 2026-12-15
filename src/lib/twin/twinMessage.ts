@@ -23,9 +23,6 @@ const formatMatchCount = (shownCount: number, totalCount: number): string =>
     ? `${formatCount(shownCount)} of ${formatCount(totalCount)} matches`
     : `${formatCount(totalCount)} ${totalCount === 1 ? 'match' : 'matches'}`;
 
-export const formatMoreFieldsMessage = (count: number): string =>
-  `+${formatCount(count)} more ${count === 1 ? 'field' : 'fields'}`;
-
 export const formatAssetSearchMessage = ({
   shownCount,
   matchCount,

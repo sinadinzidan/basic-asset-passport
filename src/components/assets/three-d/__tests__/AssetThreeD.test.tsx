@@ -43,7 +43,6 @@ describe(AssetThreeD.name, () => {
           mappings: [{ assetKey: 'reg:FLOC-1', nodeId: 61, treeIndex: 110, subtreeSize: 10 }],
         }),
       ),
-      getNode: vi.fn(() => Promise.reject(new Error('not needed'))),
     };
   });
 

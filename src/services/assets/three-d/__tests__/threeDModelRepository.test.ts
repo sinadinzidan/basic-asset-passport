@@ -1,4 +1,4 @@
-import type { Node3D, NodeDefinition, QueryRequest, RawPropertyValueV3 } from '@cognite/sdk';
+import type { NodeDefinition, QueryRequest, RawPropertyValueV3 } from '@cognite/sdk';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ThreeDClient } from '../../../../types/threeDContext';
@@ -371,12 +371,11 @@ describe(createThreeDModelRepository.name, () => {
       ]);
     });
 
-    it('loads the linked assets without reading their nodes for beacons', async () => {
+    it('loads the linked assets without beacons', async () => {
       const client = buildDataModelingOnlyClient();
       const context = await createThreeDModelRepository(client).loadContext(REFERENCE);
 
       expect(context).not.toHaveProperty('hotspots');
-      expect(client.revisions3D.retrieve3DNodes).not.toHaveBeenCalled();
     });
 
     it('has no assets when the revision has no core data model instance', async () => {
@@ -526,38 +525,6 @@ describe(createThreeDModelRepository.name, () => {
       );
     });
   });
-
-  it('returns node details with properties flattened', async () => {
-    const client = buildThreeDClient();
-
-    vi.mocked(client.revisions3D.retrieve3DNodes).mockResolvedValue([
-      buildNode3D({ id: 42, properties: { Item: { Type: 'Pump', Tag: 'P-201A' } } }),
-    ]);
-    const node = await createThreeDModelRepository(client).getNode(REFERENCE, 42);
-
-    expect(client.revisions3D.retrieve3DNodes).toHaveBeenCalledWith(1, 10, [{ id: 42 }]);
-    expect(node?.properties).toEqual([
-      { category: 'Item', key: 'Type', value: 'Pump' },
-      { category: 'Item', key: 'Tag', value: 'P-201A' },
-    ]);
-    expect(node?.box).toEqual({ min: [0, 0, 0], max: [2, 3, 4] });
-  });
-
-  it('returns nothing for a node the API does not find', async () => {
-    const client = buildThreeDClient();
-
-    vi.mocked(client.revisions3D.retrieve3DNodes).mockResolvedValue([]);
-    expect(await createThreeDModelRepository(client).getNode(REFERENCE, 42)).toBeUndefined();
-  });
-
-  it('passes API errors on to the caller', async () => {
-    const client = buildThreeDClient();
-
-    vi.mocked(client.revisions3D.retrieve3DNodes).mockRejectedValue(new Error('403 Forbidden'));
-    await expect(createThreeDModelRepository(client).getNode(REFERENCE, 42)).rejects.toThrow(
-      '403 Forbidden',
-    );
-  });
 });
 
 type InstanceReference = { space: string; externalId: string };
@@ -576,21 +543,7 @@ const pagedResult = <Item>(items: Item[]) => ({
 
 const failingPages = (error: Error) => ({ autoPagingToArray: vi.fn(() => Promise.reject(error)) });
 
-const buildNode3D = (overrides: Partial<Node3D> = {}): Node3D => ({
-  id: 1000,
-  treeIndex: 1,
-  parentId: 999,
-  depth: 1,
-  name: 'Pump A',
-  subtreeSize: 12,
-  boundingBox: { min: [0, 0, 0], max: [2, 3, 4] },
-  ...overrides,
-});
-
 const buildThreeDClient = (overrides: Partial<ThreeDClient> = {}): ThreeDClient => ({
-  revisions3D: {
-    retrieve3DNodes: vi.fn(() => Promise.resolve([buildNode3D()])),
-  },
   assetMappings3D: { list: vi.fn(() => pagedResult<MappingFixture>([])) },
   instances: {
     list: vi.fn(() => Promise.resolve({ items: [] })),

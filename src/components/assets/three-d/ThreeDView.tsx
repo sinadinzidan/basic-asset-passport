@@ -147,7 +147,6 @@ export function ThreeDView() {
                     pickedAsset ? (
                       <TwinAssetCallout
                         asset={pickedAsset}
-                        node={viewModel.node}
                         onClose={() => viewModel.selectAsset(undefined)}
                       />
                     ) : undefined
