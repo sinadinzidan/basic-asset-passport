@@ -120,12 +120,11 @@ describe(useThreeDViewModel.name, () => {
     await waitFor(() => expect(result.current.scene?.name).toBe('Offshore platform'));
   });
 
-  it('opens another scene, saves it and clears the pick and the asset search', async () => {
+  it('opens another scene, saves it and clears the pick', async () => {
     // Arrange
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
-    act(() => store.getState().actions.changeTwinAssetSearch('separator'));
     act(() => result.current.selectAsset(result.current.assets[0]));
 
     // Act

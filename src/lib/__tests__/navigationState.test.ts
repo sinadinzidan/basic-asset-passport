@@ -214,12 +214,11 @@ describe(parseNavigationState.name, () => {
     expect(parseNavigationState(JSON.stringify({ assetsView }))).not.toHaveProperty('assetsView');
   });
 
-  it('restores the scene, the pick, the asset search and X-ray of the 3D view', () => {
+  it('restores the scene, the pick and X-ray of the 3D view', () => {
     const initialState = JSON.stringify({
       twinScene: ' scene:a ',
       twinRevisionId: 4,
       twinNodeId: 9,
-      twinAssetSearch: 'P-101',
       isTwinGhost: true,
     });
 
@@ -227,16 +226,14 @@ describe(parseNavigationState.name, () => {
       twinScene: 'scene:a',
       twinRevisionId: 4,
       twinNodeId: 9,
-      twinAssetSearch: 'P-101',
       isTwinGhost: true,
     });
   });
 
-  it('drops a blank scene and a blank asset search', () => {
-    const state = parseNavigationState(JSON.stringify({ twinScene: '  ', twinAssetSearch: '' }));
+  it('drops a blank scene', () => {
+    const state = parseNavigationState(JSON.stringify({ twinScene: '  ' }));
 
     expect(state).not.toHaveProperty('twinScene');
-    expect(state).not.toHaveProperty('twinAssetSearch');
   });
 
   it.each([

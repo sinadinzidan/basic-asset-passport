@@ -13,7 +13,7 @@ import { TimeseriesClientContext } from '../hooks/assets/timeseries/useTimeserie
 import { UseTimeseriesTrendsContext } from '../hooks/assets/timeseries/useTimeseriesTrends';
 import { AssetClientContext } from '../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../hooks/assets/useAssetDetails';
-import { UseAssetListContext, type AssetListService } from '../hooks/assets/useAssetList';
+import { UseAssetsContext, type AssetPageService } from '../hooks/assets/useAssets';
 import { NavigationStoreContext } from '../hooks/general/useNavigationState';
 import type { AssetDetailsService } from '../services/assets/assetDetails';
 import type { AssetDiagramRepository } from '../services/assets/diagrams/assetDiagramRepository';
@@ -21,7 +21,6 @@ import type { PassportAssetLookupService } from '../services/assets/three-d/pass
 import type { SceneRepository } from '../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../services/assets/three-d/threeDModelRepository';
 import type { AssetTimeseriesService } from '../services/assets/timeseries/assetTimeseries';
-import type { AssetListItem } from '../types/asset';
 import type { NavigationStore } from '../types/navigation';
 import type { ThreeDContextType } from '../types/threeDContext';
 import type { TimeseriesContextType } from '../types/timeseries';
@@ -37,7 +36,7 @@ export type ThreeDTestOptions = {
   sceneRepository?: Partial<SceneRepository>;
   modelRepository?: Partial<ThreeDModelRepository>;
   assetDetailsService?: Partial<AssetDetailsService>;
-  assetListService?: Partial<AssetListService>;
+  assetPageService?: Partial<AssetPageService>;
   passportAssetLookup?: Partial<PassportAssetLookupService>;
   timeseriesService?: Partial<AssetTimeseriesService>;
   timeseriesClient?: TimeseriesContextType;
@@ -53,7 +52,7 @@ export function makeThreeDWrapper({
   sceneRepository = {},
   modelRepository = {},
   assetDetailsService = {},
-  assetListService = {},
+  assetPageService = {},
   passportAssetLookup = {},
   timeseriesService = {},
   timeseriesClient = {
@@ -73,11 +72,11 @@ export function makeThreeDWrapper({
     createAssetDetailsService: () => assetDetailsService as AssetDetailsService,
   };
 
-  const assetList = {
-    createAssetService: (): AssetListService => ({
-      listAssetsByName: () => Promise.resolve(makeLimitedList<AssetListItem>()),
+  const assetPages = {
+    createAssetService: (): AssetPageService => ({
+      listAssets: () => Promise.resolve(makeAssetPage([])),
       searchAssets: () => Promise.resolve(makeAssetPage([])),
-      ...assetListService,
+      ...assetPageService,
     }),
   };
 
@@ -108,7 +107,7 @@ export function makeThreeDWrapper({
         <NavigationStoreContext.Provider value={store}>
           <AssetClientContext.Provider value={makeMockClient()}>
             <UseAssetDetailsContext.Provider value={details}>
-              <UseAssetListContext.Provider value={assetList}>
+              <UseAssetsContext.Provider value={assetPages}>
                 <ThreeDClientContext.Provider value={client}>
                   <UseTwinScenesContext.Provider value={scenes}>
                     <UseTwinSceneContextContext.Provider value={models}>
@@ -126,7 +125,7 @@ export function makeThreeDWrapper({
                     </UseTwinSceneContextContext.Provider>
                   </UseTwinScenesContext.Provider>
                 </ThreeDClientContext.Provider>
-              </UseAssetListContext.Provider>
+              </UseAssetsContext.Provider>
             </UseAssetDetailsContext.Provider>
           </AssetClientContext.Provider>
         </NavigationStoreContext.Provider>

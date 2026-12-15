@@ -1,5 +1,4 @@
 import {
-  formatAssetListMessage,
   formatFindingAssetMessage,
   formatNoAssetMatchMessage,
   formatAssetInSceneMessage,
@@ -68,19 +67,6 @@ describe(formatReadingAgeMessage.name, () => {
 
   it('treats a reading from the future as just now', () => {
     expect(formatReadingAgeMessage(NOW + 5000, NOW)).toBe('just now');
-  });
-});
-
-describe(formatAssetListMessage.name, () => {
-  it.each([
-    [{ count: 1, hasMore: false, hasSearch: false }, '1 asset'],
-    [{ count: 12, hasMore: false, hasSearch: false }, '12 assets'],
-    [{ count: 50, hasMore: true, hasSearch: false }, 'First 50 assets, sorted by name'],
-    [{ count: 1, hasMore: false, hasSearch: true }, '1 match'],
-    [{ count: 3, hasMore: false, hasSearch: true }, '3 matches'],
-    [{ count: 50, hasMore: true, hasSearch: true }, 'First 50 matches'],
-  ])('describes %j as %s', (count, message) => {
-    expect(formatAssetListMessage(count)).toBe(message);
   });
 });
 

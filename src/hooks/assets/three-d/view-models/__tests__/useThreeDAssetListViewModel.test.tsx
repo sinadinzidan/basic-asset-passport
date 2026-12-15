@@ -3,34 +3,32 @@ import type { ComponentType, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoreApi } from 'zustand';
 
-import { makeAssetListItem } from '../../../../../__mocks__/assets';
+import { makeAssetListItem, makeAssetPage } from '../../../../../__mocks__/assets';
 import { makeMockClient } from '../../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../../__mocks__/QueryClientWrapper';
-import { ASSET_LIST_PAGE_SIZE } from '../../../../../constants/threeD';
-import type { AssetPage } from '../../../../../types/asset';
 import type { NavigationState, NavigationStore } from '../../../../../types/navigation';
 import { NavigationStoreContext } from '../../../../general/useNavigationState';
 import { AssetClientContext } from '../../../useAssetClient';
-import { UseAssetListContext, type AssetListService } from '../../../useAssetList';
+import { UseAssetsContext, type AssetPageService } from '../../../useAssets';
 import { useThreeDAssetListViewModel } from '../useThreeDAssetListViewModel';
 
 const PUMP = makeAssetListItem({ externalId: 'FLOC-1', name: 'Pump' });
 const VALVE = makeAssetListItem({ externalId: 'FLOC-2', name: 'Valve' });
 
 describe(useThreeDAssetListViewModel.name, () => {
-  let service: AssetListService;
+  let service: AssetPageService;
   let store: StoreApi<NavigationStore>;
 
   beforeEach(() => {
     service = {
-      listAssetsByName: vi.fn(() => Promise.resolve(makePage([PUMP], true))),
-      searchAssets: vi.fn(() => Promise.resolve(makePage([VALVE]))),
+      listAssets: vi.fn(() => Promise.resolve(makeAssetPage([PUMP], 'cursor-2'))),
+      searchAssets: vi.fn(() => Promise.resolve(makeAssetPage([VALVE]))),
     };
   });
 
   it('is loading the register assets first', () => {
-    vi.mocked(service.listAssetsByName).mockReturnValue(new Promise(() => undefined));
+    vi.mocked(service.listAssets).mockReturnValue(new Promise(() => undefined));
 
     const { result } = renderViewModel();
 
@@ -38,42 +36,45 @@ describe(useThreeDAssetListViewModel.name, () => {
     expect(result.current.assets).toEqual([]);
   });
 
-  it('lists the first page of register assets and says there are more', async () => {
+  it('lists the first page of the register, as the list view does', async () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
 
-    expect(result.current.hasMore).toBe(true);
-    expect(result.current.canShowMore).toBe(true);
-    expect(service.listAssetsByName).toHaveBeenCalledWith(ASSET_LIST_PAGE_SIZE, undefined);
+    expect(service.listAssets).toHaveBeenCalledWith(undefined);
+    expect(result.current.pageNumber).toBe(1);
+    expect(result.current.hasNextPage).toBe(true);
   });
 
-  it('reads the rows after the last one shown on show more', async () => {
-    vi.mocked(service.listAssetsByName)
-      .mockResolvedValueOnce(makePage([PUMP], true))
-      .mockResolvedValueOnce(makePage([VALVE]));
+  it('reads the next page from its cursor and saves the page', async () => {
+    // Arrange
+    vi.mocked(service.listAssets)
+      .mockResolvedValueOnce(makeAssetPage([PUMP], 'cursor-2'))
+      .mockResolvedValueOnce(makeAssetPage([VALVE]));
     const { result } = renderViewModel();
 
-    await waitFor(() => expect(result.current.assets).toHaveLength(1));
-    act(() => result.current.showMore());
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
 
-    await waitFor(() => expect(result.current.assets).toEqual([PUMP, VALVE]));
-    expect(service.listAssetsByName).toHaveBeenLastCalledWith(ASSET_LIST_PAGE_SIZE, {
-      name: 'Pump',
-      externalId: 'FLOC-1',
-    });
+    // Act
+    act(() => result.current.goToNextPage());
+
+    // Assert
+    await waitFor(() => expect(result.current.assets).toEqual([VALVE]));
+    expect(service.listAssets).toHaveBeenLastCalledWith('cursor-2');
+    expect(result.current.pageNumber).toBe(2);
+    expect(store.getState().navigationState.assetTableCursors).toEqual(['cursor-2']);
   });
 
-  it('searches with the saved search and saves a new one', async () => {
-    const { result } = renderViewModel({ twinAssetSearch: 'pump' });
+  it('searches with the register search and saves a new one', async () => {
+    const { result } = renderViewModel({ searchQuery: 'valve' });
 
     await waitFor(() => expect(result.current.assets).toEqual([VALVE]));
-    expect(service.searchAssets).toHaveBeenCalledWith('pump');
-    expect(result.current.search).toBe('pump');
+    expect(service.searchAssets).toHaveBeenCalledWith('valve');
+    expect(result.current.isSearching).toBe(true);
 
-    act(() => result.current.changeSearch('valve'));
+    act(() => result.current.changeSearchQuery('pump'));
 
-    expect(store.getState().navigationState.twinAssetSearch).toBe('valve');
+    expect(store.getState().navigationState.searchQuery).toBe('pump');
   });
 
   it('finds the chosen asset in 3D', async () => {
@@ -89,12 +90,12 @@ describe(useThreeDAssetListViewModel.name, () => {
   });
 
   it('reports a failed read and retries it', async () => {
-    vi.mocked(service.listAssetsByName)
-      .mockRejectedValueOnce(new Error('403 Forbidden'))
-      .mockResolvedValue(makePage([PUMP]));
+    vi.mocked(service.listAssets)
+      .mockRejectedValueOnce(new Error('408 Request Timeout'))
+      .mockResolvedValue(makeAssetPage([PUMP]));
     const { result } = renderViewModel();
 
-    await waitFor(() => expect(result.current.error?.message).toBe('403 Forbidden'));
+    await waitFor(() => expect(result.current.error?.message).toBe('408 Request Timeout'));
     act(() => result.current.retry());
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
@@ -107,9 +108,9 @@ describe(useThreeDAssetListViewModel.name, () => {
       <QueryWrapper>
         <NavigationStoreContext.Provider value={store}>
           <AssetClientContext.Provider value={makeMockClient()}>
-            <UseAssetListContext.Provider value={{ createAssetService: () => service }}>
+            <UseAssetsContext.Provider value={{ createAssetService: () => service }}>
               {children}
-            </UseAssetListContext.Provider>
+            </UseAssetsContext.Provider>
           </AssetClientContext.Provider>
         </NavigationStoreContext.Provider>
       </QueryWrapper>
@@ -118,7 +119,3 @@ describe(useThreeDAssetListViewModel.name, () => {
     return renderHook(() => useThreeDAssetListViewModel(), { wrapper });
   }
 });
-
-function makePage(items: AssetPage['items'], hasMore = false): AssetPage {
-  return { items, nextCursor: null, hasMore };
-}

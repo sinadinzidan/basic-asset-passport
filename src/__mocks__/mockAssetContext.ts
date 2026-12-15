@@ -179,13 +179,7 @@ function findNodesCounted(
 
 function answerQuery(request: QueryRequest, stored: StoredInstances): QueryResponse {
   if ('assets' in request.with) {
-    const filter = readNodeFilter(request.with.assets);
-
-    return answerPage(
-      request,
-      'assets',
-      MOCK_ASSETS.filter((node) => matchesNodeFilter(node, filter)),
-    );
+    return answerPage(request, 'assets', MOCK_ASSETS);
   }
 
   if ('asset' in request.with) return answerAssetDetails(request);
@@ -377,56 +371,6 @@ function readSortValue(node: NodeInstance, property: unknown[]): unknown {
   }
 
   return node.properties?.[scope]?.[group]?.[name];
-}
-
-function readNodeFilter(expression: unknown): unknown {
-  return isRecord(expression) && isRecord(expression.nodes) ? expression.nodes.filter : undefined;
-}
-
-function matchesNodeFilter(node: NodeInstance, filter: unknown): boolean {
-  if (!isRecord(filter)) return true;
-
-  if (Array.isArray(filter.and)) return filter.and.every((part) => matchesNodeFilter(node, part));
-
-  if (Array.isArray(filter.or)) return filter.or.some((part) => matchesNodeFilter(node, part));
-
-  if (filter.not !== undefined) return !matchesNodeFilter(node, filter.not);
-
-  const exists = filter.exists;
-
-  if (isRecord(exists) && Array.isArray(exists.property)) {
-    const value = readSortValue(node, exists.property);
-
-    return value !== undefined && value !== null;
-  }
-
-  const equals = filter.equals;
-
-  if (isRecord(equals) && Array.isArray(equals.property)) {
-    return readSortValue(node, equals.property) === equals.value;
-  }
-
-  const range = filter.range;
-
-  if (isRecord(range) && Array.isArray(range.property)) {
-    return matchesRange(readSortValue(node, range.property), range);
-  }
-
-  return true;
-}
-
-function matchesRange(value: unknown, range: UnknownRecord): boolean {
-  if (value === undefined || value === null) return false;
-
-  const order = (bound: unknown) =>
-    compareSortValues(value, bound, { property: [], isDescending: false, isNullsFirst: false });
-
-  return (
-    (range.gt === undefined || order(range.gt) > 0) &&
-    (range.gte === undefined || order(range.gte) >= 0) &&
-    (range.lt === undefined || order(range.lt) < 0) &&
-    (range.lte === undefined || order(range.lte) <= 0)
-  );
 }
 
 function compareSortValues(first: unknown, second: unknown, rule: SortRule): number {

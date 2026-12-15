@@ -13,8 +13,6 @@ export type AssetListItem = {
 
 export type AssetIdentifier = Pick<AssetListItem, 'space' | 'externalId'>;
 
-export type AssetListPosition = Pick<AssetListItem, 'name' | 'externalId'>;
-
 export type TimeseriesChartOptions = Record<string, string>;
 
 export type AssetInstanceDetails = {

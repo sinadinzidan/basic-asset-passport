@@ -3,7 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoreApi } from 'zustand';
 
-import { makeAssetListItem, makeInstanceDetails } from '../../../../__mocks__/assets';
+import {
+  makeAssetListItem,
+  makeAssetPage,
+  makeInstanceDetails,
+} from '../../../../__mocks__/assets';
 import { buildFakeTwinViewer } from '../../../../__mocks__/fakeTwinViewer';
 import { makeLimitedList } from '../../../../__mocks__/lists';
 import { makeNavigationStore } from '../../../../__mocks__/navigation';
@@ -308,8 +312,8 @@ describe(ThreeDView.name, () => {
         assetDetailsService,
         passportAssetLookup,
         timeseriesService,
-        assetListService: {
-          listAssetsByName: () => Promise.resolve(makeLimitedList([REGISTER_PUMP])),
+        assetPageService: {
+          listAssets: () => Promise.resolve(makeAssetPage([REGISTER_PUMP])),
         },
         store,
       }),

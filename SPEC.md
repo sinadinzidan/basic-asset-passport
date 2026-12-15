@@ -29,15 +29,15 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   with the project's CDF scenes (first scene by default). "No scenes found" and a
   scene without CAD models show their own states; load errors show the reason
   and Retry.
-- A left side panel, "Assets", lists every asset in the register, sorted by name on the
-  server (so "Pump 11" comes before "Pump 6"), 50 at a time. "Show more assets" reads only the
-  next 50, the assets after the last name shown, and keeps the rows already read. A "Search
-  assets" search over the register runs once typing pauses (or on Enter) and shows the first
-  100 matches, without "Show more assets". Each row shows the asset's name, its functional
-  location and plant, and its status; arrow keys move between rows. The footer counts the
-  rows ("25 assets", "First 50 assets, sorted by name", "3 matches"). Loading, failure (with
-  the reason and Retry), an empty register and no matches have their own states. The row of
-  the asset being found, or of the register asset of the picked 3D object, is highlighted.
+- A left side panel, "Assets", lists the register the same way as the List view and shares its
+  state: the same pages of 10 read by cursor (unsorted, so no full-register sort on the server)
+  with Previous / Page N / Next, and the same "Search assets" search (it runs once typing pauses
+  or on Enter and shows the first 100 matches, without pages, saying so when there are more).
+  Switching between List and 3D keeps the page and the search. Each row shows the asset's name,
+  its functional location and plant, and its status; arrow keys move between rows. Loading,
+  failure (with the reason and Retry, plus "Go to first page" on a later page), an empty register
+  and no matches have their own states. The row of the asset being found, or of the register
+  asset of the picked 3D object, is highlighted.
 - Clicking a row looks for the asset in the open scene only (the same instance first, then
   its name or tag) and shows "Finding <name> in the 3D scene…" over the 3D area. When it is
   found the camera flies to it and it is picked with its callout. When it is not, a card over
@@ -90,7 +90,7 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   clearing the pick, changing the scene, switching to the List or opening an asset closes it.
 - The asset page header has "Show in 3D". From the 3D view the page's "Assets"
   breadcrumb returns to the 3D view with the asset still picked.
-- Host-synced: the scene, the pick, the asset being found, the asset search, X-ray, the trend chart opened from the
+- Host-synced: the scene, the pick, the asset being found, X-ray, the trend chart opened from the
   callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
   together with the pick or the asset being found.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the

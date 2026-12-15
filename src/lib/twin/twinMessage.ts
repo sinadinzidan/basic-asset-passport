@@ -7,25 +7,6 @@ import {
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from '../../constants/time';
 import { formatCount } from '../countBadge';
 
-type AssetListCount = {
-  count: number;
-  hasMore: boolean;
-  hasSearch: boolean;
-};
-
-const pluralize = (count: number, singular: string, plural: string): string =>
-  `${formatCount(count)} ${count === 1 ? singular : plural}`;
-
-export const formatAssetListMessage = ({ count, hasMore, hasSearch }: AssetListCount): string => {
-  if (hasSearch) {
-    return hasMore ? `First ${formatCount(count)} matches` : pluralize(count, 'match', 'matches');
-  }
-
-  return hasMore
-    ? `First ${formatCount(count)} assets, sorted by name`
-    : pluralize(count, 'asset', 'assets');
-};
-
 export const formatNoAssetMatchMessage = (search: string): string =>
   `No assets match “${search.trim()}”.`;
 

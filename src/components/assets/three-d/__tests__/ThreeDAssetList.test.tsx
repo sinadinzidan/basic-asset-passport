@@ -3,15 +3,15 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { makeAssetListItem } from '../../../../__mocks__/assets';
+import { makeAssetListItem, makeAssetPage } from '../../../../__mocks__/assets';
 import { makeMockClient } from '../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../__mocks__/QueryClientWrapper';
 import { AssetClientContext } from '../../../../hooks/assets/useAssetClient';
-import { UseAssetListContext, type AssetListService } from '../../../../hooks/assets/useAssetList';
+import { UseAssetsContext, type AssetPageService } from '../../../../hooks/assets/useAssets';
 import { DebounceContext, type DebounceDeps } from '../../../../hooks/general/useDebouncedCallback';
 import { NavigationStoreContext } from '../../../../hooks/general/useNavigationState';
-import type { AssetIdentifier, AssetPage } from '../../../../types/asset';
+import type { AssetIdentifier } from '../../../../types/asset';
 import { ThreeDAssetList } from '../ThreeDAssetList';
 
 const PUMP = makeAssetListItem({
@@ -30,7 +30,7 @@ describe(ThreeDAssetList.name, () => {
 
     expect(within(row).getByText('FLOC-1 · North Plant')).toBeInTheDocument();
     expect(within(row).getByText('Operating')).toBeInTheDocument();
-    expect(screen.getByText('2 assets')).toBeInTheDocument();
+    expect(screen.getByText('Page 1')).toBeInTheDocument();
   });
 
   it('names an asset without a name by its functional location', async () => {
@@ -42,18 +42,18 @@ describe(ThreeDAssetList.name, () => {
   });
 
   it('says it is loading the assets', () => {
-    renderList({ listAssetsByName: () => new Promise(() => undefined) });
+    renderList({ listAssets: () => new Promise(() => undefined) });
 
     expect(screen.getByText('Loading assets…')).toBeVisible();
   });
 
   it('shows why the assets could not be read and retries', async () => {
-    const listAssetsByName = vi
-      .fn<AssetListService['listAssetsByName']>()
+    const listAssets = vi
+      .fn<AssetPageService['listAssets']>()
       .mockRejectedValueOnce(new Error('403 Forbidden'))
-      .mockResolvedValue(makePage([PUMP]));
+      .mockResolvedValue(makeAssetPage([PUMP]));
 
-    renderList({ listAssetsByName });
+    renderList({ listAssets });
 
     expect(await screen.findByText('The assets could not be loaded.')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -62,21 +62,21 @@ describe(ThreeDAssetList.name, () => {
   });
 
   it('says when the register has no assets', async () => {
-    renderList({ listAssetsByName: () => Promise.resolve(makePage([])) });
+    renderList({ listAssets: () => Promise.resolve(makeAssetPage([])) });
 
     expect(await screen.findByText('There are no assets in the register.')).toBeVisible();
   });
 
   it('says when nothing matches the search', async () => {
-    renderList({ searchAssets: () => Promise.resolve(makePage([])) }, 'zzz');
+    renderList({ searchAssets: () => Promise.resolve(makeAssetPage([])) }, 'zzz');
 
     expect(await screen.findByText('No assets match “zzz”.')).toBeVisible();
   });
 
   it('searches once, after typing pauses', async () => {
     // Arrange
-    const searchAssets = vi.fn<AssetListService['searchAssets']>(() =>
-      Promise.resolve(makePage([PUMP])),
+    const searchAssets = vi.fn<AssetPageService['searchAssets']>(() =>
+      Promise.resolve(makeAssetPage([PUMP])),
     );
     const { store, flushTimers } = renderList({ searchAssets });
 
@@ -87,39 +87,52 @@ describe(ThreeDAssetList.name, () => {
     );
 
     // Assert
-    expect(store.getState().navigationState.twinAssetSearch).toBeUndefined();
+    expect(store.getState().navigationState.searchQuery).toBeUndefined();
     act(() => flushTimers());
-    expect(store.getState().navigationState.twinAssetSearch).toBe('pump');
+    expect(store.getState().navigationState.searchQuery).toBe('pump');
     await waitFor(() => expect(searchAssets).toHaveBeenCalledTimes(1));
     expect(searchAssets).toHaveBeenCalledWith('pump');
   });
 
-  it('does not offer more rows for a search', async () => {
-    renderList(
-      { searchAssets: () => Promise.resolve({ items: [PUMP], hasMore: true, nextCursor: null }) },
-      'pump',
-    );
+  it('says when a search has more matches than shown, without pages', async () => {
+    renderList({ searchAssets: () => Promise.resolve(makeAssetPage([PUMP], null, true)) }, 'pump');
 
-    expect(await screen.findByText('First 1 matches')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Show more assets' })).not.toBeInTheDocument();
+    expect(
+      await screen.findByText('Showing the first 100 matches. Refine the search to narrow them.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: '3D asset list pagination' })).toBeNull();
   });
 
-  it('offers more assets when the register has more', async () => {
-    const listAssetsByName = vi
-      .fn<AssetListService['listAssetsByName']>()
-      .mockResolvedValueOnce(makePage([PUMP], true))
-      .mockResolvedValueOnce(makePage([VALVE]));
+  it('pages through the register by cursor, as the list view does', async () => {
+    // Arrange
+    const listAssets = vi
+      .fn<AssetPageService['listAssets']>()
+      .mockResolvedValueOnce(makeAssetPage([PUMP], 'cursor-2'))
+      .mockResolvedValueOnce(makeAssetPage([VALVE]));
+    const { store } = renderList({ listAssets });
 
-    renderList({ listAssetsByName });
-    expect(await screen.findByText('First 1 assets, sorted by name')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Show more assets' }));
+    await screen.findByRole('button', { name: /Cooling Water Pump 1/ });
 
-    expect(await screen.findByText('2 assets')).toBeInTheDocument();
-    expect(listAssetsByName).toHaveBeenLastCalledWith(50, {
-      name: 'Cooling Water Pump 1',
-      externalId: 'FLOC-1',
-    });
-    expect(screen.queryByRole('button', { name: 'Show more assets' })).not.toBeInTheDocument();
+    // Act
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+
+    // Assert
+    expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
+    expect(screen.getByText('Page 2')).toBeInTheDocument();
+    expect(listAssets).toHaveBeenLastCalledWith('cursor-2');
+    expect(store.getState().navigationState.assetTableCursors).toEqual(['cursor-2']);
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+  });
+
+  it('offers the first page when a later page cannot be read', async () => {
+    const listAssets = vi
+      .fn<AssetPageService['listAssets']>()
+      .mockRejectedValue(new Error('408 Request Timeout'));
+    const { store } = renderList({ listAssets }, '', undefined, ['cursor-2']);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Go to first page' }));
+
+    expect(store.getState().navigationState).not.toHaveProperty('assetTableCursors');
   });
 
   it('finds the clicked asset in 3D', async () => {
@@ -163,15 +176,19 @@ describe(ThreeDAssetList.name, () => {
 });
 
 function renderList(
-  service: Partial<AssetListService> = {},
-  twinAssetSearch = '',
+  service: Partial<AssetPageService> = {},
+  searchQuery = '',
   selectedAsset?: AssetIdentifier,
+  assetTableCursors?: string[],
 ) {
-  const store = makeNavigationStore(twinAssetSearch ? { twinAssetSearch } : {});
+  const store = makeNavigationStore({
+    ...(searchQuery ? { searchQuery } : {}),
+    ...(assetTableCursors ? { assetTableCursors } : {}),
+  });
   const QueryWrapper = makeQueryClientWrapper();
-  const assetService: AssetListService = {
-    listAssetsByName: () => Promise.resolve(makePage([PUMP, VALVE])),
-    searchAssets: () => Promise.resolve(makePage([])),
+  const assetService: AssetPageService = {
+    listAssets: () => Promise.resolve(makeAssetPage([PUMP, VALVE])),
+    searchAssets: () => Promise.resolve(makeAssetPage([])),
     ...service,
   };
   const timers: Array<() => void> = [];
@@ -191,9 +208,9 @@ function renderList(
       <QueryWrapper>
         <NavigationStoreContext.Provider value={store}>
           <AssetClientContext.Provider value={makeMockClient()}>
-            <UseAssetListContext.Provider value={{ createAssetService: () => assetService }}>
+            <UseAssetsContext.Provider value={{ createAssetService: () => assetService }}>
               <DebounceContext.Provider value={debounce}>{children}</DebounceContext.Provider>
-            </UseAssetListContext.Provider>
+            </UseAssetsContext.Provider>
           </AssetClientContext.Provider>
         </NavigationStoreContext.Provider>
       </QueryWrapper>
@@ -205,8 +222,4 @@ function renderList(
     flushTimers: () => timers.splice(0).forEach((run) => run()),
     ...render(<ThreeDAssetList selectedAsset={selectedAsset} />, { wrapper: Wrapper }),
   };
-}
-
-function makePage(items: AssetPage['items'], hasMore = false): AssetPage {
-  return { items, nextCursor: null, hasMore };
 }

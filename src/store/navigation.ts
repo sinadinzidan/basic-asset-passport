@@ -25,7 +25,6 @@ export function createNavigationStore({
         twinScene,
         twinRevisionId,
         twinNodeId,
-        twinAssetSearch,
         isTwinGhost,
         threeDAsset,
         twinDiagram,
@@ -46,7 +45,6 @@ export function createNavigationStore({
         ...(twinRevisionId !== undefined && twinNodeId !== undefined
           ? { twinRevisionId, twinNodeId }
           : {}),
-        ...(twinAssetSearch ? { twinAssetSearch } : {}),
         ...(isTwinGhost ? { isTwinGhost } : {}),
         ...(threeDAsset ? { threeDAsset } : {}),
         ...(twinDiagram ? { twinDiagram } : {}),
@@ -116,7 +114,6 @@ export function createNavigationStore({
             twinScene,
             twinRevisionId: undefined,
             twinNodeId: undefined,
-            twinAssetSearch: undefined,
             timeseriesChart: undefined,
             twinDiagram: undefined,
           });
@@ -133,11 +130,6 @@ export function createNavigationStore({
             twinDiagram: undefined,
           });
         },
-        changeTwinAssetSearch: (twinAssetSearch) => {
-          if (twinAssetSearch === (get().navigationState.twinAssetSearch ?? '')) return;
-
-          update({ twinAssetSearch });
-        },
         changeTwinGhost: (isGhost) => {
           if (isGhost === Boolean(get().navigationState.isTwinGhost)) return;
 
@@ -152,7 +144,6 @@ export function createNavigationStore({
             threeDAsset: assetIdentifier,
             twinRevisionId: undefined,
             twinNodeId: undefined,
-            twinAssetSearch: undefined,
           }),
         findAssetInThreeD: (assetIdentifier) =>
           update({

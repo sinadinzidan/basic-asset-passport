@@ -388,12 +388,11 @@ describe(createNavigationStore.name, () => {
     });
   });
 
-  it('changes the scene, reports it and clears the pick and the asset search', () => {
+  it('changes the scene, reports it and clears the pick', () => {
     const store = makeStore({
       twinScene: 'scene:a',
       twinRevisionId: 4,
       twinNodeId: 9,
-      twinAssetSearch: 'pump',
     });
 
     store.getState().actions.changeTwinScene('scene:b');
@@ -441,24 +440,6 @@ describe(createNavigationStore.name, () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('changes the asset search of the 3D view and leaves a cleared one out', () => {
-    const store = makeStore();
-
-    store.getState().actions.changeTwinAssetSearch('pump');
-    expect(store.getState().navigationState.twinAssetSearch).toBe('pump');
-
-    store.getState().actions.changeTwinAssetSearch('');
-    expect(store.getState().navigationState).not.toHaveProperty('twinAssetSearch');
-  });
-
-  it('does not report an asset search that did not change', () => {
-    const store = makeStore({ twinAssetSearch: 'pump' });
-
-    store.getState().actions.changeTwinAssetSearch('pump');
-
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
   it('turns X-ray on and leaves the flag out when it is off', () => {
     const store = makeStore();
 
@@ -477,12 +458,11 @@ describe(createNavigationStore.name, () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('shows an asset in 3D: opens the view, keeps it pending and clears the pick and the search', () => {
+  it('shows an asset in 3D: opens the view, keeps it pending and clears the pick', () => {
     const store = makeStore({
       twinScene: 'scene:a',
       twinRevisionId: 4,
       twinNodeId: 9,
-      twinAssetSearch: 'pump',
     });
 
     store.getState().actions.showAssetInThreeD(selectedAsset);
@@ -529,11 +509,11 @@ describe(createNavigationStore.name, () => {
     });
   });
 
-  it('finds a register asset in 3D, keeping the asset search and the scene', () => {
+  it('finds a register asset in 3D, keeping the register page and the scene', () => {
     const store = makeStore({
       assetsView: AssetsView.THREE_D,
       twinScene: 'scene:a',
-      twinAssetSearch: 'pump',
+      assetTableCursors: ['cursor-2'],
       twinRevisionId: 4,
       twinNodeId: 9,
       twinDiagram: { space: 'file-space', externalId: 'PID-1', page: 1 },
@@ -546,7 +526,7 @@ describe(createNavigationStore.name, () => {
       ...FIRST_PAGE_STATE,
       assetsView: AssetsView.THREE_D,
       twinScene: 'scene:a',
-      twinAssetSearch: 'pump',
+      assetTableCursors: ['cursor-2'],
       threeDAsset: selectedAsset,
     });
   });

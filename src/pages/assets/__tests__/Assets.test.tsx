@@ -32,7 +32,6 @@ import { TimeseriesClientContext } from '../../../hooks/assets/timeseries/useTim
 import { AssetClientContext } from '../../../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../../../hooks/assets/useAssetDetails';
 import { UseAssetDetailsTabCountsContext } from '../../../hooks/assets/useAssetDetailsTabCounts';
-import { UseAssetListContext } from '../../../hooks/assets/useAssetList';
 import { UseAssetsContext, type AssetPageService } from '../../../hooks/assets/useAssets';
 import { UseAssetSummaryContext } from '../../../hooks/assets/useAssetSummary';
 import { DebounceContext, type DebounceDeps } from '../../../hooks/general/useDebouncedCallback';
@@ -72,12 +71,8 @@ describe(Assets.name, () => {
         findPassportAsset: () => Promise.resolve(selectedAsset),
       }),
     };
-    const assetList = {
-      createAssetService: () => ({
-        listAssetsByName: () => Promise.resolve(makeLimitedList([REGISTER_PUMP])),
-        searchAssets: () => Promise.resolve(makeAssetPage([])),
-      }),
-    };
+
+    vi.mocked(assetsContext.listAssets).mockResolvedValue(makeAssetPage([REGISTER_PUMP]));
 
     return render(
       <ThreeDClientContext.Provider value={makeMockThreeDContext()}>
@@ -88,9 +83,7 @@ describe(Assets.name, () => {
             <UseTwinSceneContextContext.Provider value={models}>
               <UsePassportAssetContext.Provider value={lookups}>
                 <DiagramContext.Provider value={{ repository: makeMockDiagramRepository() }}>
-                  <UseAssetListContext.Provider value={assetList}>
-                    <AssetsWithState api={api} initialState={initialState} />
-                  </UseAssetListContext.Provider>
+                  <AssetsWithState api={api} initialState={initialState} />
                 </DiagramContext.Provider>
               </UsePassportAssetContext.Provider>
             </UseTwinSceneContextContext.Provider>
