@@ -860,6 +860,34 @@ describe(`${makeMockAssetContext.name} sorting and paging`, () => {
     expect(page.nextCursor).toEqual({});
   });
 
+  it('reads the register by name a page at a time from the last row shown', async () => {
+    // Arrange
+    const service = createAssetService(makeMockAssetContext(0));
+    const { items: everyAsset } = await service.listAssetsByName(1000);
+    const pages: AssetListItem[][] = [];
+
+    // Act
+    let page = await service.listAssetsByName(10);
+
+    pages.push(page.items);
+
+    while (page.hasMore) {
+      const last = page.items[page.items.length - 1];
+
+      page = await service.listAssetsByName(
+        10,
+        last ? { name: last.name, externalId: last.externalId } : undefined,
+      );
+      pages.push(page.items);
+    }
+
+    // Assert
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.flat().map((asset) => asset.externalId)).toEqual(
+      everyAsset.map((asset) => asset.externalId),
+    );
+  });
+
   it('sorts notes by their created-at property, the newest first', async () => {
     const client = makeMockAssetContext(0);
 

@@ -30,8 +30,10 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   scene without CAD models show their own states; load errors show the reason
   and Retry.
 - A left side panel, "Assets", lists every asset in the register, sorted by name on the
-  server (so "Pump 11" comes before "Pump 6"), 50 at a time with "Show more assets", and a
-  "Search assets" search over the register. Each row shows the asset's name, its functional
+  server (so "Pump 11" comes before "Pump 6"), 50 at a time. "Show more assets" reads only the
+  next 50, the assets after the last name shown, and keeps the rows already read. A "Search
+  assets" search over the register runs once typing pauses (or on Enter) and shows the first
+  100 matches, without "Show more assets". Each row shows the asset's name, its functional
   location and plant, and its status; arrow keys move between rows. The footer counts the
   rows ("25 assets", "First 50 assets, sorted by name", "3 matches"). Loading, failure (with
   the reason and Retry), an empty register and no matches have their own states. The row of

@@ -13,9 +13,8 @@ import { TimeseriesClientContext } from '../hooks/assets/timeseries/useTimeserie
 import { UseTimeseriesTrendsContext } from '../hooks/assets/timeseries/useTimeseriesTrends';
 import { AssetClientContext } from '../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../hooks/assets/useAssetDetails';
-import { UseAssetListContext } from '../hooks/assets/useAssetList';
+import { UseAssetListContext, type AssetListService } from '../hooks/assets/useAssetList';
 import { NavigationStoreContext } from '../hooks/general/useNavigationState';
-import type { AssetService } from '../services/assets/asset';
 import type { AssetDetailsService } from '../services/assets/assetDetails';
 import type { AssetDiagramRepository } from '../services/assets/diagrams/assetDiagramRepository';
 import type { PassportAssetLookupService } from '../services/assets/three-d/passportAssetLookup';
@@ -27,6 +26,7 @@ import type { NavigationStore } from '../types/navigation';
 import type { ThreeDContextType } from '../types/threeDContext';
 import type { TimeseriesContextType } from '../types/timeseries';
 
+import { makeAssetPage } from './assets';
 import { makeMockClient } from './cogniteClient';
 import { makeLimitedList } from './lists';
 import { makeNavigationStore } from './navigation';
@@ -37,7 +37,7 @@ export type ThreeDTestOptions = {
   sceneRepository?: Partial<SceneRepository>;
   modelRepository?: Partial<ThreeDModelRepository>;
   assetDetailsService?: Partial<AssetDetailsService>;
-  assetListService?: Partial<Pick<AssetService, 'listAssetsByName'>>;
+  assetListService?: Partial<AssetListService>;
   passportAssetLookup?: Partial<PassportAssetLookupService>;
   timeseriesService?: Partial<AssetTimeseriesService>;
   timeseriesClient?: TimeseriesContextType;
@@ -74,8 +74,9 @@ export function makeThreeDWrapper({
   };
 
   const assetList = {
-    createAssetService: () => ({
+    createAssetService: (): AssetListService => ({
       listAssetsByName: () => Promise.resolve(makeLimitedList<AssetListItem>()),
+      searchAssets: () => Promise.resolve(makeAssetPage([])),
       ...assetListService,
     }),
   };

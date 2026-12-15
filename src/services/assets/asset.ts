@@ -1,4 +1,4 @@
-import type { ViewDefinition } from '@cognite/sdk';
+import type { FilterDefinition, ViewDefinition } from '@cognite/sdk';
 
 import { MODEL } from '../../config/model';
 import {
@@ -7,10 +7,10 @@ import {
   ASSET_SEARCH_LIMIT,
   ASSET_SEARCH_PROPERTIES,
 } from '../../constants/assets';
-import { INSTANCE_TYPE_NODE } from '../../constants/cdfApi';
+import { INSTANCE_TYPE_NODE, NODE_EXTERNAL_ID_PROPERTY } from '../../constants/cdfApi';
 import { getRequestLimit, toLimitedList } from '../../lib/limitedList';
 import { AssetListPropertiesSchema } from '../../schemas/asset';
-import type { AssetListItem, AssetPage } from '../../types/asset';
+import type { AssetListItem, AssetListPosition, AssetPage } from '../../types/asset';
 import type { AssetContextType } from '../../types/assetContext';
 import type { LimitedList } from '../../types/list';
 
@@ -19,6 +19,7 @@ import {
   findAssetPassportView,
   getNodeViewProperties,
   isNodeInstance,
+  toViewPropertyPath,
   toViewReference,
   type NodeInstance,
 } from './viewHelpers';
@@ -26,7 +27,10 @@ import {
 export interface AssetService {
   listAssets(cursor?: string): Promise<AssetPage>;
   searchAssets(searchText: string): Promise<AssetPage>;
-  listAssetsByName(limit: number, searchText: string): Promise<LimitedList<AssetListItem>>;
+  listAssetsByName(
+    pageSize: number,
+    after?: AssetListPosition,
+  ): Promise<LimitedList<AssetListItem>>;
 }
 
 class CdfAssetService implements AssetService {
@@ -79,34 +83,19 @@ class CdfAssetService implements AssetService {
   };
 
   listAssetsByName = async (
-    limit: number,
-    searchText: string,
+    pageSize: number,
+    after?: AssetListPosition,
   ): Promise<LimitedList<AssetListItem>> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
     const viewReference = toViewReference(assetView);
-    const query = searchText.trim();
-
-    if (query) {
-      const response = await this.client.instances.search({
-        view: viewReference,
-        query,
-        instanceType: INSTANCE_TYPE_NODE,
-        properties: [...ASSET_SEARCH_PROPERTIES],
-        limit: getRequestLimit(limit),
-      });
-
-      return toLimitedList(
-        response.items.filter(isNodeInstance).map((node) => toAssetListItem(node, assetView)),
-        limit,
-      );
-    }
+    const hasData: FilterDefinition = { hasData: [viewReference] };
 
     const response = await this.client.instances.query({
       with: {
         assets: {
-          nodes: { filter: { hasData: [viewReference] } },
+          nodes: { filter: after ? { and: [hasData, afterPosition(assetView, after)] } : hasData },
           sort: sortByName(assetView),
-          limit: getRequestLimit(limit),
+          limit: getRequestLimit(pageSize),
         },
       },
       select: {
@@ -120,7 +109,7 @@ class CdfAssetService implements AssetService {
       (response.items.assets ?? [])
         .filter(isNodeInstance)
         .map((node) => toAssetListItem(node, assetView)),
-      limit,
+      pageSize,
     );
   };
 }
@@ -134,5 +123,29 @@ function toAssetListItem(node: NodeInstance, assetView: ViewDefinition): AssetLi
     space: node.space,
     externalId: node.externalId,
     ...AssetListPropertiesSchema.parse(getNodeViewProperties(node, assetView) ?? {}),
+  };
+}
+
+function afterPosition(
+  view: ViewDefinition,
+  { name, externalId }: AssetListPosition,
+): FilterDefinition {
+  const afterExternalId: FilterDefinition = {
+    range: { property: [INSTANCE_TYPE_NODE, NODE_EXTERNAL_ID_PROPERTY], gt: externalId },
+  };
+
+  if (!(MODEL.properties.asset.name in view.properties)) return afterExternalId;
+
+  const namePath = toViewPropertyPath(view, MODEL.properties.asset.name);
+  const hasNoName: FilterDefinition = { not: { exists: { property: namePath } } };
+
+  if (name === null) return { and: [hasNoName, afterExternalId] };
+
+  return {
+    or: [
+      { range: { property: namePath, gt: name } },
+      { and: [{ equals: { property: namePath, value: name } }, afterExternalId] },
+      hasNoName,
+    ],
   };
 }

@@ -75,6 +75,7 @@ describe(Assets.name, () => {
     const assetList = {
       createAssetService: () => ({
         listAssetsByName: () => Promise.resolve(makeLimitedList([REGISTER_PUMP])),
+        searchAssets: () => Promise.resolve(makeAssetPage([])),
       }),
     };
 

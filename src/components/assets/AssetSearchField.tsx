@@ -5,12 +5,22 @@ import { ASSET_SEARCH_DEBOUNCE_MS } from '../../constants/assets';
 import { ENTER_KEY } from '../../constants/keyboard';
 import { useDebouncedCallback } from '../../hooks/general/useDebouncedCallback';
 
+const DEFAULT_LABEL = 'Search assets';
+const DEFAULT_PLACEHOLDER = 'Search name, description or plant';
+
 type AssetSearchFieldProps = {
   value: string;
   onChange: (searchText: string) => void;
+  label?: string;
+  placeholder?: string;
 };
 
-export function AssetSearchField({ value, onChange }: AssetSearchFieldProps) {
+export function AssetSearchField({
+  value,
+  onChange,
+  label = DEFAULT_LABEL,
+  placeholder = DEFAULT_PLACEHOLDER,
+}: AssetSearchFieldProps) {
   const apply = useDebouncedCallback(onChange, ASSET_SEARCH_DEBOUNCE_MS);
 
   const [draft, setDraft] = useState(value);
@@ -42,11 +52,11 @@ export function AssetSearchField({ value, onChange }: AssetSearchFieldProps) {
 
   return (
     <Search
-      aria-label="Search assets"
+      aria-label={label}
       onChange={handleChange}
       onClear={handleClear}
       onKeyDown={handleKeyDown}
-      placeholder="Search name, description or plant"
+      placeholder={placeholder}
       value={draft}
     />
   );

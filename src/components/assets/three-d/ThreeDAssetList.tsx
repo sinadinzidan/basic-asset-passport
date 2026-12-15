@@ -1,5 +1,4 @@
-import { Search } from '@cognite/aura/components/search';
-import { useRef, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 
 import { ARROW_DOWN_KEY } from '../../../constants/keyboard';
 import {
@@ -21,6 +20,7 @@ import { getNextListIndex } from '../../../lib/listNavigation';
 import { formatAssetListMessage, formatNoAssetMatchMessage } from '../../../lib/twin/twinMessage';
 import type { AssetIdentifier, AssetListItem } from '../../../types/asset';
 import { LoadingNotice, RetryAlert, ShowMoreButton, StatusPill } from '../../general';
+import { AssetSearchField } from '../AssetSearchField';
 
 type ThreeDAssetListProps = {
   selectedAsset?: AssetIdentifier;
@@ -34,6 +34,7 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
     changeSearch,
     assets,
     hasMore,
+    canShowMore,
     isLoadingMore,
     error,
     isFetching,
@@ -50,14 +51,6 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
 
   function listButtons(): HTMLButtonElement[] {
     return Array.from(listReference.current?.querySelectorAll('button[aria-pressed]') ?? []);
-  }
-
-  function handleSearchChange(event: ChangeEvent<HTMLInputElement>): void {
-    changeSearch(event.target.value);
-  }
-
-  function handleSearchClear(): void {
-    changeSearch('');
   }
 
   function handleEnterList(event: KeyboardEvent<HTMLDivElement>): void {
@@ -90,12 +83,11 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
           <h2 className="text-base font-semibold">{ASSETS_PANEL_TITLE}</h2>
           <p className="text-sm text-muted-foreground">{ASSETS_PANEL_DESCRIPTION}</p>
         </div>
-        <Search
-          placeholder={ASSET_SEARCH_PLACEHOLDER}
-          aria-label={ASSET_SEARCH_LABEL}
+        <AssetSearchField
           value={search}
-          onChange={handleSearchChange}
-          onClear={handleSearchClear}
+          onChange={changeSearch}
+          label={ASSET_SEARCH_LABEL}
+          placeholder={ASSET_SEARCH_PLACEHOLDER}
         />
       </div>
       {isPending ? <LoadingNotice message={ASSET_LIST_LOADING_MESSAGE} /> : null}
@@ -127,7 +119,7 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
               onSelect={findAsset}
             />
           ))}
-          {hasMore ? (
+          {canShowMore ? (
             <li className="px-5 py-3">
               <ShowMoreButton
                 label={SHOW_MORE_ASSETS_LABEL}
