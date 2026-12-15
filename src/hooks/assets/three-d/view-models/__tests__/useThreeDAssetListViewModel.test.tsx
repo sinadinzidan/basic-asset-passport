@@ -7,6 +7,7 @@ import { makeAssetListItem, makeAssetPage } from '../../../../../__mocks__/asset
 import { makeMockClient } from '../../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../../__mocks__/QueryClientWrapper';
+import { ASSET_LIST_PAGE_SIZE } from '../../../../../constants/threeD';
 import type { NavigationState, NavigationStore } from '../../../../../types/navigation';
 import { NavigationStoreContext } from '../../../../general/useNavigationState';
 import { AssetClientContext } from '../../../useAssetClient';
@@ -36,33 +37,30 @@ describe(useThreeDAssetListViewModel.name, () => {
     expect(result.current.assets).toEqual([]);
   });
 
-  it('lists the first page of the register, as the list view does', async () => {
+  it('lists the first page of the register by cursor, without a sort', async () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
 
-    expect(service.listAssets).toHaveBeenCalledWith(undefined);
-    expect(result.current.pageNumber).toBe(1);
-    expect(result.current.hasNextPage).toBe(true);
+    expect(service.listAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE);
+    expect(result.current.canSeeMore).toBe(true);
   });
 
-  it('reads the next page from its cursor and saves the page', async () => {
+  it('adds the next page below on see more', async () => {
     // Arrange
     vi.mocked(service.listAssets)
       .mockResolvedValueOnce(makeAssetPage([PUMP], 'cursor-2'))
       .mockResolvedValueOnce(makeAssetPage([VALVE]));
     const { result } = renderViewModel();
 
-    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+    await waitFor(() => expect(result.current.canSeeMore).toBe(true));
 
     // Act
-    act(() => result.current.goToNextPage());
+    act(() => result.current.seeMore());
 
     // Assert
-    await waitFor(() => expect(result.current.assets).toEqual([VALVE]));
-    expect(service.listAssets).toHaveBeenLastCalledWith('cursor-2');
-    expect(result.current.pageNumber).toBe(2);
-    expect(store.getState().navigationState.assetTableCursors).toEqual(['cursor-2']);
+    await waitFor(() => expect(result.current.assets).toEqual([PUMP, VALVE]));
+    expect(service.listAssets).toHaveBeenLastCalledWith('cursor-2', ASSET_LIST_PAGE_SIZE);
   });
 
   it('searches with the register search and saves a new one', async () => {

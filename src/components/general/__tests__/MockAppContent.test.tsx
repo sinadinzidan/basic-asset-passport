@@ -61,10 +61,7 @@ describe(MockAppContent.name, () => {
     renderContent();
     await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
 
-    const pager = await screen.findByRole('navigation', { name: '3D asset list pagination' });
-
-    expect(within(pager).getByText('Page 1')).toBeInTheDocument();
-    expect(within(pager).getByRole('button', { name: 'Next page' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: /^Flare Knock-out Drum 25/ })).toBeVisible();
     expect(await screen.findByText('1 model · 20 assets')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: FIRST_ASSET_BUTTON })).toBeInTheDocument();
   });

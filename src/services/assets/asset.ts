@@ -22,14 +22,17 @@ import {
 } from './viewHelpers';
 
 export interface AssetService {
-  listAssets(cursor?: string): Promise<AssetPage>;
+  listAssets(cursor?: string, pageSize?: number): Promise<AssetPage>;
   searchAssets(searchText: string): Promise<AssetPage>;
 }
 
 class CdfAssetService implements AssetService {
   constructor(private readonly client: AssetContextType) {}
 
-  listAssets = async (cursor?: string): Promise<AssetPage> => {
+  listAssets = async (
+    cursor?: string,
+    pageSize: number = ASSET_QUERY_LIMIT,
+  ): Promise<AssetPage> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
     const viewReference = toViewReference(assetView);
 
@@ -38,7 +41,7 @@ class CdfAssetService implements AssetService {
       with: {
         assets: {
           nodes: { filter: { hasData: [viewReference] } },
-          limit: ASSET_QUERY_LIMIT,
+          limit: pageSize,
         },
       },
       select: {

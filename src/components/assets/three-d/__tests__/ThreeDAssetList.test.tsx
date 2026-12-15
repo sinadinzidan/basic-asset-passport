@@ -30,7 +30,7 @@ describe(ThreeDAssetList.name, () => {
 
     expect(within(row).getByText('FLOC-1 · North Plant')).toBeInTheDocument();
     expect(within(row).getByText('Operating')).toBeInTheDocument();
-    expect(screen.getByText('Page 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument();
   });
 
   it('names an asset without a name by its functional location', async () => {
@@ -100,39 +100,46 @@ describe(ThreeDAssetList.name, () => {
     expect(
       await screen.findByText('Showing the first 100 matches. Refine the search to narrow them.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: '3D asset list pagination' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument();
   });
 
-  it('pages through the register by cursor, as the list view does', async () => {
+  it('adds the next assets below on see more, read by cursor', async () => {
     // Arrange
     const listAssets = vi
       .fn<AssetPageService['listAssets']>()
       .mockResolvedValueOnce(makeAssetPage([PUMP], 'cursor-2'))
       .mockResolvedValueOnce(makeAssetPage([VALVE]));
-    const { store } = renderList({ listAssets });
 
+    renderList({ listAssets });
     await screen.findByRole('button', { name: /Cooling Water Pump 1/ });
 
     // Act
-    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await userEvent.click(screen.getByRole('button', { name: 'See more' }));
 
     // Assert
     expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
-    expect(screen.getByText('Page 2')).toBeInTheDocument();
-    expect(listAssets).toHaveBeenLastCalledWith('cursor-2');
-    expect(store.getState().navigationState.assetTableCursors).toEqual(['cursor-2']);
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Cooling Water Pump 1/ })).toBeVisible();
+    expect(listAssets).toHaveBeenLastCalledWith('cursor-2', 50);
+    expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument();
   });
 
-  it('offers the first page when a later page cannot be read', async () => {
+  it('keeps the loaded assets and offers a retry when more cannot be read', async () => {
     const listAssets = vi
       .fn<AssetPageService['listAssets']>()
-      .mockRejectedValue(new Error('408 Request Timeout'));
-    const { store } = renderList({ listAssets }, '', undefined, ['cursor-2']);
+      .mockResolvedValueOnce(makeAssetPage([PUMP], 'cursor-2'))
+      .mockRejectedValueOnce(new Error('408 Request Timeout'))
+      .mockResolvedValueOnce(makeAssetPage([VALVE]));
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Go to first page' }));
+    renderList({ listAssets });
+    await userEvent.click(await screen.findByRole('button', { name: 'See more' }));
 
-    expect(store.getState().navigationState).not.toHaveProperty('assetTableCursors');
+    expect(await screen.findByText('The assets could not be loaded.')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Cooling Water Pump 1/ })).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
+    expect(listAssets).toHaveBeenLastCalledWith('cursor-2', 50);
   });
 
   it('finds the clicked asset in 3D', async () => {
@@ -179,12 +186,8 @@ function renderList(
   service: Partial<AssetPageService> = {},
   searchQuery = '',
   selectedAsset?: AssetIdentifier,
-  assetTableCursors?: string[],
 ) {
-  const store = makeNavigationStore({
-    ...(searchQuery ? { searchQuery } : {}),
-    ...(assetTableCursors ? { assetTableCursors } : {}),
-  });
+  const store = makeNavigationStore(searchQuery ? { searchQuery } : {});
   const QueryWrapper = makeQueryClientWrapper();
   const assetService: AssetPageService = {
     listAssets: () => Promise.resolve(makeAssetPage([PUMP, VALVE])),

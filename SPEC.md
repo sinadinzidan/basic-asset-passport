@@ -29,15 +29,16 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   with the project's CDF scenes (first scene by default). "No scenes found" and a
   scene without CAD models show their own states; load errors show the reason
   and Retry.
-- A left side panel, "Assets", lists the register the same way as the List view and shares its
-  state: the same pages of 10 read by cursor (unsorted, so no full-register sort on the server)
-  with Previous / Page N / Next, and the same "Search assets" search (it runs once typing pauses
-  or on Enter and shows the first 100 matches, without pages, saying so when there are more).
-  Switching between List and 3D keeps the page and the search. Each row shows the asset's name,
-  its functional location and plant, and its status; arrow keys move between rows. Loading,
-  failure (with the reason and Retry, plus "Go to first page" on a later page), an empty register
-  and no matches have their own states. The row of the asset being found, or of the register
-  asset of the picked 3D object, is highlighted.
+- A left side panel, "Assets", lists the register 50 at a time, read by cursor without a sort
+  (so CDF never sorts the whole register). "See more" at the end of the list reads only the next
+  50 and adds them below; when that read fails, the loaded assets stay with the reason and Retry,
+  which reads that page again. It shares the List view's "Search assets" search (it runs once
+  typing pauses or on Enter and shows the first 100 matches, without "See more", saying so when
+  there are more), so switching between List and 3D keeps the search. Each row shows the asset's
+  name, its functional location and plant, and its status; arrow keys move between rows. Loading,
+  a failed first read (with the reason and Retry), an empty register and no matches have their own
+  states. The row of the asset being found, or of the register asset of the picked 3D object, is
+  highlighted.
 - Clicking a row looks for the asset in the open scene only (the same instance first, then
   its name or tag) and shows "Finding <name> in the 3D scene…" over the 3D area. When it is
   found the camera flies to it and it is picked with its callout. When it is not, a card over

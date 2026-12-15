@@ -63,6 +63,17 @@ describe('listAssets', () => {
     expect(query).toHaveBeenCalledWith(expect.objectContaining({ cursors: { assets: 'page-2' } }));
   });
 
+  it('reads the asked page size', async () => {
+    stubModelViews(client, [assetView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    await createAssetService(client).listAssets(undefined, 50);
+
+    expect(query.mock.calls[0]?.[0].with.assets).toEqual(expect.objectContaining({ limit: 50 }));
+  });
+
   it('fails the load when a property is not text, instead of showing it as missing', async () => {
     stubModelViews(client, [assetView]);
     const node = makeNodeInstance(

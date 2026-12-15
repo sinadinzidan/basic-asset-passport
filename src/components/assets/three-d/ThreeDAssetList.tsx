@@ -1,9 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
 
-import {
-  ASSET_SEARCH_TRUNCATED_MESSAGE,
-  ASSETS_LATER_PAGE_ERROR_DESCRIPTION,
-} from '../../../constants/assets';
+import { ASSET_SEARCH_TRUNCATED_MESSAGE } from '../../../constants/assets';
 import { ARROW_DOWN_KEY } from '../../../constants/keyboard';
 import {
   ASSET_LIST_EMPTY_MESSAGE,
@@ -14,8 +11,7 @@ import {
   ASSETS_PANEL_DESCRIPTION,
   ASSETS_PANEL_TITLE,
   CONNECTION_HINT,
-  ASSET_LIST_PAGINATION_LABEL,
-  GO_TO_FIRST_PAGE_LABEL,
+  SEE_MORE_ASSETS_LABEL,
 } from '../../../constants/threeD';
 import { useThreeDAssetListViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
 import { getStatusTone } from '../../../lib/assetStatus';
@@ -24,13 +20,7 @@ import { getInstanceKey } from '../../../lib/instanceKey';
 import { getNextListIndex } from '../../../lib/listNavigation';
 import { formatNoAssetMatchMessage } from '../../../lib/twin/twinMessage';
 import type { AssetIdentifier, AssetListItem } from '../../../types/asset';
-import {
-  CursorPagination,
-  GeneralButton,
-  LoadingNotice,
-  RetryAlert,
-  StatusPill,
-} from '../../general';
+import { LoadingNotice, RetryAlert, ShowMoreButton, StatusPill } from '../../general';
 import { AssetSearchField } from '../AssetSearchField';
 
 type ThreeDAssetListProps = {
@@ -45,22 +35,20 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
     searchQuery,
     isSearching,
     isSearchTruncated,
-    pageNumber,
-    isOnLaterPage,
-    hasNextPage,
+    canSeeMore,
+    isLoadingMore,
     error,
     isFetching,
     isPending,
     retry,
     changeSearchQuery,
-    goToNextPage,
-    goToPreviousPage,
-    goToFirstPage,
+    seeMore,
     findAsset,
   } = useThreeDAssetListViewModel();
   const listReference = useRef<HTMLUListElement>(null);
 
   const isReady = !isPending && !error;
+  const hasAssets = !isPending && assets.length > 0;
   const selectedKey = selectedAsset ? getInstanceKey(selectedAsset) : undefined;
 
   function listButtons(): HTMLButtonElement[] {
@@ -105,28 +93,21 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
         />
       </div>
       {isPending ? <LoadingNotice message={ASSET_LIST_LOADING_MESSAGE} /> : null}
-      {error ? (
-        <div className="flex flex-col items-start gap-3">
-          <RetryAlert
-            title={ASSET_LIST_FAILED_TITLE}
-            description={isOnLaterPage ? ASSETS_LATER_PAGE_ERROR_DESCRIPTION : CONNECTION_HINT}
-            reason={getErrorReason(error)}
-            isRetrying={isFetching}
-            onRetry={retry}
-          />
-          {isOnLaterPage ? (
-            <GeneralButton className="mx-5 mb-3" onClick={goToFirstPage} variant="outline">
-              {GO_TO_FIRST_PAGE_LABEL}
-            </GeneralButton>
-          ) : null}
-        </div>
+      {error && !hasAssets ? (
+        <RetryAlert
+          title={ASSET_LIST_FAILED_TITLE}
+          description={CONNECTION_HINT}
+          reason={getErrorReason(error)}
+          isRetrying={isFetching}
+          onRetry={retry}
+        />
       ) : null}
       {isReady && assets.length === 0 ? (
         <p className="px-5 py-3 text-sm text-muted-foreground">
           {isSearching ? formatNoAssetMatchMessage(searchQuery) : ASSET_LIST_EMPTY_MESSAGE}
         </p>
       ) : null}
-      {isReady && assets.length > 0 ? (
+      {hasAssets ? (
         <ul
           ref={listReference}
           onKeyDown={handleMoveInList}
@@ -140,25 +121,32 @@ export function ThreeDAssetList({ selectedAsset }: ThreeDAssetListProps) {
               onSelect={findAsset}
             />
           ))}
+          {error ? (
+            <li>
+              <RetryAlert
+                title={ASSET_LIST_FAILED_TITLE}
+                description={CONNECTION_HINT}
+                reason={getErrorReason(error)}
+                isRetrying={isFetching}
+                onRetry={retry}
+              />
+            </li>
+          ) : null}
+          {!error && canSeeMore ? (
+            <li className="px-5 py-3">
+              <ShowMoreButton
+                label={SEE_MORE_ASSETS_LABEL}
+                isLoading={isLoadingMore}
+                onShowMore={seeMore}
+              />
+            </li>
+          ) : null}
         </ul>
       ) : null}
       {isReady && isSearchTruncated ? (
         <p className="shrink-0 border-t border-default px-5 py-3 text-sm text-muted-foreground">
           {ASSET_SEARCH_TRUNCATED_MESSAGE}
         </p>
-      ) : null}
-      {isReady && !isSearching ? (
-        <div className="shrink-0 border-t border-default">
-          <CursorPagination
-            label={ASSET_LIST_PAGINATION_LABEL}
-            pageNumber={pageNumber}
-            hasPreviousPage={isOnLaterPage}
-            hasNextPage={hasNextPage}
-            isFetching={isFetching}
-            onPreviousPage={goToPreviousPage}
-            onNextPage={goToNextPage}
-          />
-        </div>
       ) : null}
     </section>
   );
