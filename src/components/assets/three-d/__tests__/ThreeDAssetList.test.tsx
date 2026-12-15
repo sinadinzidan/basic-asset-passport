@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@cognite/aura/components/tooltip';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -34,13 +35,17 @@ const CHILD = makeAssetListItem({ externalId: 'FLOC-3', name: 'Strainer 1' });
 const SECOND_CHILD = makeAssetListItem({ externalId: 'FLOC-4', name: 'Strainer 2' });
 
 describe(ThreeDAssetList.name, () => {
-  it('lists the top-level assets with functional location, plant and status', async () => {
+  it('lists the top-level assets with a status icon, functional location and plant', async () => {
     renderList();
 
     const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
 
-    expect(within(row).getByText('FLOC-1 · North Plant')).toBeInTheDocument();
-    expect(within(row).getByText('Operating')).toBeInTheDocument();
+    expect(within(row).getByText('FLOC-1')).toBeInTheDocument();
+    expect(within(row).getByText('North Plant')).toBeInTheDocument();
+    expect(within(row).getByRole('img', { name: 'Operating' })).toHaveAttribute(
+      'data-tone',
+      'active',
+    );
     expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument();
   });
 
@@ -382,7 +387,9 @@ function renderList(
             <UseAssetFeedContext.Provider value={{ createAssetService: () => assetService }}>
               <UsePlantNamesContext.Provider value={{ createAssetService: () => plants }}>
                 <UseChildAssetsContext.Provider value={{ createAssetService: () => children }}>
-                  <DebounceContext.Provider value={debounce}>{content}</DebounceContext.Provider>
+                  <DebounceContext.Provider value={debounce}>
+                    <TooltipProvider>{content}</TooltipProvider>
+                  </DebounceContext.Provider>
                 </UseChildAssetsContext.Provider>
               </UsePlantNamesContext.Provider>
             </UseAssetFeedContext.Provider>

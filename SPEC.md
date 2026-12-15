@@ -49,7 +49,10 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   index on `parent` (and on `plantName`). It shares the List view's "Search assets" search (it
   runs once typing pauses or on Enter and shows the first 100 matches as a flat list without
   chevrons or "See more", saying so when there are more), so switching between List and 3D keeps
-  the search. Each row shows the asset's name, its functional location and plant, and its status;
+  the search. Each row shows the asset's name with its status as an icon on the right (a
+  check for operating, a wrench for maintenance, a minus otherwise, coloured by tone, the status
+  named on hover and for screen readers), and under it the functional location with a pin icon
+  and the plant with a factory icon;
   arrow keys move between the asset rows. Loading, a failed first read (with the reason and
   Retry), an empty register and no matches have their own states. The row of the asset being
   found, or of the register asset of the picked 3D object, is highlighted.

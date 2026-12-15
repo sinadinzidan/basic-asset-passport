@@ -949,6 +949,19 @@
   --pill-text: var(--hud-neutral-ink);
 }
 
+/* A status shown as an icon takes the line colour of its tone. */
+.status-icon[data-tone='active'] {
+  color: var(--hud-line);
+}
+
+.status-icon[data-tone='warning'] {
+  color: var(--hud-warning-line);
+}
+
+.status-icon[data-tone='neutral'] {
+  color: var(--hud-neutral-line);
+}
+
 /* Status dot badges keep their dot-sized shape. */
 :is(.neon-stage, .hud-dialog, .hud-popover) [data-slot='badge'][class*='min-w-5'] {
   padding: 0 0.45rem;

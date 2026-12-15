@@ -20,5 +20,6 @@ export { PropertyGrid } from './PropertyGrid';
 export { RetryAlert } from './RetryAlert';
 export { ShowMoreButton } from './ShowMoreButton';
 export { StatTile } from './StatTile';
+export { StatusIcon } from './StatusIcon';
 export { StatusPill } from './StatusPill';
 export { ThemeModeToggle } from './ThemeModeToggle';

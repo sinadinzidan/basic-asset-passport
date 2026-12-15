@@ -1,9 +1,15 @@
 import { Loader } from '@cognite/aura/components/loader';
-import { IconChevronRight } from '@tabler/icons-react';
+import {
+  IconBuildingFactory2,
+  IconChevronRight,
+  IconMapPin,
+  type TablerIcon,
+} from '@tabler/icons-react';
 import { useRef, type KeyboardEvent } from 'react';
 
 import { ASSET_SEARCH_TRUNCATED_MESSAGE } from '../../../constants/assets';
 import { ARROW_DOWN_KEY } from '../../../constants/keyboard';
+import { FUNCTIONAL_LOCATION_LABEL } from '../../../constants/labels';
 import {
   ASSET_LIST_EMPTY_MESSAGE,
   ASSET_LIST_FAILED_TITLE,
@@ -31,15 +37,13 @@ import {
 } from '../../../lib/twin/twinMessage';
 import { cn } from '../../../lib/utils';
 import type { AssetIdentifier, AssetListItem } from '../../../types/asset';
-import { LoadingNotice, RetryAlert, ShowMoreButton, StatusPill } from '../../general';
+import { LoadingNotice, RetryAlert, ShowMoreButton, StatusIcon } from '../../general';
 import { AssetSearchField } from '../AssetSearchField';
 
 type ThreeDAssetListProps = {
   selectedAsset?: AssetIdentifier;
   sceneName?: string;
 };
-
-const DETAIL_SEPARATOR = ' · ';
 
 export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListProps) {
   const {
@@ -187,7 +191,6 @@ type ThreeDAssetNodeProps = {
 
 function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNodeProps) {
   const name = asset.name ?? asset.externalId;
-  const detail = [asset.externalId, asset.plantName].filter(Boolean).join(DETAIL_SEPARATOR);
   const isExpanded = tree?.isExpanded(asset) ?? false;
 
   function handleSelect(): void {
@@ -224,11 +227,18 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
             tree ? 'pl-1' : 'pl-5',
           )}
         >
-          <span className="w-full truncate font-medium">{name}</span>
-          <span className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="min-w-0 truncate text-muted-foreground">{detail}</span>
-            {asset.flocStatus ? (
-              <StatusPill status={asset.flocStatus} tone={getStatusTone(asset.flocStatus)} />
+          <span className="flex w-full items-center justify-between gap-3">
+            <span className="min-w-0 truncate font-medium">{name}</span>
+            <StatusIcon status={asset.flocStatus} tone={getStatusTone(asset.flocStatus)} />
+          </span>
+          <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+            <AssetFact
+              icon={IconMapPin}
+              label={FUNCTIONAL_LOCATION_LABEL}
+              value={asset.externalId}
+            />
+            {asset.plantName ? (
+              <AssetFact icon={IconBuildingFactory2} label={PLANT_LABEL} value={asset.plantName} />
             ) : null}
           </span>
         </button>
@@ -242,6 +252,22 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
         />
       ) : null}
     </li>
+  );
+}
+
+type AssetFactProps = {
+  icon: TablerIcon;
+  label: string;
+  value: string;
+};
+
+function AssetFact({ icon: Icon, label, value }: AssetFactProps) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span className="sr-only">{label}</span>
+      <span className="truncate">{value}</span>
+    </span>
   );
 }
 
