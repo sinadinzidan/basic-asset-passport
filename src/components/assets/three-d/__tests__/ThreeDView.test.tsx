@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoreApi } from 'zustand';
 
-import { makeInstanceDetails } from '../../../../__mocks__/assets';
+import { makeAssetListItem, makeInstanceDetails } from '../../../../__mocks__/assets';
 import { buildFakeTwinViewer } from '../../../../__mocks__/fakeTwinViewer';
 import { makeLimitedList } from '../../../../__mocks__/lists';
 import { makeNavigationStore } from '../../../../__mocks__/navigation';
@@ -64,10 +64,10 @@ describe(ThreeDView.name, () => {
     vi.restoreAllMocks();
   });
 
-  it('lists the scenes, the scene summary and the assets of the open scene', async () => {
+  it('lists the scenes, the scene summary and the register assets', async () => {
     renderView();
 
-    expect(await screen.findByRole('button', { name: /P-201A/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Export pump A/ })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Scene' })).toHaveTextContent('Offshore platform');
     expect(screen.getByText('1 model · 1 asset')).toBeInTheDocument();
   });
@@ -83,7 +83,7 @@ describe(ThreeDView.name, () => {
   it('puts the asset list on the side of the viewer', async () => {
     renderView();
 
-    const list = await screen.findByRole('region', { name: 'Find an asset or tag' });
+    const list = await screen.findByRole('region', { name: 'Assets' });
     const toolbar = await screen.findByRole('toolbar', { name: '3D view tools' });
 
     expect(list.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -94,7 +94,7 @@ describe(ThreeDView.name, () => {
 
     renderView({ findPassportAsset: vi.fn(() => Promise.resolve(passport)) });
 
-    await userEvent.click(await screen.findByRole('button', { name: /P-201A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
 
     const button = await screen.findByRole('button', { name: 'See more details' });
 
@@ -116,7 +116,7 @@ describe(ThreeDView.name, () => {
   it('pins the callout of an asset picked from the list and closes it again', async () => {
     renderView();
 
-    await userEvent.click(await screen.findByRole('button', { name: /P-201A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
 
     const callout = await screen.findByRole('group', { name: 'CDF asset P-201A' });
 
@@ -148,7 +148,7 @@ describe(ThreeDView.name, () => {
       },
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: /P-201A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
     await userEvent.click(
       await screen.findByRole('button', { name: 'Open Discharge pressure in the trend chart' }),
     );
@@ -165,7 +165,7 @@ describe(ThreeDView.name, () => {
   it('clears the pick with Escape', async () => {
     renderView();
 
-    await userEvent.click(await screen.findByRole('button', { name: /P-201A/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
     await screen.findByRole('group', { name: 'CDF asset P-201A' });
     await userEvent.click(screen.getByRole('button', { name: 'Fit the whole scene' }));
     await userEvent.keyboard('{Escape}');
@@ -206,10 +206,38 @@ describe(ThreeDView.name, () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByRole('button', { name: /P-201A/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Export pump A/ })).toBeInTheDocument();
   });
 
-  it('shows the notice for an asset that is not in the scene and dismisses it', async () => {
+  it('finds the clicked register asset in 3D and marks it in the list', async () => {
+    renderView({
+      findPassportAsset: () => Promise.resolve({ space: 'space', externalId: 'P-201A' }),
+    });
+
+    const row = await screen.findByRole('button', { name: /Export pump A/ });
+
+    await userEvent.click(row);
+
+    await waitFor(() => expect(store.getState().navigationState.twinNodeId).toBe(61));
+    expect(store.getState().navigationState).not.toHaveProperty('threeDAsset');
+    await waitFor(() => expect(row).toHaveAttribute('aria-pressed', 'true'));
+  });
+
+  it('says it is finding the asset while the scene loads', async () => {
+    modelRepository = {
+      loadContext: vi.fn<ThreeDModelRepository['loadContext']>(() => new Promise(() => undefined)),
+    };
+
+    renderView();
+    await userEvent.click(await screen.findByRole('button', { name: /Export pump A/ }));
+
+    expect(
+      await screen.findByRole('status', { name: 'Finding the asset in 3D' }),
+    ).toHaveTextContent('Finding P-201A in the 3D scene…');
+  });
+
+  it('says an asset is not in the scene, offers its P&ID and closes', async () => {
+    // Arrange
     store = makeNavigationStore({
       assetsView: AssetsView.THREE_D,
       threeDAsset: { space: 'space', externalId: 'NOT-HERE' },
@@ -227,13 +255,45 @@ describe(ThreeDView.name, () => {
 
     renderView();
 
-    expect(
-      await screen.findByText('Missing pump is not contextualized in the open 3D scene.'),
-    ).toBeInTheDocument();
+    // Act
+    const card = await screen.findByRole('article', { name: 'Finding the asset in 3D' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    // Assert
+    expect(
+      within(card).getByText('Missing pump is not contextualized in the open 3D scene.'),
+    ).toBeVisible();
+    expect(within(card).getByRole('button', { name: 'Show in P&ID' })).toBeInTheDocument();
+    expect(card.closest('[data-twin-overlay]')).not.toBeNull();
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Close' }));
 
     await waitFor(() => expect(store.getState().navigationState.threeDAsset).toBeUndefined());
+  });
+
+  it('opens the asset page of an asset that is not in the scene', async () => {
+    const missing = { space: 'space', externalId: 'NOT-HERE' };
+
+    store = makeNavigationStore({ assetsView: AssetsView.THREE_D, threeDAsset: missing });
+    renderView();
+
+    const card = await screen.findByRole('article', { name: 'Finding the asset in 3D' });
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Open asset' }));
+
+    expect(store.getState().navigationState.selectedAsset).toEqual(missing);
+  });
+
+  it('shows the error of the scene assets and retries', async () => {
+    vi.mocked(modelRepository.loadContext).mockRejectedValueOnce(new Error('403 Forbidden'));
+
+    renderView();
+
+    expect(
+      await screen.findByText('The assets linked to this scene could not be loaded.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('1 model · 1 asset')).toBeInTheDocument();
   });
 
   function renderView(
@@ -248,6 +308,9 @@ describe(ThreeDView.name, () => {
         assetDetailsService,
         passportAssetLookup,
         timeseriesService,
+        assetListService: {
+          listAssetsByName: () => Promise.resolve(makeLimitedList([REGISTER_PUMP])),
+        },
         store,
       }),
     });
@@ -255,3 +318,8 @@ describe(ThreeDView.name, () => {
 });
 
 const SCENE = makeTwinScene({ models: [makeTwinSceneModel(PLATFORM_MODEL)] });
+const REGISTER_PUMP = makeAssetListItem({
+  space: 'space',
+  externalId: 'P-201A',
+  name: 'Export pump A',
+});

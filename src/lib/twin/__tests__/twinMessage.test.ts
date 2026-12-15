@@ -1,70 +1,14 @@
 import {
-  formatAssetSearchMessage,
+  formatAssetListMessage,
+  formatFindingAssetMessage,
+  formatNoAssetMatchMessage,
   formatAssetInSceneMessage,
   formatAssetNotInSceneMessage,
-  formatMappedPartsMessage,
   formatNotInSceneMessage,
   formatOpenChartLabel,
   formatReadingAgeMessage,
   formatSceneSummaryMessage,
 } from '../twinMessage';
-
-describe(formatAssetSearchMessage.name, () => {
-  it('says how many of the model assets are listed before a search', () => {
-    expect(
-      formatAssetSearchMessage({
-        shownCount: 50,
-        matchCount: 1240,
-        assetCount: 1240,
-        hasSearch: false,
-        qualifier: 'contextualized',
-      }),
-    ).toBe('First 50 of 1,240 contextualized assets');
-  });
-
-  it('counts the model assets when all are listed', () => {
-    expect(
-      formatAssetSearchMessage({
-        shownCount: 1,
-        matchCount: 1,
-        assetCount: 1,
-        hasSearch: false,
-        qualifier: 'contextualized',
-      }),
-    ).toBe('1 contextualized asset');
-  });
-
-  it('says how many matches are listed', () => {
-    expect(
-      formatAssetSearchMessage({
-        shownCount: 50,
-        matchCount: 70,
-        assetCount: 1240,
-        hasSearch: true,
-        qualifier: 'contextualized',
-      }),
-    ).toBe('50 of 70 matches · 1,240 contextualized assets');
-  });
-
-  it('counts the matches when all are listed', () => {
-    expect(
-      formatAssetSearchMessage({
-        shownCount: 1,
-        matchCount: 1,
-        assetCount: 1240,
-        hasSearch: true,
-        qualifier: 'contextualized',
-      }),
-    ).toBe('1 match · 1,240 contextualized assets');
-  });
-});
-
-describe(formatMappedPartsMessage.name, () => {
-  it('counts the mapped parts', () => {
-    expect(formatMappedPartsMessage(1)).toBe('1 mapped part');
-    expect(formatMappedPartsMessage(3)).toBe('3 mapped parts');
-  });
-});
 
 describe(formatSceneSummaryMessage.name, () => {
   it('counts the models and assets of a scene', () => {
@@ -124,5 +68,30 @@ describe(formatReadingAgeMessage.name, () => {
 
   it('treats a reading from the future as just now', () => {
     expect(formatReadingAgeMessage(NOW + 5000, NOW)).toBe('just now');
+  });
+});
+
+describe(formatAssetListMessage.name, () => {
+  it.each([
+    [{ count: 1, hasMore: false, hasSearch: false }, '1 asset'],
+    [{ count: 12, hasMore: false, hasSearch: false }, '12 assets'],
+    [{ count: 50, hasMore: true, hasSearch: false }, 'First 50 assets, sorted by name'],
+    [{ count: 1, hasMore: false, hasSearch: true }, '1 match'],
+    [{ count: 3, hasMore: false, hasSearch: true }, '3 matches'],
+    [{ count: 50, hasMore: true, hasSearch: true }, 'First 50 matches'],
+  ])('describes %j as %s', (count, message) => {
+    expect(formatAssetListMessage(count)).toBe(message);
+  });
+});
+
+describe(formatNoAssetMatchMessage.name, () => {
+  it('quotes the trimmed search', () => {
+    expect(formatNoAssetMatchMessage(' pump ')).toBe('No assets match “pump”.');
+  });
+});
+
+describe(formatFindingAssetMessage.name, () => {
+  it('names the asset it is looking for', () => {
+    expect(formatFindingAssetMessage('Pump 1')).toBe('Finding Pump 1 in the 3D scene…');
   });
 });

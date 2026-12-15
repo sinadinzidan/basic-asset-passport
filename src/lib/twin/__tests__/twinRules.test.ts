@@ -1,5 +1,5 @@
 import type { TwinAsset, TwinAssetMapping } from '../../../types/twin';
-import { buildTwinAssets, compactTag, findAssetForTreeIndex, searchAssets } from '../twinRules';
+import { buildTwinAssets, compactTag, findAssetForTreeIndex } from '../twinRules';
 
 describe(buildTwinAssets.name, () => {
   it('gives each contextualized asset its largest mapped subtree and its details', () => {
@@ -60,51 +60,6 @@ describe(findAssetForTreeIndex.name, () => {
   it('finds nothing outside every mapping or without a part', () => {
     expect(findAssetForTreeIndex([skid, pump], mappings, 150)).toBeUndefined();
     expect(findAssetForTreeIndex([skid, pump], mappings, undefined)).toBeUndefined();
-  });
-});
-
-describe(searchAssets.name, () => {
-  const assets = [
-    buildAsset(1, 'P-201A', 10, 5),
-    buildAsset(2, 'P-201B', 20, 8),
-    buildAsset(3, 'Export pumps', 30, 90, 'Pump skid'),
-    buildAsset(4, 'V-101', 40, 4, 'Inlet separator'),
-  ];
-
-  it('lists every contextualized asset by name for an empty search', () => {
-    const { matches, total } = searchAssets(assets, ' ');
-
-    expect(matches.map((asset) => asset.name)).toEqual([
-      'Export pumps',
-      'P-201A',
-      'P-201B',
-      'V-101',
-    ]);
-    expect(total).toBe(4);
-  });
-
-  it('lists only the first ones of a long model, counting them all', () => {
-    expect(searchAssets(assets, '', 2)).toEqual({ matches: [assets[2], assets[0]], total: 4 });
-  });
-
-  it('matches tags with case and separators ignored, exact names first', () => {
-    expect(searchAssets(assets, 'p201a').matches.map((asset) => asset.assetKey)).toEqual(['1']);
-    expect(searchAssets(assets, 'p-201').matches.map((asset) => asset.assetKey)).toEqual([
-      '2',
-      '1',
-    ]);
-  });
-
-  it('ranks name matches before description matches', () => {
-    expect(searchAssets(assets, 'pump').matches.map((asset) => asset.assetKey)).toEqual(['3']);
-    expect(searchAssets(assets, 'separator').matches.map((asset) => asset.assetKey)).toEqual(['4']);
-  });
-
-  it('keeps only the first matches but counts them all', () => {
-    const { matches, total } = searchAssets(assets, 'p', 1);
-
-    expect(matches).toHaveLength(1);
-    expect(total).toBe(4);
   });
 });
 

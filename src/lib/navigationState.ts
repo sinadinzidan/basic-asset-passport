@@ -33,6 +33,9 @@ export function parseNavigationState(initialState: string | undefined): Navigati
   const hasThreeDPick =
     assetsView === AssetsView.THREE_D && twinRevisionId !== undefined && twinNodeId !== undefined;
 
+  const isFindingAsset =
+    (assetsView ?? DEFAULT_ASSETS_VIEW) === AssetsView.THREE_D && !selectedAsset && threeDAsset;
+
   return {
     selectedAsset,
     activeAssetTab,
@@ -47,10 +50,8 @@ export function parseNavigationState(initialState: string | undefined): Navigati
       : {}),
     ...(twinAssetSearch ? { twinAssetSearch } : {}),
     ...(parsed.data.isTwinGhost ? { isTwinGhost: true } : {}),
-    ...((assetsView ?? DEFAULT_ASSETS_VIEW) === AssetsView.THREE_D && !selectedAsset && threeDAsset
-      ? { threeDAsset }
-      : {}),
-    ...(twinDiagram && hasThreeDPick && !selectedAsset ? { twinDiagram } : {}),
+    ...(isFindingAsset ? { threeDAsset } : {}),
+    ...(twinDiagram && (hasThreeDPick || isFindingAsset) && !selectedAsset ? { twinDiagram } : {}),
   };
 }
 

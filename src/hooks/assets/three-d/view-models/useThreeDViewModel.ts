@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { MODEL } from '../../../../config/model';
+import { FindAssetStatus } from '../../../../enums/findAssetStatus';
 import { getPropertyValue } from '../../../../lib/assetProperties';
 import { resolveSceneAsset } from '../../../../lib/twin/resolveSceneAsset';
 import {
@@ -10,12 +11,12 @@ import {
   findSelectedAsset,
   toNodeSelection,
 } from '../../../../lib/twin/sceneRules';
-import { formatNotInSceneMessage } from '../../../../lib/twin/twinMessage';
-import { searchAssets } from '../../../../lib/twin/twinRules';
+import type { AssetIdentifier } from '../../../../types/asset';
 import type { TwinSceneAsset, TwinSceneContext, TwinSceneModel } from '../../../../types/scene';
 import type { TwinPick } from '../../../../types/twin';
 import { useNavigationState } from '../../../general/useNavigationState';
 import { useAssetDetails } from '../../useAssetDetails';
+import { usePassportAsset } from '../usePassportAsset';
 import { useTwinSceneContext } from '../useTwinSceneContext';
 import { useTwinScenes } from '../useTwinScenes';
 
@@ -25,17 +26,14 @@ export function useThreeDViewModel() {
   const twinScene = useNavigationState((store) => store.navigationState.twinScene);
   const twinRevisionId = useNavigationState((store) => store.navigationState.twinRevisionId);
   const twinNodeId = useNavigationState((store) => store.navigationState.twinNodeId);
-  const twinAssetSearch = useNavigationState(
-    (store) => store.navigationState.twinAssetSearch ?? '',
-  );
   const isGhosted = useNavigationState((store) => Boolean(store.navigationState.isTwinGhost));
   const threeDAsset = useNavigationState((store) => store.navigationState.threeDAsset);
   const {
     changeTwinScene,
     changeTwinPick,
-    changeTwinAssetSearch,
     changeTwinGhost,
     resolveThreeDAsset,
+    selectAsset: openAsset,
   } = useNavigationState((store) => store.actions);
 
   const scenesState = useTwinScenes();
@@ -50,7 +48,7 @@ export function useThreeDViewModel() {
   const pickedAsset = findSelectedAsset(assets, twinRevisionId, twinNodeId);
   const pickedModel = sceneModels.find((model) => model.revisionId === pickedAsset?.revisionId);
 
-  const assetSearchResult = searchAssets(assets, twinAssetSearch);
+  const pickedPassportAsset = usePassportAsset(pickedAsset);
 
   const pendingDetails = useAssetDetails(threeDAsset);
   const isPendingAssetReady =
@@ -87,8 +85,12 @@ export function useThreeDViewModel() {
     changeTwinGhost(!isGhosted);
   }
 
-  function dismissNotice(): void {
+  function closeFinding(): void {
     resolveThreeDAsset(null);
+  }
+
+  function openFindingAsset(): void {
+    if (threeDAsset) openAsset(threeDAsset);
   }
 
   useEffect(() => {
@@ -123,19 +125,38 @@ export function useThreeDViewModel() {
     assetsError: contextState.error,
     retryAssets: contextState.retry,
     isRetryingAssets: contextState.isFetching,
-    assetSearch: twinAssetSearch,
-    setAssetSearch: changeTwinAssetSearch,
-    assetMatches: assetSearchResult.matches,
-    assetMatchCount: assetSearchResult.total,
     selectAsset,
     pickedAsset,
+    selectedRegisterAsset: threeDAsset ?? pickedPassportAsset.data,
 
-    notice:
-      isPendingAssetReady && !pendingMatch && pendingAssetName
-        ? formatNotInSceneMessage(pendingAssetName)
-        : undefined,
-    dismissNotice,
+    finding: getFinding({
+      asset: threeDAsset,
+      name: pendingAssetName,
+      isReady: isPendingAssetReady,
+      isFound: pendingMatch !== undefined,
+      hasFailed: scenesState.isError || contextState.error !== undefined,
+    }),
+    closeFinding,
+    openFindingAsset,
   };
 }
 
 export type ThreeDViewModel = ReturnType<typeof useThreeDViewModel>;
+
+type FindingState = {
+  asset: AssetIdentifier | undefined;
+  name: string | undefined;
+  isReady: boolean;
+  isFound: boolean;
+  hasFailed: boolean;
+};
+
+function getFinding({ asset, name, isReady, isFound, hasFailed }: FindingState) {
+  if (!asset || isFound || hasFailed) return undefined;
+
+  return {
+    asset,
+    name: name ?? asset.externalId,
+    status: isReady ? FindAssetStatus.NOT_FOUND : FindAssetStatus.FINDING,
+  };
+}

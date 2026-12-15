@@ -141,6 +141,14 @@ describe(TwinViewport.name, () => {
     expect(screen.getByText('Reason: WebGL not supported')).toBeInTheDocument();
   });
 
+  it('shows an overlay over the top of the 3D view', async () => {
+    renderViewport({ overlay: <p>Finding Pump 1</p> });
+
+    const overlay = await screen.findByText('Finding Pump 1');
+
+    expect(overlay.closest('[data-twin-overlay]')).not.toBeNull();
+  });
+
   it('docks the callout of the picked asset when the viewer cannot start', async () => {
     const client = makeThreeDClient(viewer, {
       createViewer: vi.fn(() => Promise.reject(new Error('WebGL not supported'))),

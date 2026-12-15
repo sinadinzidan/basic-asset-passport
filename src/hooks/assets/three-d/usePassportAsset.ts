@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { createContext, useContext, useMemo } from 'react';
 
 import { MODEL } from '../../../config/model';
@@ -15,7 +15,7 @@ const defaultDeps = { createPassportAssetLookupService };
 export type UsePassportAssetContextType = typeof defaultDeps;
 export const UsePassportAssetContext = createContext<UsePassportAssetContextType>(defaultDeps);
 
-export function usePassportAsset(asset: TwinSceneAsset) {
+export function usePassportAsset(asset: TwinSceneAsset | undefined) {
   const { createPassportAssetLookupService } = useContext(UsePassportAssetContext);
   const client = useAssetClient();
   const lookupService = useMemo(
@@ -30,10 +30,13 @@ export function usePassportAsset(asset: TwinSceneAsset) {
       MODEL.space,
       MODEL.externalId,
       MODEL.version,
-      asset.assetKey,
+      asset?.assetKey,
     ],
-    queryFn: async () =>
-      (await lookupService.findPassportAsset(toPassportAssetReference(asset))) ?? null,
+    queryFn:
+      asset === undefined
+        ? skipToken
+        : async () =>
+            (await lookupService.findPassportAsset(toPassportAssetReference(asset))) ?? null,
     staleTime: THREE_D_QUERY_STALE_TIME_MS,
   });
   const state = toQueryState(query);

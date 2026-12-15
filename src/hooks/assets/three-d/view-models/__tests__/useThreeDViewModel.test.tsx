@@ -15,6 +15,7 @@ import {
   makeThreeDWrapper,
   type ThreeDTestOptions,
 } from '../../../../../__mocks__/ThreeDTestWrapper';
+import { FindAssetStatus } from '../../../../../enums/findAssetStatus';
 import type { AssetDetailsService } from '../../../../../services/assets/assetDetails';
 import type { SceneRepository } from '../../../../../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../../../../../services/assets/three-d/threeDModelRepository';
@@ -75,6 +76,9 @@ describe(useThreeDViewModel.name, () => {
       sceneRepository,
       modelRepository,
       assetDetailsService,
+      passportAssetLookup: {
+        findPassportAsset: () => Promise.resolve({ space: 'reg', externalId: 'A-60' }),
+      },
       store,
     } satisfies ThreeDTestOptions);
 
@@ -121,15 +125,14 @@ describe(useThreeDViewModel.name, () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
-    act(() => result.current.setAssetSearch('separator'));
-    act(() => result.current.selectAsset(result.current.assetMatches[0]));
+    act(() => store.getState().actions.changeTwinAssetSearch('separator'));
+    act(() => result.current.selectAsset(result.current.assets[0]));
 
     // Act
     act(() => result.current.selectScene(COMPRESSOR_STATION.key));
 
     // Assert
     expect(result.current.scene?.key).toBe(COMPRESSOR_STATION.key);
-    expect(result.current.assetSearch).toBe('');
     expect(result.current.selectedNode).toBeUndefined();
     expect(store.getState().navigationState).toEqual({
       selectedAsset: null,
@@ -145,7 +148,7 @@ describe(useThreeDViewModel.name, () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
-    act(() => result.current.selectAsset(result.current.assetMatches[0]));
+    act(() => result.current.selectAsset(result.current.assets[0]));
 
     act(() => result.current.selectScene(OFFSHORE_PLATFORM.key));
 
@@ -314,7 +317,7 @@ describe(useThreeDViewModel.name, () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
-    act(() => result.current.selectAsset(result.current.assetMatches[0]));
+    act(() => result.current.selectAsset(result.current.assets[0]));
 
     act(() => result.current.selectNode(undefined));
 
@@ -331,28 +334,15 @@ describe(useThreeDViewModel.name, () => {
     expect(result.current.selectedNode).toBeUndefined();
   });
 
-  it('searches the contextualized assets, picks one and saves the search and the pick', async () => {
-    // Arrange
-    const { result } = renderViewModel();
-
-    await waitFor(() => expect(result.current.assetCount).toBe(6));
-
-    // Act
-    act(() => result.current.setAssetSearch('separator'));
-
-    // Assert
-    expect(result.current.assetMatches.map((asset) => asset.name)).toEqual(['V-101', 'V-101']);
-    expect(result.current.assetMatchCount).toBe(2);
-    expect(store.getState().navigationState).toMatchObject({ twinAssetSearch: 'separator' });
-    act(() => result.current.selectAsset(result.current.assetMatches[1]));
-    expect(result.current.selectedNode).toEqual({
-      revisionId: UTILITIES_MODEL.revisionId,
-      nodeId: 62,
+  it('marks the register asset of the picked 3D asset as selected', async () => {
+    const { result } = renderViewModel({
+      twinRevisionId: PLATFORM_MODEL.revisionId,
+      twinNodeId: 60,
     });
-    expect(store.getState().navigationState).toMatchObject({
-      twinRevisionId: UTILITIES_MODEL.revisionId,
-      twinNodeId: 62,
-    });
+
+    await waitFor(() =>
+      expect(result.current.selectedRegisterAsset).toEqual({ space: 'reg', externalId: 'A-60' }),
+    );
   });
 
   it('switches X-ray on and off and saves it', () => {
@@ -376,8 +366,13 @@ describe(useThreeDViewModel.name, () => {
       vi.mocked(sceneRepository.listScenes).mockReturnValue(new Promise(() => {}));
       const { result } = renderViewModel({ threeDAsset: shown });
 
-      await waitFor(() => expect(assetDetailsService.getAssetDetails).toHaveBeenCalled());
-      expect(result.current.notice).toBeUndefined();
+      await waitFor(() => expect(result.current.finding?.name).toBe('Inlet separator'));
+      expect(result.current.finding).toEqual({
+        asset: shown,
+        name: 'Inlet separator',
+        status: FindAssetStatus.FINDING,
+      });
+      expect(result.current.selectedRegisterAsset).toEqual(shown);
       expect(store.getState().navigationState.threeDAsset).toEqual(shown);
     });
 
@@ -402,7 +397,7 @@ describe(useThreeDViewModel.name, () => {
       );
       expect(store.getState().navigationState).not.toHaveProperty('threeDAsset');
       expect(result.current.pickedAsset?.assetKey).toBe('asset-instance-space:FLOC-9');
-      expect(result.current.notice).toBeUndefined();
+      expect(result.current.finding).toBeUndefined();
     });
 
     it('picks the asset of the scene with the same name when no instance id matches', async () => {
@@ -429,7 +424,7 @@ describe(useThreeDViewModel.name, () => {
       await waitFor(() => expect(result.current.pickedAsset?.assetKey).toBe('cdm:A'));
     });
 
-    it('says the asset is not contextualized in the open scene when nothing matches', async () => {
+    it('says the asset is not in the open scene when nothing matches', async () => {
       vi.mocked(assetDetailsService.getAssetDetails).mockResolvedValue(
         makeInstanceDetails({
           properties: [{ identifier: 'name', label: 'Name', value: 'Cooling Water Pump' }],
@@ -439,9 +434,11 @@ describe(useThreeDViewModel.name, () => {
       const { result } = renderViewModel({ threeDAsset: shown });
 
       await waitFor(() =>
-        expect(result.current.notice).toBe(
-          'Cooling Water Pump is not contextualized in the open 3D scene.',
-        ),
+        expect(result.current.finding).toEqual({
+          asset: shown,
+          name: 'Cooling Water Pump',
+          status: FindAssetStatus.NOT_FOUND,
+        }),
       );
       expect(result.current.selectedNode).toBeUndefined();
       expect(store.getState().navigationState.threeDAsset).toEqual(shown);
@@ -452,9 +449,7 @@ describe(useThreeDViewModel.name, () => {
 
       const { result } = renderViewModel({ threeDAsset: shown });
 
-      await waitFor(() =>
-        expect(result.current.notice).toBe('FLOC-9 is not contextualized in the open 3D scene.'),
-      );
+      await waitFor(() => expect(result.current.finding?.name).toBe('FLOC-9'));
     });
 
     it('says so when the project has no scene at all', async () => {
@@ -462,28 +457,38 @@ describe(useThreeDViewModel.name, () => {
 
       const { result } = renderViewModel({ threeDAsset: shown });
 
-      await waitFor(() => expect(result.current.notice).toContain('is not contextualized'));
+      await waitFor(() => expect(result.current.finding?.status).toBe(FindAssetStatus.NOT_FOUND));
     });
 
-    it('stops waiting when the notice is dismissed', async () => {
+    it('stops looking when the search is closed', async () => {
       vi.mocked(modelRepository.loadContext).mockResolvedValue({ assets: [], mappings: [] });
       const { result } = renderViewModel({ threeDAsset: shown });
 
-      await waitFor(() => expect(result.current.notice).toBeDefined());
-      act(() => result.current.dismissNotice());
+      await waitFor(() => expect(result.current.finding).toBeDefined());
+      act(() => result.current.closeFinding());
 
-      expect(result.current.notice).toBeUndefined();
+      expect(result.current.finding).toBeUndefined();
       expect(store.getState().navigationState).not.toHaveProperty('threeDAsset');
       expect(store.getState().navigationState).not.toHaveProperty('assetsView');
     });
 
-    it('keeps waiting, with no notice, while the assets cannot be read', async () => {
+    it('opens the asset page of the asset that is not in the scene', async () => {
+      vi.mocked(modelRepository.loadContext).mockResolvedValue({ assets: [], mappings: [] });
+      const { result } = renderViewModel({ threeDAsset: shown });
+
+      await waitFor(() => expect(result.current.finding?.status).toBe(FindAssetStatus.NOT_FOUND));
+      act(() => result.current.openFindingAsset());
+
+      expect(store.getState().navigationState.selectedAsset).toEqual(shown);
+    });
+
+    it('keeps waiting, with no overlay, while the assets cannot be read', async () => {
       vi.mocked(modelRepository.loadContext).mockRejectedValue(new Error('403 Forbidden'));
 
       const { result } = renderViewModel({ threeDAsset: shown });
 
       await waitFor(() => expect(result.current.assetsError).toBeDefined());
-      expect(result.current.notice).toBeUndefined();
+      expect(result.current.finding).toBeUndefined();
       expect(store.getState().navigationState.threeDAsset).toEqual(shown);
     });
   });

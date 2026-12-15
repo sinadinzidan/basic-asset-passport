@@ -1,4 +1,3 @@
-import { TWIN } from '../../constants/threeD';
 import type { TwinAsset, TwinAssetMapping } from '../../types/twin';
 
 const NON_ALPHANUMERIC = /[^\dA-Z]/g;
@@ -76,73 +75,4 @@ export const findAssetForTreeIndex = <Asset extends TwinAsset>(
     );
 
   return owner ? assets.find((asset) => asset.assetKey === owner.assetKey) : undefined;
-};
-
-enum AssetMatch {
-  EXACT = 'EXACT',
-  PREFIX = 'PREFIX',
-  NAME = 'NAME',
-  DESCRIPTION = 'DESCRIPTION',
-}
-
-const ASSET_MATCH_ORDER = [
-  AssetMatch.EXACT,
-  AssetMatch.PREFIX,
-  AssetMatch.NAME,
-  AssetMatch.DESCRIPTION,
-];
-
-type SearchableAsset = { name: string; description?: string; subtreeSize?: number };
-
-const matchAsset = (
-  asset: SearchableAsset,
-  needle: string,
-  compactNeedle: string,
-): AssetMatch | undefined => {
-  const name = asset.name.toLowerCase();
-
-  if (name === needle || (compactNeedle.length > 0 && compactTag(name) === compactNeedle)) {
-    return AssetMatch.EXACT;
-  }
-
-  if (name.startsWith(needle)) {
-    return AssetMatch.PREFIX;
-  }
-
-  if (
-    name.includes(needle) ||
-    (compactNeedle.length > 0 && compactTag(name).includes(compactNeedle))
-  ) {
-    return AssetMatch.NAME;
-  }
-
-  return asset.description?.toLowerCase().includes(needle) ? AssetMatch.DESCRIPTION : undefined;
-};
-
-export const searchAssets = <Asset extends SearchableAsset>(
-  assets: Asset[],
-  search: string,
-  limit: number = TWIN.ASSET_MATCH_LIMIT,
-): { matches: Asset[]; total: number } => {
-  const needle = search.trim().toLowerCase();
-
-  if (needle.length === 0) {
-    const byName = [...assets].sort((first, second) => first.name.localeCompare(second.name));
-
-    return { matches: byName.slice(0, limit), total: byName.length };
-  }
-
-  const compactNeedle = compactTag(needle);
-
-  const ranked = assets
-    .map((asset) => ({ asset, match: matchAsset(asset, needle, compactNeedle) }))
-    .filter((entry): entry is { asset: Asset; match: AssetMatch } => entry.match !== undefined)
-    .sort(
-      (first, second) =>
-        ASSET_MATCH_ORDER.indexOf(first.match) - ASSET_MATCH_ORDER.indexOf(second.match) ||
-        (second.asset.subtreeSize ?? 0) - (first.asset.subtreeSize ?? 0) ||
-        first.asset.name.localeCompare(second.asset.name),
-    );
-
-  return { matches: ranked.slice(0, limit).map(({ asset }) => asset), total: ranked.length };
 };

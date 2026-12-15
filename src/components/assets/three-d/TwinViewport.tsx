@@ -37,6 +37,7 @@ type TwinViewportProps = {
   onToggleGhost: () => void;
   onPick: (pick: TwinPick | undefined) => void;
   callout?: ReactNode;
+  overlay?: ReactNode;
   resolveHover?: HoverResolver;
 };
 
@@ -52,6 +53,7 @@ export function TwinViewport({
   onToggleGhost,
   onPick,
   callout,
+  overlay,
   resolveHover,
 }: TwinViewportProps) {
   const {
@@ -179,6 +181,14 @@ export function TwinViewport({
             isPressed={isGhosted}
             onClick={onToggleGhost}
           />
+        </div>
+      ) : null}
+      {overlay ? (
+        <div
+          data-twin-overlay
+          className="pointer-events-none absolute inset-x-4 top-4 z-40 flex justify-center"
+        >
+          {overlay}
         </div>
       ) : null}
     </div>

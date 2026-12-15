@@ -12,6 +12,8 @@ const MOCK_SCENE_EXTERNAL_ID = 'mock-scene';
 const MOCK_MODEL_ID = 1;
 const MOCK_REVISION_ID = 1;
 const MOCK_SUBTREE_SIZE = 1;
+const LEFT_OUT_OF_3D_EVERY = 5;
+const LEFT_OUT_OF_3D_REMAINDER = 4;
 
 const MOCK_FACT_PROPERTIES = [
   { identifier: 'plantName', key: 'Plant' },
@@ -40,15 +42,19 @@ export function makeMockSceneRepository(): SceneRepository {
   return { listScenes: () => Promise.resolve([MOCK_SCENE]) };
 }
 
+export const MOCK_ASSETS_IN_3D = MOCK_ASSETS.filter(
+  (_asset, index) => index % LEFT_OUT_OF_3D_EVERY !== LEFT_OUT_OF_3D_REMAINDER,
+);
+
 export function makeMockThreeDModelRepository(): ThreeDModelRepository {
-  const mappings: TwinAssetMapping[] = MOCK_ASSETS.map((asset, index) => ({
+  const mappings: TwinAssetMapping[] = MOCK_ASSETS_IN_3D.map((asset, index) => ({
     assetKey: getInstanceKey(asset),
     nodeId: index + 1,
     treeIndex: index + 1,
     subtreeSize: MOCK_SUBTREE_SIZE,
   }));
 
-  const assets: TwinAsset[] = MOCK_ASSETS.map((asset, index) => {
+  const assets: TwinAsset[] = MOCK_ASSETS_IN_3D.map((asset, index) => {
     const properties =
       asset.properties?.[MOCK_RMDM_VIEW_SPACE]?.[`${MODEL.views.asset}/${MOCK_VIEW_VERSION}`] ?? {};
 

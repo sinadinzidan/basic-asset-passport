@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeNavigationStore } from '../../../../../__mocks__/navigation';
-import { makeTwinSceneAsset } from '../../../../../__mocks__/threeD';
 import {
   makeThreeDWrapper,
   type ThreeDTestOptions,
@@ -16,7 +15,6 @@ import type { AssetIdentifier } from '../../../../../types/asset';
 import type { AssetDiagram, DiagramDrawing } from '../../../../../types/assetDiagram';
 import { useThreeDDiagramViewModel } from '../useThreeDDiagramViewModel';
 
-const SCENE_ASSET = makeTwinSceneAsset();
 const SCENE_IDENTIFIER = { space: 'asset-instance-space', externalId: 'FLOC-100' };
 const PASSPORT_ASSET = { space: 'reg', externalId: 'A-1' };
 const OVERVIEW = makeDiagram('PID-1', 'P&ID 1', [3, 4]);
@@ -37,25 +35,17 @@ describe(useThreeDDiagramViewModel.name, () => {
     expect(result.current.hint).toBe(DIAGRAM_LOOKING_UP_HINT);
   });
 
-  it('looks up the scene asset and the register asset when they differ', async () => {
+  it('looks up the P&IDs of the given assets', async () => {
     const findAssetDiagrams = vi.fn(() => Promise.resolve([OVERVIEW]));
 
-    const { result } = renderViewModel(
-      { diagramRepository: { findAssetDiagrams } },
+    const { result } = renderViewModel({ diagramRepository: { findAssetDiagrams } }, [
+      SCENE_IDENTIFIER,
       PASSPORT_ASSET,
-    );
+    ]);
 
     await waitFor(() => expect(result.current.canShow).toBe(true));
     expect(findAssetDiagrams).toHaveBeenCalledWith([SCENE_IDENTIFIER, PASSPORT_ASSET]);
     expect(result.current.hint).toBeUndefined();
-  });
-
-  it('looks up the scene asset once when it is the register asset', async () => {
-    const findAssetDiagrams = vi.fn(() => Promise.resolve([]));
-
-    renderViewModel({ diagramRepository: { findAssetDiagrams } }, SCENE_IDENTIFIER);
-
-    await waitFor(() => expect(findAssetDiagrams).toHaveBeenCalledWith([SCENE_IDENTIFIER]));
   });
 
   it('cannot show a P&ID when none shows the asset', async () => {
@@ -168,7 +158,7 @@ describe(useThreeDDiagramViewModel.name, () => {
   });
 
   it('tells the boxes of the picked asset from the others', () => {
-    const { result } = renderViewModel({}, PASSPORT_ASSET);
+    const { result } = renderViewModel({}, [SCENE_IDENTIFIER, PASSPORT_ASSET]);
 
     expect(result.current.isSelectedAsset(SCENE_IDENTIFIER)).toBe(true);
     expect(result.current.isSelectedAsset(PASSPORT_ASSET)).toBe(true);
@@ -176,8 +166,11 @@ describe(useThreeDDiagramViewModel.name, () => {
   });
 });
 
-function renderViewModel(options: ThreeDTestOptions = {}, passportAsset?: AssetIdentifier) {
-  return renderHook(() => useThreeDDiagramViewModel(SCENE_ASSET, passportAsset), {
+function renderViewModel(
+  options: ThreeDTestOptions = {},
+  assets: AssetIdentifier[] = [SCENE_IDENTIFIER],
+) {
+  return renderHook(() => useThreeDDiagramViewModel(assets), {
     wrapper: makeThreeDWrapper(options),
   });
 }

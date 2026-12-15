@@ -7,40 +7,30 @@ import {
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from '../../constants/time';
 import { formatCount } from '../countBadge';
 
-type AssetSearchCount = {
-  shownCount: number;
-  matchCount: number;
-  assetCount: number;
+type AssetListCount = {
+  count: number;
+  hasMore: boolean;
   hasSearch: boolean;
-  qualifier: string;
 };
 
-const formatAssetCount = (assetCount: number, qualifier: string): string =>
-  `${formatCount(assetCount)} ${qualifier} ${assetCount === 1 ? 'asset' : 'assets'}`;
+const pluralize = (count: number, singular: string, plural: string): string =>
+  `${formatCount(count)} ${count === 1 ? singular : plural}`;
 
-const formatMatchCount = (shownCount: number, totalCount: number): string =>
-  shownCount < totalCount
-    ? `${formatCount(shownCount)} of ${formatCount(totalCount)} matches`
-    : `${formatCount(totalCount)} ${totalCount === 1 ? 'match' : 'matches'}`;
-
-export const formatAssetSearchMessage = ({
-  shownCount,
-  matchCount,
-  assetCount,
-  hasSearch,
-  qualifier,
-}: AssetSearchCount): string => {
-  const assets = formatAssetCount(assetCount, qualifier);
-
+export const formatAssetListMessage = ({ count, hasMore, hasSearch }: AssetListCount): string => {
   if (hasSearch) {
-    return `${formatMatchCount(shownCount, matchCount)} · ${assets}`;
+    return hasMore ? `First ${formatCount(count)} matches` : pluralize(count, 'match', 'matches');
   }
 
-  return shownCount < assetCount ? `First ${formatCount(shownCount)} of ${assets}` : assets;
+  return hasMore
+    ? `First ${formatCount(count)} assets, sorted by name`
+    : pluralize(count, 'asset', 'assets');
 };
 
-export const formatMappedPartsMessage = (count: number): string =>
-  `${formatCount(count)} mapped ${count === 1 ? 'part' : 'parts'}`;
+export const formatNoAssetMatchMessage = (search: string): string =>
+  `No assets match “${search.trim()}”.`;
+
+export const formatFindingAssetMessage = (assetName: string): string =>
+  `Finding ${assetName} in the 3D scene…`;
 
 export const formatSceneSummaryMessage = (modelCount: number, assetCount: number): string =>
   `${formatCount(modelCount)} ${modelCount === 1 ? 'model' : 'models'} · ${formatCount(assetCount)} ${assetCount === 1 ? 'asset' : 'assets'}`;

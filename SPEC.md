@@ -29,9 +29,19 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   with the project's CDF scenes (first scene by default). "No scenes found" and a
   scene without CAD models show their own states; load errors show the reason
   and Retry.
-- A left side panel lists the assets contextualized to the scene, with a "Find
-  an asset or tag" search (ranked matches, the first 50 with counts, arrow keys
-  and Enter). Choosing an asset flies the camera to it and picks it.
+- A left side panel, "Assets", lists every asset in the register, sorted by name on the
+  server (so "Pump 11" comes before "Pump 6"), 50 at a time with "Show more assets", and a
+  "Search assets" search over the register. Each row shows the asset's name, its functional
+  location and plant, and its status; arrow keys move between rows. The footer counts the
+  rows ("25 assets", "First 50 assets, sorted by name", "3 matches"). Loading, failure (with
+  the reason and Retry), an empty register and no matches have their own states. The row of
+  the asset being found, or of the register asset of the picked 3D object, is highlighted.
+- Clicking a row looks for the asset in the open scene only (the same instance first, then
+  its name or tag) and shows "Finding <name> in the 3D scene…" over the 3D area. When it is
+  found the camera flies to it and it is picked with its callout. When it is not, a card over
+  the 3D area says "<name> is not contextualized in the open 3D scene." with "Show in P&ID"
+  (below; disabled with its hint when the asset is on no P&ID), "Open asset" (opens the asset
+  page) and "Close". The asset page's "Show in 3D" uses the same find and card.
 - Hovering the model tints the smallest asset under the pointer and shows a small
   label. Clicking picks it and pins a callout: a diamond pin on the asset, a
   leader line and a card that follows the camera each frame, scrolls when tall
@@ -70,7 +80,7 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   there is more than one; picking one opens it on the asset's first page) and "Close P&ID". The drawing keeps
   its paper look and fits the width; every asset box on the page is outlined, and the boxes of the picked asset
   are filled, glow cyan and pulse (they stay still under reduced motion), and are scrolled into view. The footer has a
-  legend ("Highlighted: the asset picked in 3D") and the same page and zoom controls as the document preview.
+  legend ("Highlighted: the selected asset") and the same page and zoom controls as the document preview.
   Clicking any box opens the same asset popover as the document preview, whose "Open asset" closes the P&ID and
   opens that asset in the register. Loading shows "Loading P&ID..."; a drawing that cannot be read shows "The
   P&ID could not be loaded" with the reason and Retry. Closing (or Escape) returns to the 3D view with the asset
@@ -78,11 +88,12 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   clearing the pick, changing the scene, switching to the List or opening an asset closes it.
 - The asset page header has "Show in 3D". From the 3D view the page's "Assets"
   breadcrumb returns to the 3D view with the asset still picked.
-- Host-synced: the scene, the pick, the asset search, X-ray, the trend chart opened from the
+- Host-synced: the scene, the pick, the asset being found, the asset search, X-ray, the trend chart opened from the
   callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
-  together with the pick.
-- Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" lists the
-  mock passport assets in the side panel; the viewport says "3D view unavailable"
+  together with the pick or the asset being found.
+- Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the
+  mock passport assets except every fifth one (FLOC-1005, 1010, 1015, 1020 and 1025), which
+  shows the not-in-scene card; the viewport says "3D view unavailable"
   with the reason, and a picked asset's callout is docked in the viewport. "Show in P&ID" uses four mock
   drawings served by the app (`public/mock-diagrams/`): "P&ID 0001 · Utility overview" with the first four
   assets on a P&ID, and one per plant ("P&ID G307 · North Plant process" and so on) with that plant's assets.

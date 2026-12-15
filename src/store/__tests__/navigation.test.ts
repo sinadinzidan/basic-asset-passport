@@ -529,6 +529,28 @@ describe(createNavigationStore.name, () => {
     });
   });
 
+  it('finds a register asset in 3D, keeping the asset search and the scene', () => {
+    const store = makeStore({
+      assetsView: AssetsView.THREE_D,
+      twinScene: 'scene:a',
+      twinAssetSearch: 'pump',
+      twinRevisionId: 4,
+      twinNodeId: 9,
+      twinDiagram: { space: 'file-space', externalId: 'PID-1', page: 1 },
+      timeseriesChart: { sig: 'ts:PI.1' },
+    });
+
+    store.getState().actions.findAssetInThreeD(selectedAsset);
+
+    expect(store.getState().navigationState).toEqual({
+      ...FIRST_PAGE_STATE,
+      assetsView: AssetsView.THREE_D,
+      twinScene: 'scene:a',
+      twinAssetSearch: 'pump',
+      threeDAsset: selectedAsset,
+    });
+  });
+
   it('forgets the asset to show when the view changes', () => {
     const store = makeStore({ threeDAsset: selectedAsset });
 

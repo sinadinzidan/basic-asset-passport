@@ -40,6 +40,7 @@ type NavigationActions = {
   changeTwinAssetSearch: (twinAssetSearch: string) => void;
   changeTwinGhost: (isGhost: boolean) => void;
   showAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
+  findAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
   resolveThreeDAsset: (pick: TwinPickSelection | null) => void;
   changeTwinDiagram: (twinDiagram: TwinDiagramSelection | null) => void;
 };

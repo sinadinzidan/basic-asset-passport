@@ -3654,7 +3654,7 @@
 /*
  * The P&ID dialog opened from the 3D callout. It is portaled outside .neon-stage, so it sets
  * its own surface. The drawing keeps its paper look; the asset boxes sit over it, and the
- * boxes of the asset picked in 3D glow and pulse so they are found at a glance.
+ * boxes of the selected asset glow and pulse so they are found at a glance.
  */
 .diagram-dialog {
   --background: var(--neon-surface-deep);

@@ -10,7 +10,6 @@ export const TWIN = {
   DMS_ONLY_ERROR: /dms only/i,
   INSTANCE_RETRIEVE_LIMIT: 1000,
   QUERY_PAGE_LIMIT: 5000,
-  ASSET_MATCH_LIMIT: 50,
   HOVER_TINT: 0x9be7ff,
 } as const;
 
@@ -56,15 +55,19 @@ export const RENDERER_FAILED_DESCRIPTION =
 export const CONNECTION_HINT =
   'Check your connection and your access to this CDF project, then try again.';
 
-export const ASSET_SEARCH_PLACEHOLDER = 'Find an asset or tag';
-export const ASSET_SEARCH_LABEL = 'Search assets in this scene';
+export const ASSET_SEARCH_PLACEHOLDER = 'Search assets';
+export const ASSET_SEARCH_LABEL = 'Search assets in the register';
 export const ASSETS_PANEL_TITLE = 'Assets';
-export const ASSETS_PANEL_DESCRIPTION = 'Select an asset to find it in the model.';
-export const ASSETS_LOADING_MESSAGE = 'Loading contextualized assets…';
+export const ASSETS_PANEL_DESCRIPTION = 'Select an asset from the register to find it in 3D.';
+export const ASSET_LIST_PAGE_SIZE = 50;
+export const ASSET_LIST_LOADING_MESSAGE = 'Loading assets…';
+export const ASSET_LIST_FAILED_TITLE = 'The assets could not be loaded.';
+export const ASSET_LIST_EMPTY_MESSAGE = 'There are no assets in the register.';
+export const SHOW_MORE_ASSETS_LABEL = 'Show more assets';
 export const ASSETS_FAILED_TITLE = 'The assets linked to this scene could not be loaded.';
-export const NO_ASSETS_MESSAGE =
-  'No CDF assets are contextualized to the models of this scene yet.';
-export const ASSET_QUALIFIER = 'contextualized';
+export const FIND_ASSET_LABEL = 'Finding the asset in 3D';
+export const OPEN_ASSET_LABEL = 'Open asset';
+export const CLOSE_FIND_ASSET_LABEL = 'Close';
 
 export const TOOLBAR_LABEL = '3D view tools';
 export const ZOOM_TO_PICK_LABEL = 'Zoom to the picked asset';
@@ -77,7 +80,6 @@ export const CALLOUT_DETAILS_LABEL = 'Asset details';
 export const CALLOUT_DETAILS_LOADING_MESSAGE = 'Loading asset details…';
 
 export const SHOW_IN_THREE_D_LABEL = 'Show in 3D';
-export const DISMISS_NOTICE_LABEL = 'Dismiss';
 
 export const TAGS_FACT_KEY = 'Tags';
 export const ALIASES_FACT_KEY = 'Aliases';

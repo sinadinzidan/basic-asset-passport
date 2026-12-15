@@ -1,11 +1,10 @@
-import { IconCube, IconSchema, IconX } from '@tabler/icons-react';
+import { IconCube, IconX } from '@tabler/icons-react';
 import { lazy, Suspense } from 'react';
 
 import {
   ASSET_DETAILS_ERROR_DESCRIPTION,
   ASSET_DETAILS_ERROR_TITLE,
 } from '../../../constants/assets';
-import { SHOW_IN_DIAGRAM_LABEL } from '../../../constants/diagrams';
 import { RETRY_LABEL } from '../../../constants/labels';
 import {
   CALLOUT_DETAILS_LABEL,
@@ -17,9 +16,9 @@ import {
   SEE_MORE_DETAILS_LABEL,
 } from '../../../constants/threeD';
 import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
-import { useThreeDDiagramViewModel } from '../../../hooks/assets/diagrams/view-models/useThreeDDiagramViewModel';
 import { useThreeDCalloutViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDCalloutViewModel';
 import { getStatusTone } from '../../../lib/assetStatus';
+import { toDiagramLookupAssets } from '../../../lib/twin/toDiagramLookupAssets';
 import type { TwinSceneAsset } from '../../../types/scene';
 import {
   GeneralButton,
@@ -32,18 +31,13 @@ import {
 import { CreateCalloutCaseAction } from '../cases/CreateCalloutCaseAction';
 import { CreateCaseAction } from '../cases/CreateCaseAction';
 import { CriticalityPill } from '../CriticalityPill';
+import { ShowInDiagramAction } from '../diagrams/ShowInDiagramAction';
 
 import { TwinCalloutSeries } from './TwinCalloutSeries';
 
 const TimeseriesChartDialog = lazy(() =>
   import('../timeseries/TimeseriesChartDialog').then((module) => ({
     default: module.TimeseriesChartDialog,
-  })),
-);
-
-const AssetDiagramDialog = lazy(() =>
-  import('../diagrams/AssetDiagramDialog').then((module) => ({
-    default: module.AssetDiagramDialog,
   })),
 );
 
@@ -82,7 +76,6 @@ export function TwinAssetCallout({ asset, onClose }: TwinAssetCalloutProps) {
     caseSeries,
     caseAsset,
   } = useThreeDCalloutViewModel(asset);
-  const diagram = useThreeDDiagramViewModel(asset, caseAsset);
 
   return (
     <div
@@ -182,18 +175,11 @@ export function TwinAssetCallout({ asset, onClose }: TwinAssetCalloutProps) {
             <p className="text-sm text-muted-foreground">{CALLOUT_NOT_IN_REGISTER_MESSAGE}</p>
           ) : null}
           <div className="grid grid-cols-2 gap-2">
-            <GeneralButton
-              type="button"
-              variant="outline"
-              disabled={!diagram.canShow}
-              aria-busy={diagram.isLookingUp}
-              title={diagram.hint}
-              onClick={diagram.open}
-              className={caseAsset ? 'w-full' : 'col-span-2 w-full'}
-            >
-              <IconSchema aria-hidden className="size-4" />
-              {SHOW_IN_DIAGRAM_LABEL}
-            </GeneralButton>
+            <ShowInDiagramAction
+              assets={toDiagramLookupAssets(asset, caseAsset)}
+              assetName={title}
+              className={caseAsset ? undefined : 'col-span-2'}
+            />
             {caseAsset ? (
               <CreateCalloutCaseAction
                 assetIdentifier={caseAsset}
@@ -231,27 +217,6 @@ export function TwinAssetCallout({ asset, onClose }: TwinAssetCalloutProps) {
                 />
               ) : undefined
             }
-          />
-        </Suspense>
-      ) : null}
-      {diagram.isOpen ? (
-        <Suspense fallback={null}>
-          <AssetDiagramDialog
-            assetName={title}
-            diagrams={diagram.diagrams}
-            activeKey={diagram.activeKey}
-            title={diagram.title}
-            page={diagram.page}
-            drawing={diagram.drawing}
-            isLoadingDrawing={diagram.isLoadingDrawing}
-            drawingError={diagram.drawingError}
-            fileClient={diagram.fileClient}
-            isSelectedAsset={diagram.isSelectedAsset}
-            onRetry={diagram.retryDrawing}
-            onDiagramChange={diagram.changeDiagram}
-            onPageChange={diagram.changePage}
-            onOpenAsset={diagram.openAsset}
-            onClose={diagram.close}
           />
         </Suspense>
       ) : null}

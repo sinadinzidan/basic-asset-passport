@@ -154,6 +154,14 @@ export function createNavigationStore({
             twinNodeId: undefined,
             twinAssetSearch: undefined,
           }),
+        findAssetInThreeD: (assetIdentifier) =>
+          update({
+            timeseriesChart: undefined,
+            twinDiagram: undefined,
+            threeDAsset: assetIdentifier,
+            twinRevisionId: undefined,
+            twinNodeId: undefined,
+          }),
         resolveThreeDAsset: (pick) =>
           update({
             threeDAsset: undefined,

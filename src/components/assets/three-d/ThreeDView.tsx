@@ -3,8 +3,8 @@ import type { KeyboardEvent } from 'react';
 import { ASSET_REGISTER_KICKER, ASSET_REGISTER_TITLE } from '../../../constants/assets';
 import { ESCAPE_KEY } from '../../../constants/keyboard';
 import {
+  ASSETS_FAILED_TITLE,
   CONNECTION_HINT,
-  DISMISS_NOTICE_LABEL,
   NO_SCENE_MODELS_DESCRIPTION,
   NO_SCENE_MODELS_TITLE,
   NO_SCENES_DESCRIPTION,
@@ -13,15 +13,11 @@ import {
   THREE_D_PAGE_DESCRIPTION,
   LOADING_SCENES_MESSAGE,
 } from '../../../constants/threeD';
-import { AppAlertVariant } from '../../../enums/appAlertVariant';
 import { HudShape } from '../../../enums/hudShape';
 import { useThreeDViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDViewModel';
 import { getErrorReason } from '../../../lib/errorReason';
 import { formatSceneSummaryMessage } from '../../../lib/twin/twinMessage';
-import type { TwinSceneAsset } from '../../../types/scene';
-import { AppAlert } from '../../general/AppAlert';
 import { EmptyStateMessage } from '../../general/EmptyStateMessage';
-import { GeneralButton } from '../../general/GeneralButton';
 import { HudPanel } from '../../general/HudPanel';
 import { LoadingNotice } from '../../general/LoadingNotice';
 import { PageHeader } from '../../general/PageHeader';
@@ -29,18 +25,29 @@ import { PageShell } from '../../general/PageShell';
 import { RetryAlert } from '../../general/RetryAlert';
 import { AssetsViewSwitch } from '../AssetsViewSwitch';
 
+import { ThreeDAssetList } from './ThreeDAssetList';
+import { ThreeDFindAssetCard } from './ThreeDFindAssetCard';
 import { TwinAssetCallout } from './TwinAssetCallout';
-import { TwinAssetSearch } from './TwinAssetSearch';
 import { TwinScenePicker } from './TwinScenePicker';
 import { TwinViewport } from './TwinViewport';
 
-function getSceneAssetKey(asset: TwinSceneAsset): string {
-  return `${asset.revisionId}:${asset.assetKey}`;
-}
-
 export function ThreeDView() {
   const viewModel = useThreeDViewModel();
-  const { scene, pickedAsset } = viewModel;
+  const { scene, pickedAsset, finding } = viewModel;
+  const hasSceneView = scene !== undefined && !viewModel.hasNoSceneModels;
+  const findCard = finding ? (
+    <ThreeDFindAssetCard
+      asset={finding.asset}
+      name={finding.name}
+      status={finding.status}
+      onOpenAsset={viewModel.openFindingAsset}
+      onClose={viewModel.closeFinding}
+    />
+  ) : undefined;
+
+  function handleCloseCallout(): void {
+    viewModel.selectAsset(undefined);
+  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const isInsideViewer =
@@ -69,18 +76,7 @@ export function ThreeDView() {
         }
       />
 
-      {viewModel.notice ? (
-        <AppAlert
-          variant={AppAlertVariant.INFO}
-          action={
-            <GeneralButton variant="secondary" onClick={viewModel.dismissNotice}>
-              {DISMISS_NOTICE_LABEL}
-            </GeneralButton>
-          }
-        >
-          <p>{viewModel.notice}</p>
-        </AppAlert>
-      ) : null}
+      {findCard && !hasSceneView ? findCard : null}
 
       {viewModel.isLoadingScenes ? <LoadingNotice message={LOADING_SCENES_MESSAGE} /> : null}
 
@@ -105,24 +101,21 @@ export function ThreeDView() {
         />
       ) : null}
 
-      {scene && !viewModel.hasNoSceneModels ? (
+      {viewModel.assetsError ? (
+        <RetryAlert
+          title={ASSETS_FAILED_TITLE}
+          description={CONNECTION_HINT}
+          reason={getErrorReason(viewModel.assetsError)}
+          isRetrying={viewModel.isRetryingAssets}
+          onRetry={viewModel.retryAssets}
+        />
+      ) : null}
+
+      {scene && hasSceneView ? (
         <div className="grid min-h-[560px] gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
           <HudPanel shape={HudShape.SCREEN} className="min-w-0" bodyClassName="hud-flush">
             <div className="flex h-full max-h-[70vh] min-h-0 flex-col">
-              <TwinAssetSearch
-                search={viewModel.assetSearch}
-                onSearch={viewModel.setAssetSearch}
-                matches={viewModel.assetMatches}
-                matchCount={viewModel.assetMatchCount}
-                assetCount={viewModel.assetCount}
-                getKey={getSceneAssetKey}
-                selectedAssetKey={pickedAsset ? getSceneAssetKey(pickedAsset) : undefined}
-                onSelect={viewModel.selectAsset}
-                isLoading={viewModel.isLoadingAssets}
-                error={viewModel.assetsError}
-                onRetry={viewModel.retryAssets}
-                isRetrying={viewModel.isRetryingAssets}
-              />
+              <ThreeDAssetList selectedAsset={viewModel.selectedRegisterAsset} />
             </div>
           </HudPanel>
           <HudPanel shape={HudShape.SCREEN} className="min-w-0" bodyClassName="hud-flush">
@@ -143,12 +136,10 @@ export function ThreeDView() {
                   onToggleGhost={viewModel.toggleGhost}
                   onPick={viewModel.selectNode}
                   resolveHover={viewModel.resolveHover}
+                  overlay={findCard}
                   callout={
                     pickedAsset ? (
-                      <TwinAssetCallout
-                        asset={pickedAsset}
-                        onClose={() => viewModel.selectAsset(undefined)}
-                      />
+                      <TwinAssetCallout asset={pickedAsset} onClose={handleCloseCallout} />
                     ) : undefined
                   }
                 />

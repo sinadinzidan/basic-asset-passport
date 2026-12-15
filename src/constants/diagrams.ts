@@ -14,4 +14,4 @@ export const DIAGRAM_LOAD_ERROR_TITLE = 'The P&ID could not be loaded';
 export const CLOSE_DIAGRAM_LABEL = 'Close P&ID';
 export const DIAGRAM_SELECTED_ASSET_LABEL = 'Selected asset';
 export const DIAGRAM_LOAD_ERROR_DESCRIPTION = 'Try again, or pick another P&ID.';
-export const DIAGRAM_ASSET_LEGEND = 'Highlighted: the asset picked in 3D';
+export const DIAGRAM_ASSET_LEGEND = 'Highlighted: the selected asset';

@@ -4,6 +4,7 @@ import { MOCK_ASSETS } from '../mockAssetData';
 import {
   makeMockSceneRepository,
   makeMockThreeDModelRepository,
+  MOCK_ASSETS_IN_3D,
   MOCK_SCENE_NAME,
 } from '../mockThreeDRepositories';
 
@@ -17,19 +18,31 @@ describe(makeMockSceneRepository.name, () => {
 });
 
 describe(makeMockThreeDModelRepository.name, () => {
-  it('lists every dummy register asset, keyed by its own instance id', async () => {
+  it('lists the dummy register assets in 3D, keyed by their own instance id', async () => {
     const context = await makeMockThreeDModelRepository().loadContext({
       modelId: 1,
       revisionId: 1,
     });
 
-    expect(context.assets).toHaveLength(MOCK_ASSETS.length);
+    expect(context.assets).toHaveLength(MOCK_ASSETS_IN_3D.length);
     expect(context.assets[0]).toMatchObject({
       assetKey: `${MOCK_ASSETS[0].space}:${MOCK_ASSETS[0].externalId}`,
       name: 'Cooling Water Pump 1',
       description: 'North Plant process unit 1',
     });
-    expect(context.mappings).toHaveLength(MOCK_ASSETS.length);
+    expect(context.mappings).toHaveLength(MOCK_ASSETS_IN_3D.length);
+  });
+
+  it('leaves every fifth register asset out of 3D', async () => {
+    const context = await makeMockThreeDModelRepository().loadContext({
+      modelId: 1,
+      revisionId: 1,
+    });
+    const keys = context.assets.map((asset) => asset.assetKey);
+
+    expect(MOCK_ASSETS_IN_3D).toHaveLength(20);
+    expect(keys).not.toContain(`${MOCK_ASSETS[4].space}:${MOCK_ASSETS[4].externalId}`);
+    expect(keys).toContain(`${MOCK_ASSETS[5].space}:${MOCK_ASSETS[5].externalId}`);
   });
 
   it('gives the plant, status and criticality as fields', async () => {

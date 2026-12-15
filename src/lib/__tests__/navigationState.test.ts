@@ -142,6 +142,17 @@ describe(parseNavigationState.name, () => {
     expect(parseNavigationState(initialState).twinDiagram).toEqual(twinDiagram);
   });
 
+  it('restores a P&ID opened for an asset that is not in the 3D scene', () => {
+    const twinDiagram = { space: 'file-space', externalId: 'PID-1', page: 2 };
+    const initialState = JSON.stringify({
+      assetsView: 'THREE_D',
+      threeDAsset: { space: 'asset-space', externalId: 'FLOC-1' },
+      twinDiagram,
+    });
+
+    expect(parseNavigationState(initialState).twinDiagram).toEqual(twinDiagram);
+  });
+
   it.each([
     ['without a pick', { assetsView: 'THREE_D' }],
     ['on the list', { twinRevisionId: 111, twinNodeId: 61 }],

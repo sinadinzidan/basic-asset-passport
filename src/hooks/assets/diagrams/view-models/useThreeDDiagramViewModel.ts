@@ -5,10 +5,8 @@ import {
   DIAGRAM_NONE_HINT,
 } from '../../../../constants/diagrams';
 import { getInstanceKey } from '../../../../lib/instanceKey';
-import { toPassportAssetReference } from '../../../../lib/twin/toPassportAssetReference';
 import type { AssetIdentifier } from '../../../../types/asset';
 import type { AssetDiagram } from '../../../../types/assetDiagram';
-import type { TwinSceneAsset } from '../../../../types/scene';
 import { useNavigationState } from '../../../general/useNavigationState';
 import { useAssetDiagrams } from '../useAssetDiagrams';
 import { useDiagramContext } from '../useDiagramContext';
@@ -16,16 +14,12 @@ import { useDiagramDrawing } from '../useDiagramDrawing';
 
 const NO_DIAGRAMS: AssetDiagram[] = [];
 
-export function useThreeDDiagramViewModel(
-  sceneAsset: TwinSceneAsset,
-  passportAsset: AssetIdentifier | undefined,
-) {
+export function useThreeDDiagramViewModel(assets: AssetIdentifier[]) {
   const { fileClient } = useDiagramContext();
   const twinDiagram = useNavigationState((store) => store.navigationState.twinDiagram);
   const changeTwinDiagram = useNavigationState((store) => store.actions.changeTwinDiagram);
   const openAsset = useNavigationState((store) => store.actions.selectAsset);
 
-  const assets = toLookupAssets(sceneAsset, passportAsset);
   const assetKeys = new Set(assets.map(getInstanceKey));
   const lookup = useAssetDiagrams(assets);
   const diagrams = lookup.data ?? NO_DIAGRAMS;
@@ -81,18 +75,6 @@ export function useThreeDDiagramViewModel(
     openAsset,
     isSelectedAsset,
   };
-}
-
-function toLookupAssets(
-  sceneAsset: TwinSceneAsset,
-  passportAsset: AssetIdentifier | undefined,
-): AssetIdentifier[] {
-  const { space, externalId } = toPassportAssetReference(sceneAsset);
-  const sceneIdentifier = { space, externalId };
-
-  return passportAsset && getInstanceKey(passportAsset) !== getInstanceKey(sceneIdentifier)
-    ? [sceneIdentifier, { space: passportAsset.space, externalId: passportAsset.externalId }]
-    : [sceneIdentifier];
 }
 
 function getHint(isPending: boolean, isError: boolean, count: number): string | undefined {

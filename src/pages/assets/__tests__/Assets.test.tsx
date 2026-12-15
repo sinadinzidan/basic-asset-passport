@@ -10,6 +10,7 @@ import { makeCaseCountService } from '../../../__mocks__/cases';
 import { makeMockClient } from '../../../__mocks__/cogniteClient';
 import { makeAssetDocument } from '../../../__mocks__/documents';
 import { makeLimitedList } from '../../../__mocks__/lists';
+import { MOCK_ASSET_INSTANCE_SPACE } from '../../../__mocks__/mockAssetData';
 import { makeMockDiagramRepository } from '../../../__mocks__/mockAssetDiagrams';
 import { makeMockThreeDContext } from '../../../__mocks__/mockThreeDContext';
 import {
@@ -31,6 +32,7 @@ import { TimeseriesClientContext } from '../../../hooks/assets/timeseries/useTim
 import { AssetClientContext } from '../../../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../../../hooks/assets/useAssetDetails';
 import { UseAssetDetailsTabCountsContext } from '../../../hooks/assets/useAssetDetailsTabCounts';
+import { UseAssetListContext } from '../../../hooks/assets/useAssetList';
 import { UseAssetsContext, type AssetPageService } from '../../../hooks/assets/useAssets';
 import { UseAssetSummaryContext } from '../../../hooks/assets/useAssetSummary';
 import { DebounceContext, type DebounceDeps } from '../../../hooks/general/useDebouncedCallback';
@@ -45,6 +47,11 @@ const selectedAsset = { space: 'asset-instance-space', externalId: 'FLOC-100' };
 const THREE_D_VIEW = AssetsView.THREE_D;
 const THREE_D_STATE = JSON.stringify({ assetsView: THREE_D_VIEW });
 const ASSET_BUTTON = /^Cooling Water Pump 1(?!\d)/;
+const REGISTER_PUMP = makeAssetListItem({
+  space: MOCK_ASSET_INSTANCE_SPACE,
+  externalId: 'FLOC-1001',
+  name: 'Cooling Water Pump 1',
+});
 
 // Applies the typed search on the next tick instead of after the real pause.
 const immediateDebounce: DebounceDeps = {
@@ -65,6 +72,11 @@ describe(Assets.name, () => {
         findPassportAsset: () => Promise.resolve(selectedAsset),
       }),
     };
+    const assetList = {
+      createAssetService: () => ({
+        listAssetsByName: () => Promise.resolve(makeLimitedList([REGISTER_PUMP])),
+      }),
+    };
 
     return render(
       <ThreeDClientContext.Provider value={makeMockThreeDContext()}>
@@ -75,7 +87,9 @@ describe(Assets.name, () => {
             <UseTwinSceneContextContext.Provider value={models}>
               <UsePassportAssetContext.Provider value={lookups}>
                 <DiagramContext.Provider value={{ repository: makeMockDiagramRepository() }}>
-                  <AssetsWithState api={api} initialState={initialState} />
+                  <UseAssetListContext.Provider value={assetList}>
+                    <AssetsWithState api={api} initialState={initialState} />
+                  </UseAssetListContext.Provider>
                 </DiagramContext.Provider>
               </UsePassportAssetContext.Provider>
             </UseTwinSceneContextContext.Provider>

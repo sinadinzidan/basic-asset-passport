@@ -61,7 +61,8 @@ describe(MockAppContent.name, () => {
     renderContent();
     await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
 
-    expect(await screen.findByText('25 contextualized assets')).toBeInTheDocument();
+    expect(await screen.findByText('25 assets')).toBeInTheDocument();
+    expect(await screen.findByText('1 model · 20 assets')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: FIRST_ASSET_BUTTON })).toBeInTheDocument();
   });
 
