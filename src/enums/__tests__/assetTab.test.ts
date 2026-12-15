@@ -19,6 +19,7 @@ describe('ASSET_TAB_LABELS', () => {
       [AssetTab.EQUIPMENTS]: 'Equipment',
       [AssetTab.TIMESERIES]: 'Timeseries',
       [AssetTab.NOTES]: 'Notes',
+      [AssetTab.CASES]: 'Cases',
       [AssetTab.DOCUMENTS]: 'Documents',
       [AssetTab.THREE_D]: '3D',
     });

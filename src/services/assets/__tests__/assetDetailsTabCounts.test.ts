@@ -21,6 +21,12 @@ const noteView = makeViewDefinition(
   'v1',
   'sp-model',
 );
+const caseView = makeViewDefinition(
+  'Case',
+  { asset: { type: TestPropertyType.DIRECT } },
+  'v1',
+  'sp-model',
+);
 const documentView = makeViewDefinition(
   'Document',
   { asset: { type: TestPropertyType.DIRECT } },
@@ -39,7 +45,42 @@ describe('asset count service', () => {
 
   beforeEach(() => {
     client = makeOfflineSdkClient();
-    stubModelViews(client, [noteView, documentView, timeseriesView, equipmentView]);
+    stubModelViews(client, [noteView, caseView, documentView, timeseriesView, equipmentView]);
+  });
+
+  describe('countAssetCases', () => {
+    it('counts the Case nodes whose asset relation is the asset', async () => {
+      // Arrange
+      const aggregate = vi
+        .spyOn(client.instances, 'aggregate')
+        .mockResolvedValue(makeCountResponse(2));
+
+      // Act
+      const count =
+        await createAssetDetailsTabCountService(client).countAssetCases(assetIdentifier);
+
+      // Assert
+      expect(count).toBe(2);
+      expect(aggregate).toHaveBeenCalledWith({
+        view: { type: 'view', space: 'sp-model', externalId: 'Case', version: 'v1' },
+        instanceType: 'node',
+        aggregates: [{ count: { property: 'externalId' } }],
+        filter: {
+          equals: {
+            property: ['sp-model', 'Case/v1', 'asset'],
+            value: asset,
+          },
+        },
+      });
+    });
+
+    it('fails with a readable message when the model has no Case view', async () => {
+      stubModelViews(client, []);
+
+      await expect(
+        createAssetDetailsTabCountService(client).countAssetCases(assetIdentifier),
+      ).rejects.toThrow('The Case view was not found');
+    });
   });
 
   describe('countAssetNotes', () => {

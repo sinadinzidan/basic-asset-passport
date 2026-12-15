@@ -10,6 +10,7 @@ import { createAssetDetailsService } from '../../services/assets/assetDetails';
 import { createAssetDetailsTabCountService } from '../../services/assets/assetDetailsTabCounts';
 import { createAssetEquipmentService } from '../../services/assets/assetEquipment';
 import { createAssetSummaryService } from '../../services/assets/assetSummary';
+import { createAssetCaseService } from '../../services/assets/cases/assetCase';
 import { createAssetDocumentService } from '../../services/assets/documents/assetDocument';
 import { createAssetNoteService } from '../../services/assets/notes/assetNote';
 import { createAssetTimeseriesService } from '../../services/assets/timeseries/assetTimeseries';
@@ -335,7 +336,7 @@ describe(`${makeMockAssetContext.name} notes`, () => {
     externalId: 'FLOC-1001',
   };
 
-  it('serves the Asset, Equipment, Timeseries, Note and Document views from the data model', async () => {
+  it('serves the Asset, Equipment, Timeseries, Note, Case and Document views from the data model', async () => {
     const client = makeMockAssetContext(0);
 
     const views = await listAssetPassportViews(client);
@@ -345,6 +346,7 @@ describe(`${makeMockAssetContext.name} notes`, () => {
       'Equipment',
       'PI_Timeseries',
       'Note',
+      'Case',
       'Document',
     ]);
   });
@@ -454,6 +456,40 @@ describe(`${makeMockAssetContext.name} notes`, () => {
     await expect(
       createAssetDetailsTabCountService(client).countAssetNotes(firstAsset),
     ).resolves.toBe(before);
+  });
+
+  it('keeps a created case, lists it for that asset only and counts it', async () => {
+    // Arrange
+    const client = makeMockAssetContext(0);
+    const newCase = {
+      title: 'Pressure spike',
+      description: 'Over the limit',
+      assignee: 'Kim Lee',
+      timeseries: [{ space: MODEL.instanceSpace, externalId: 'PI.1' }],
+      rangeStart: 1_000,
+      rangeEnd: 2_000,
+    };
+
+    // Act
+    await createAssetCaseService(client).createAssetCase(firstAsset, newCase);
+    const cases = await createAssetCaseService(client).listAssetCases(firstAsset);
+    const count = await createAssetDetailsTabCountService(client).countAssetCases(firstAsset);
+
+    // Assert
+    expect(cases.items).toEqual([
+      expect.objectContaining({
+        title: 'Pressure spike',
+        assignee: 'Kim Lee',
+        author: MOCK_USER_NAME,
+        rangeStart: 1_000,
+        rangeEnd: 2_000,
+        timeseries: newCase.timeseries,
+      }),
+    ]);
+    expect(count).toBe(1);
+    await expect(
+      createAssetCaseService(client).listAssetCases({ space: 'other', externalId: 'other' }),
+    ).resolves.toEqual({ items: [], hasMore: false });
   });
 
   it('keeps a created note and shows it first for that asset only', async () => {

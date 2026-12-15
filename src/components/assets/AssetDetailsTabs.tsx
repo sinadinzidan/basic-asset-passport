@@ -9,6 +9,7 @@ import type { AssetInstanceDetails } from '../../types/asset';
 import type { CountState } from '../../types/countState';
 import { HudPanel, PropertyGrid } from '../general';
 
+import { AssetCases } from './cases';
 import { AssetDocuments } from './documents';
 import { AssetEquipment } from './equipment';
 import { AssetNotes } from './notes';
@@ -63,6 +64,13 @@ export function AssetDetailsTabs({ asset, tabCounts }: AssetDetailsTabsProps) {
             {ASSET_TAB_LABELS[AssetTab.NOTES]}
           </TabsTrigger>
           <TabsTrigger
+            value={AssetTab.CASES}
+            badge={formatTabCountBadge(tabCounts.cases)}
+            disabled={isTabWaitingForCount(AssetTab.CASES, tabCounts.cases)}
+          >
+            {ASSET_TAB_LABELS[AssetTab.CASES]}
+          </TabsTrigger>
+          <TabsTrigger
             value={AssetTab.DOCUMENTS}
             badge={formatTabCountBadge(tabCounts.documents)}
             disabled={isTabWaitingForCount(AssetTab.DOCUMENTS, tabCounts.documents)}
@@ -87,6 +95,9 @@ export function AssetDetailsTabs({ asset, tabCounts }: AssetDetailsTabsProps) {
         </TabsPanel>
         <TabsPanel value={AssetTab.NOTES} className="p-4">
           <AssetNotes />
+        </TabsPanel>
+        <TabsPanel value={AssetTab.CASES} className="p-4">
+          <AssetCases />
         </TabsPanel>
         <TabsPanel value={AssetTab.DOCUMENTS} className="p-4">
           <AssetDocuments />

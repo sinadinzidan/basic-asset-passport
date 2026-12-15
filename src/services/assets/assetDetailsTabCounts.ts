@@ -8,6 +8,7 @@ import { findAssetPassportView } from './viewHelpers';
 
 export interface AssetDetailsTabCountService {
   countAssetNotes(assetIdentifier: AssetIdentifier): Promise<number>;
+  countAssetCases(assetIdentifier: AssetIdentifier): Promise<number>;
   countAssetEquipment(assetIdentifier: AssetIdentifier): Promise<number>;
   countAssetDocuments(assetIdentifier: AssetIdentifier): Promise<number>;
   countAssetTimeseries(assetIdentifier: AssetIdentifier): Promise<number>;
@@ -19,6 +20,10 @@ class CdfAssetDetailsTabCountService implements AssetDetailsTabCountService {
 
   countAssetNotes = (assetIdentifier: AssetIdentifier): Promise<number> => {
     return countNodesOfAsset(this.client, MODEL.views.note, assetIdentifier);
+  };
+
+  countAssetCases = (assetIdentifier: AssetIdentifier): Promise<number> => {
+    return countNodesOfAsset(this.client, MODEL.views.case, assetIdentifier);
   };
 
   countAssetEquipment = (assetIdentifier: AssetIdentifier): Promise<number> => {

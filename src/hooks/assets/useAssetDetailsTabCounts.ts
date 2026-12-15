@@ -7,6 +7,7 @@ import { createAssetDetailsTabCountService } from '../../services/assets/assetDe
 import type { AssetIdentifier } from '../../types/asset';
 import type { CountState } from '../../types/countState';
 
+import { getAssetCasesQueryKey } from './cases/useAssetCases';
 import { getAssetDocumentsQueryKey } from './documents/useAssetDocuments';
 import { getAssetExistingFilesQueryKey } from './documents/useAssetExistingFiles';
 import { getAssetEquipmentQueryKey } from './equipment/useAssetEquipment';
@@ -24,6 +25,7 @@ export type AssetDetailsTabCounts = {
   equipment: CountState;
   timeseries: CountState;
   notes: CountState;
+  cases: CountState;
   documents: CountState;
 };
 
@@ -40,6 +42,11 @@ export function useAssetDetailsTabCounts(assetIdentifier: AssetIdentifier): Asse
   const notes = useQuery({
     queryKey: [...getAssetNotesQueryKey(client.project, assetIdentifier), COUNT_QUERY_KEY_PART],
     queryFn: () => countService.countAssetNotes(assetIdentifier),
+    staleTime: COUNT_QUERY_STALE_TIME_MS,
+  });
+  const cases = useQuery({
+    queryKey: [...getAssetCasesQueryKey(client.project, assetIdentifier), COUNT_QUERY_KEY_PART],
+    queryFn: () => countService.countAssetCases(assetIdentifier),
     staleTime: COUNT_QUERY_STALE_TIME_MS,
   });
   const timeseries = useQuery({
@@ -68,6 +75,7 @@ export function useAssetDetailsTabCounts(assetIdentifier: AssetIdentifier): Asse
     equipment: toCountState(equipment),
     timeseries: toCountState(timeseries),
     notes: toCountState(notes),
+    cases: toCountState(cases),
     documents: {
       count:
         documents.data !== undefined && linkedFiles.data !== undefined

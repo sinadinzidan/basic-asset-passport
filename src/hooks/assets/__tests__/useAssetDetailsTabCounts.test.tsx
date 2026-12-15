@@ -26,6 +26,7 @@ describe(useAssetDetailsTabCounts.name, () => {
     context = {
       countAssetEquipment: vi.fn(() => Promise.resolve(1500)),
       countAssetNotes: vi.fn(() => Promise.resolve(2)),
+      countAssetCases: vi.fn(() => Promise.resolve(4)),
       countAssetTimeseries: vi.fn(() => Promise.resolve(312)),
       countAssetDocuments: vi.fn(() => Promise.resolve(2)),
       countAssetLinkedFiles: vi.fn(() => Promise.resolve(1)),
@@ -53,6 +54,7 @@ describe(useAssetDetailsTabCounts.name, () => {
       equipment: { count: null, isLoading: true },
       timeseries: { count: null, isLoading: true },
       notes: { count: null, isLoading: true },
+      cases: { count: null, isLoading: true },
       documents: { count: null, isLoading: true },
     });
   });
@@ -82,6 +84,15 @@ describe(useAssetDetailsTabCounts.name, () => {
         isLoading: false,
       });
     });
+  });
+
+  it('reports the number of cases the server counted', async () => {
+    const { result } = renderHook(() => useAssetDetailsTabCounts(assetIdentifier), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.cases).toEqual({ count: 4, isLoading: false }));
+    expect(context.countAssetCases).toHaveBeenCalledWith(assetIdentifier);
   });
 
   it('adds the uploaded documents to the files already in the model', async () => {

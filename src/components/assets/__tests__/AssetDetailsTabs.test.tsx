@@ -66,6 +66,14 @@ describe(AssetDetailsTabs.name, () => {
     expect(tabs[tabs.length - 1]).toBe('3D');
   });
 
+  it('offers a Cases tab right after the Notes tab', () => {
+    renderTabs(AssetTab.PROPERTIES);
+
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
+
+    expect(tabs.indexOf('Cases')).toBe(tabs.indexOf('Notes') + 1);
+  });
+
   it('shows the asset properties on the properties tab', () => {
     renderTabs(AssetTab.PROPERTIES);
 
@@ -106,6 +114,7 @@ describe(AssetDetailsTabs.name, () => {
         equipment: { count: 3, isLoading: false },
         timeseries: { count: 4, isLoading: false },
         notes: { count: 2, isLoading: false },
+        cases: { count: 5, isLoading: false },
         documents: { count: 7, isLoading: false },
       },
     });
@@ -113,6 +122,7 @@ describe(AssetDetailsTabs.name, () => {
     expect(screen.getByRole('tab', { name: /equipment/i })).toHaveTextContent('3');
     expect(screen.getByRole('tab', { name: /timeseries/i })).toHaveTextContent('4');
     expect(screen.getByRole('tab', { name: /notes/i })).toHaveTextContent('2');
+    expect(screen.getByRole('tab', { name: /cases/i })).toHaveTextContent('5');
     expect(screen.getByRole('tab', { name: /documents/i })).toHaveTextContent('7');
   });
 
@@ -141,7 +151,7 @@ describe(AssetDetailsTabs.name, () => {
   it('shows no count on a tab whose list could not be counted, and leaves it open', () => {
     renderTabs(AssetTab.PROPERTIES);
 
-    for (const name of ['Equipment', 'Timeseries', 'Notes', 'Documents']) {
+    for (const name of ['Equipment', 'Timeseries', 'Notes', 'Cases', 'Documents']) {
       const tab = screen.getByRole('tab', { name });
 
       expect(tab).toHaveTextContent(new RegExp(`^${name}$`));
@@ -155,11 +165,12 @@ describe(AssetDetailsTabs.name, () => {
         equipment: { count: null, isLoading: true },
         timeseries: { count: null, isLoading: true },
         notes: { count: 2, isLoading: false },
+        cases: { count: null, isLoading: true },
         documents: { count: null, isLoading: true },
       },
     });
 
-    for (const name of ['Equipment', 'Timeseries', 'Documents']) {
+    for (const name of ['Equipment', 'Timeseries', 'Cases', 'Documents']) {
       const tab = screen.getByRole('tab', { name });
 
       expect(tab).toHaveAttribute('aria-disabled', 'true');
@@ -193,6 +204,7 @@ describe(AssetDetailsTabs.name, () => {
         equipment: { count: null, isLoading: true },
         timeseries: { count: null, isLoading: true },
         notes: { count: null, isLoading: true },
+        cases: { count: null, isLoading: true },
         documents: { count: null, isLoading: true },
       },
     });
