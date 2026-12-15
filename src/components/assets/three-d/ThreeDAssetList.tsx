@@ -27,7 +27,6 @@ import {
 } from '../../../constants/threeD';
 import { useThreeDAssetChildrenViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetChildrenViewModel';
 import { useThreeDAssetListViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
-import { getStatusTone } from '../../../lib/assetStatus';
 import { getErrorReason } from '../../../lib/errorReason';
 import { getInstanceKey } from '../../../lib/instanceKey';
 import { getNextListIndex } from '../../../lib/listNavigation';
@@ -37,7 +36,7 @@ import {
 } from '../../../lib/twin/twinMessage';
 import { cn } from '../../../lib/utils';
 import type { AssetIdentifier, AssetListItem } from '../../../types/asset';
-import { LoadingNotice, RetryAlert, ShowMoreButton, StatusIcon } from '../../general';
+import { LoadingNotice, RetryAlert, ShowMoreButton } from '../../general';
 import { AssetSearchField } from '../AssetSearchField';
 
 type ThreeDAssetListProps = {
@@ -227,10 +226,7 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
             tree ? 'pl-1' : 'pl-5',
           )}
         >
-          <span className="flex w-full items-center justify-between gap-3">
-            <span className="min-w-0 truncate font-medium">{name}</span>
-            <StatusIcon status={asset.flocStatus} tone={getStatusTone(asset.flocStatus)} />
-          </span>
+          <span className="w-full truncate font-medium">{name}</span>
           <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
             <AssetFact
               icon={IconMapPin}

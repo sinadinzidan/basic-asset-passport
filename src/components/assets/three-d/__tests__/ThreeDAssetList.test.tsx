@@ -35,17 +35,15 @@ const CHILD = makeAssetListItem({ externalId: 'FLOC-3', name: 'Strainer 1' });
 const SECOND_CHILD = makeAssetListItem({ externalId: 'FLOC-4', name: 'Strainer 2' });
 
 describe(ThreeDAssetList.name, () => {
-  it('lists the top-level assets with a status icon, functional location and plant', async () => {
+  it('lists the top-level assets with functional location and plant, without status', async () => {
     renderList();
 
     const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
 
     expect(within(row).getByText('FLOC-1')).toBeInTheDocument();
     expect(within(row).getByText('North Plant')).toBeInTheDocument();
-    expect(within(row).getByRole('img', { name: 'Operating' })).toHaveAttribute(
-      'data-tone',
-      'active',
-    );
+    expect(within(row).queryByText('Operating')).not.toBeInTheDocument();
+    expect(within(row).queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument();
   });
 
