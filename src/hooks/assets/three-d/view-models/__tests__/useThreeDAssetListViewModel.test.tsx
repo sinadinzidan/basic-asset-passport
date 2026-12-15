@@ -26,6 +26,7 @@ describe(useThreeDAssetListViewModel.name, () => {
 
   beforeEach(() => {
     service = {
+      findTreeTop: () => Promise.resolve(null),
       listRootAssets: vi.fn(() => Promise.resolve(makeAssetPage([PUMP], 'cursor-2'))),
       searchAssets: vi.fn(() => Promise.resolve(makeAssetPage([VALVE]))),
     };
@@ -46,7 +47,12 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
 
-    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
+    expect(service.listRootAssets).toHaveBeenCalledWith(
+      undefined,
+      ASSET_LIST_PAGE_SIZE,
+      undefined,
+      null,
+    );
     expect(result.current.canSeeMore).toBe(true);
   });
 
@@ -68,6 +74,7 @@ describe(useThreeDAssetListViewModel.name, () => {
       'cursor-2',
       ASSET_LIST_PAGE_SIZE,
       undefined,
+      null,
     );
   });
 
@@ -88,7 +95,12 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
     expect(result.current.plantLabel).toBe('Ruwais');
-    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, 'Ruwais');
+    expect(service.listRootAssets).toHaveBeenCalledWith(
+      undefined,
+      ASSET_LIST_PAGE_SIZE,
+      'Ruwais',
+      null,
+    );
   });
 
   it('waits for the plants before it reads the assets of the scene', () => {
@@ -105,7 +117,12 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
     expect(result.current.plantLabel).toBe(ALL_PLANTS_LABEL);
-    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
+    expect(service.listRootAssets).toHaveBeenCalledWith(
+      undefined,
+      ASSET_LIST_PAGE_SIZE,
+      undefined,
+      null,
+    );
   });
 
   it('lists every asset when the plants cannot be read', async () => {
@@ -115,7 +132,12 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
     expect(result.current.plantLabel).toBe(ALL_PLANTS_LABEL);
-    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, ASSET_LIST_PAGE_SIZE, undefined);
+    expect(service.listRootAssets).toHaveBeenCalledWith(
+      undefined,
+      ASSET_LIST_PAGE_SIZE,
+      undefined,
+      null,
+    );
   });
 
   it('shows the top-level assets as a tree and search matches as a flat list', async () => {

@@ -80,6 +80,7 @@ describe(Assets.name, () => {
     };
     const assetFeed = {
       createAssetService: () => ({
+        findTreeTop: () => Promise.resolve(null),
         listRootAssets: () => Promise.resolve(makeAssetPage([REGISTER_PUMP])),
         searchAssets: assetsContext.searchAssets,
       }),

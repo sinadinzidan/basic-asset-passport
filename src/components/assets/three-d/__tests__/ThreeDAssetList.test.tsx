@@ -133,7 +133,7 @@ describe(ThreeDAssetList.name, () => {
     // Assert
     expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
     expect(screen.getByRole('button', { name: /^Cooling Water Pump 1/ })).toBeVisible();
-    expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined);
+    expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined, null);
     expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument();
   });
 
@@ -153,7 +153,7 @@ describe(ThreeDAssetList.name, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
-    expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined);
+    expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined, null);
   });
 
   it('shows the plant named like the scene and lists only its assets', async () => {
@@ -166,7 +166,7 @@ describe(ThreeDAssetList.name, () => {
     await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
     expect(screen.getByText('Ruwais')).toBeVisible();
     expect(screen.queryByRole('combobox', { name: 'Plant' })).not.toBeInTheDocument();
-    expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, 'Ruwais');
+    expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, 'Ruwais', null);
   });
 
   it('lists every asset when no plant is named like the scene', async () => {
@@ -178,7 +178,7 @@ describe(ThreeDAssetList.name, () => {
 
     await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
     expect(screen.getByText('All plants')).toBeVisible();
-    expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, undefined);
+    expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, undefined, null);
   });
 
   it('waits for the plants before it lists the assets', () => {
@@ -401,6 +401,7 @@ function renderList(
   };
   const QueryWrapper = makeQueryClientWrapper();
   const assetService: AssetFeedService = {
+    findTreeTop: () => Promise.resolve(null),
     listRootAssets: () => Promise.resolve(makeAssetPage([PUMP, VALVE])),
     searchAssets: () => Promise.resolve(makeAssetPage([])),
     ...service,

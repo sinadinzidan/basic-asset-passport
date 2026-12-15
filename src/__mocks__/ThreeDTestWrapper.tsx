@@ -80,6 +80,7 @@ export function makeThreeDWrapper({
 
   const assetPages = {
     createAssetService: (): AssetFeedService => ({
+      findTreeTop: () => Promise.resolve(null),
       listRootAssets: () => Promise.resolve(makeAssetPage([])),
       searchAssets: () => Promise.resolve(makeAssetPage([])),
       ...assetFeedService,

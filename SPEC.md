@@ -37,7 +37,10 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   The list waits while the plants load. The tree and the search read only that plant's assets,
   filtered on the server.
 - A left side panel, "Assets", shows the register as a tree along each asset's `parent` relation.
-  The top level is the assets without a parent, 50 at a time, read by cursor without a sort (so
+  The top level is where the plant's hierarchy starts: the assets without a parent when the
+  plant has any; otherwise the app reads one asset of the plant and follows its `parent` up
+  (one-node lookups by id, at most 20 steps) until the parent is outside the plant or the Asset
+  view (for example a site node), and the top level is that parent's children. It is listed 50 at a time, read by cursor without a sort (so
   CDF never sorts the whole register). Each row has a chevron button ("Show child assets of …",
   "Hide child assets of …") that expands it in place; clicking anywhere else on the row also expands or collapses it,
   besides finding the asset in 3D (search matches are only found, not expanded): its children are read only then, 50 at a

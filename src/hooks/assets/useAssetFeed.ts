@@ -1,16 +1,20 @@
-import { skipToken, useInfiniteQuery } from '@tanstack/react-query';
+import { skipToken, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 
 import { MODEL } from '../../config/model';
 import { ASSET_QUERY_STALE_TIME_MS } from '../../constants/assets';
 import { toAssetPagesState } from '../../lib/assetPages';
+import { getInstanceKey } from '../../lib/instanceKey';
 import { createAssetService, type AssetService } from '../../services/assets/asset';
 import type { AssetPage } from '../../types/asset';
 import type { AssetContextType } from '../../types/assetContext';
 
 import { useAssetClient } from './useAssetClient';
 
-export type AssetFeedService = Pick<AssetService, 'listRootAssets' | 'searchAssets'>;
+export type AssetFeedService = Pick<
+  AssetService,
+  'findTreeTop' | 'listRootAssets' | 'searchAssets'
+>;
 
 const defaultDeps: { createAssetService: (client: AssetContextType) => AssetFeedService } = {
   createAssetService,
@@ -36,6 +40,24 @@ export function useAssetFeed({
   const client = useAssetClient();
   const assetService = createAssetService(client);
   const search = searchText.trim();
+  const isTree = search.length === 0;
+
+  const treeTop = useQuery({
+    queryKey: [
+      'asset-tree-top',
+      client.project,
+      MODEL.externalId,
+      MODEL.space,
+      MODEL.version,
+      MODEL.views.asset,
+      plantName ?? null,
+    ],
+    queryFn: isReady && isTree ? () => assetService.findTreeTop(plantName) : skipToken,
+    staleTime: ASSET_QUERY_STALE_TIME_MS,
+  });
+
+  const top = treeTop.data ?? null;
+  const isTopKnown = !isTree || treeTop.isSuccess;
 
   const query = useInfiniteQuery({
     queryKey: [
@@ -48,22 +70,34 @@ export function useAssetFeed({
       pageSize,
       plantName ?? null,
       search,
+      isTree && top ? getInstanceKey(top) : null,
     ],
-    queryFn: isReady
-      ? ({ pageParam }: { pageParam: string | undefined }): Promise<AssetPage> =>
-          search
-            ? assetService.searchAssets(search, plantName)
-            : assetService.listRootAssets(pageParam, pageSize, plantName)
-      : skipToken,
+    queryFn:
+      isReady && isTopKnown
+        ? ({ pageParam }: { pageParam: string | undefined }): Promise<AssetPage> =>
+            search
+              ? assetService.searchAssets(search, plantName)
+              : assetService.listRootAssets(pageParam, pageSize, plantName, top)
+        : skipToken,
     initialPageParam: undefined,
     getNextPageParam: (lastPage: AssetPage) => lastPage.nextCursor ?? undefined,
     staleTime: ASSET_QUERY_STALE_TIME_MS,
   });
 
   const pages = toAssetPagesState(query);
+  const hasTopFailed = isTree && treeTop.isError;
+
+  function retryTop(): void {
+    void treeTop.refetch();
+  }
 
   return {
     ...pages,
+    error: hasTopFailed ? treeTop.error : pages.error,
+    isError: hasTopFailed || pages.isError,
+    isFetching: pages.isFetching || (isTree && treeTop.isFetching),
+    isPending: pages.isPending && !hasTopFailed,
+    retry: hasTopFailed ? retryTop : pages.retry,
     isSearchTruncated: search.length > 0 && (query.data?.pages[0]?.hasMore ?? false),
   };
 }

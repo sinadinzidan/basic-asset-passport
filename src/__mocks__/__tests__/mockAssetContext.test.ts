@@ -862,6 +862,10 @@ describe(`${makeMockAssetContext.name} hierarchy`, () => {
     expect(page.items.map((asset) => asset.externalId)).toEqual(['FLOC-1001', 'FLOC-1004']);
   });
 
+  it('starts the tree at the assets without a parent', async () => {
+    await expect(createAssetService(makeMockAssetContext(0)).findTreeTop()).resolves.toBeNull();
+  });
+
   it('lists the children of an asset', async () => {
     const service = createAssetService(makeMockAssetContext(0));
 

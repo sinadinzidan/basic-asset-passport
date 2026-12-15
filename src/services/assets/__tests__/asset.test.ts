@@ -237,6 +237,27 @@ describe('listRootAssets', () => {
     );
   });
 
+  it('lists the children of the tree top as the top level when one is given', async () => {
+    stubModelViews(client, [treeView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    await createAssetService(client).listRootAssets(undefined, 50, undefined, PUMP_PARENT);
+
+    expect(query.mock.calls[0]?.[0].with.assets).toEqual({
+      nodes: {
+        filter: {
+          and: [
+            { hasData: [assetReference] },
+            { equals: { property: PARENT_PATH, value: PUMP_PARENT } },
+          ],
+        },
+      },
+      limit: 50,
+    });
+  });
+
   it('lists every asset flat when the Asset view has no parent property', async () => {
     stubModelViews(client, [assetView]);
     const query = vi
@@ -265,6 +286,96 @@ describe('listRootAssets', () => {
       expect.objectContaining({ nextCursor: 'next', hasMore: true, items: [expect.anything()] }),
     );
     expect(page.items[0]?.name).toBe('Pump station');
+  });
+});
+
+describe('findTreeTop', () => {
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+  });
+
+  it('starts the tree at the assets without a parent when there are any', async () => {
+    // Arrange
+    stubModelViews(client, [treeView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(
+        makeQueryResponse({ assets: [makeNodeInstance(treeView, PUMP_PARENT, {})] }),
+      );
+
+    // Act
+    const top = await createAssetService(client).findTreeTop('Ruwais');
+
+    // Assert
+    expect(top).toBeNull();
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query.mock.calls[0]?.[0].with.assets).toEqual({
+      nodes: {
+        filter: {
+          and: [
+            { hasData: [assetReference] },
+            { not: { exists: { property: PARENT_PATH } } },
+            { equals: { property: PLANT_PATH, value: 'Ruwais' } },
+          ],
+        },
+      },
+      limit: 1,
+    });
+  });
+
+  it('follows the parents of an asset up to the first one outside the plant', async () => {
+    // Arrange
+    stubModelViews(client, [treeView]);
+    const site = { space: 'instances', externalId: 'SITE' };
+    const unit = makeNodeInstance(treeView, PUMP_PARENT, { parent: site });
+    const pump = makeNodeInstance(
+      treeView,
+      { space: 'instances', externalId: 'FLOC-2' },
+      { parent: PUMP_PARENT },
+    );
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValueOnce(makeQueryResponse({ assets: [] }))
+      .mockResolvedValueOnce(makeQueryResponse({ assets: [pump] }))
+      .mockResolvedValueOnce(makeQueryResponse({ assets: [unit] }))
+      .mockResolvedValueOnce(makeQueryResponse({ assets: [] }));
+
+    // Act
+    const top = await createAssetService(client).findTreeTop('Ruwais');
+
+    // Assert
+    expect(top).toEqual(site);
+    expect(query).toHaveBeenCalledTimes(4);
+    expect(query.mock.calls[3]?.[0].with.assets).toEqual({
+      nodes: {
+        filter: {
+          and: [
+            { hasData: [assetReference] },
+            { equals: { property: PLANT_PATH, value: 'Ruwais' } },
+            { equals: { property: ['node', 'space'], value: 'instances' } },
+            { equals: { property: ['node', 'externalId'], value: 'SITE' } },
+          ],
+        },
+      },
+      limit: 1,
+    });
+  });
+
+  it('starts at the assets without a parent when the plant has no assets', async () => {
+    stubModelViews(client, [treeView]);
+    vi.spyOn(client.instances, 'query').mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    await expect(createAssetService(client).findTreeTop('Ruwais')).resolves.toBeNull();
+  });
+
+  it('does not query when the Asset view has no parent property', async () => {
+    stubModelViews(client, [assetView]);
+    const query = vi.spyOn(client.instances, 'query');
+
+    await expect(createAssetService(client).findTreeTop()).resolves.toBeNull();
+    expect(query).not.toHaveBeenCalled();
   });
 });
 
