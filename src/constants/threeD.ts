@@ -28,6 +28,7 @@ export const CALLOUT_LAYOUT = {
 } as const;
 
 export const THREE_D_QUERY_STALE_TIME_MS = Infinity;
+export const SCENE_LIST_STALE_TIME_MS = 60_000;
 export const LOADING_INDICATOR_OPACITY = 0.6;
 export const THREE_D_BACKGROUND_TOKEN = '--three-d-background';
 export const THREE_D_PAGE_DESCRIPTION =

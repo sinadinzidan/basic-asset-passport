@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 
-import { THREE_D_QUERY_STALE_TIME_MS } from '../../../constants/threeD';
+import { SCENE_LIST_STALE_TIME_MS } from '../../../constants/threeD';
 import { ThreeDQueryKey } from '../../../enums/threeDQueryKey';
 import { toQueryState } from '../../../lib/queryState';
 import { createSceneRepository } from '../../../services/assets/three-d/sceneRepository';
@@ -21,7 +21,7 @@ export function useTwinScenes() {
   const query = useQuery({
     queryKey: [ThreeDQueryKey.THREE_D_SCENES, client.project],
     queryFn: () => sceneRepository.listScenes(),
-    staleTime: THREE_D_QUERY_STALE_TIME_MS,
+    staleTime: SCENE_LIST_STALE_TIME_MS,
   });
 
   return toQueryState(query);

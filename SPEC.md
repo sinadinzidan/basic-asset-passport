@@ -26,7 +26,10 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 
 - A Cognite Reveal 3D twin of a CDF scene. The Reveal viewer is a lazy chunk
   that loads only when the 3D view is shown. The header has a "Scene" dropdown
-  with the project's CDF scenes (first scene by default). "No scenes found" and a
+  with the project's CDF scenes (first scene by default). The scene list is read again from CDF
+  when the user comes back to the app more than a minute after it was last read, so scenes
+  added or deleted in Fusion show up without a reload; if the open scene was deleted, the first
+  remaining scene opens. "No scenes found" and a
   scene without CAD models show their own states; load errors show the reason
   and Retry.
 - The plant comes from the open scene; there is no plant picker. The panel shows "Plant" with
