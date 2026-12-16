@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AssetsView } from '../../enums/assetsView';
 import { AssetTab } from '../../enums/assetTab';
+import { TwinCanvas } from '../../enums/twinCanvas';
 import { parseNavigationState } from '../../lib/navigationState';
 import type { NavigationState } from '../../types/navigation';
 import { createNavigationStore } from '../navigation';
@@ -478,6 +479,16 @@ describe(createNavigationStore.name, () => {
 
     store.getState().actions.changeTwinThreeDOnly(false);
     expect(store.getState().navigationState).not.toHaveProperty('isTwinThreeDOnly');
+  });
+
+  it('shows the P&ID canvas and leaves the choice out when the 3D view is back', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinCanvas(TwinCanvas.PID);
+    expect(store.getState().navigationState.twinCanvas).toBe(TwinCanvas.PID);
+
+    store.getState().actions.changeTwinCanvas(TwinCanvas.THREE_D);
+    expect(store.getState().navigationState).not.toHaveProperty('twinCanvas');
   });
 
   it('does not report X-ray when it is already as asked', () => {

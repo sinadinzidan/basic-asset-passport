@@ -221,9 +221,11 @@ describe(parseNavigationState.name, () => {
       twinNodeId: 9,
       isTwinGhost: true,
       isTwinThreeDOnly: true,
+      twinCanvas: 'PID',
     });
 
     expect(parseNavigationState(initialState)).toMatchObject({
+      twinCanvas: 'PID',
       twinScene: 'scene:a',
       twinRevisionId: 4,
       twinNodeId: 9,

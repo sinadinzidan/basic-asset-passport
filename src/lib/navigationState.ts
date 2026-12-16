@@ -1,5 +1,6 @@
 import { AssetsView, DEFAULT_ASSETS_VIEW } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
+import { TwinCanvas } from '../enums/twinCanvas';
 import { NavigationStateSchema } from '../schemas/navigation';
 import type { NavigationState } from '../types/navigation';
 
@@ -51,6 +52,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     ...(twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
     ...(parsed.data.isTwinGhost ? { isTwinGhost: true } : {}),
     ...(parsed.data.isTwinThreeDOnly ? { isTwinThreeDOnly: true } : {}),
+    ...(parsed.data.twinCanvas === TwinCanvas.PID ? { twinCanvas: TwinCanvas.PID } : {}),
     ...(isFindingAsset ? { threeDAsset } : {}),
     ...(twinDiagram && (hasThreeDPick || isFindingAsset) && !selectedAsset ? { twinDiagram } : {}),
   };

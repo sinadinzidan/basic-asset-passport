@@ -1,5 +1,6 @@
 import type { AssetsView } from '../enums/assetsView';
 import type { AssetTab } from '../enums/assetTab';
+import type { TwinCanvas } from '../enums/twinCanvas';
 
 import type { AssetIdentifier, TimeseriesChartOptions } from './asset';
 
@@ -17,6 +18,7 @@ export type NavigationState = {
   twinExpandedAssets?: string[];
   isTwinGhost?: boolean;
   isTwinThreeDOnly?: boolean;
+  twinCanvas?: TwinCanvas;
   threeDAsset?: AssetIdentifier;
   twinDiagram?: TwinDiagramSelection;
 };
@@ -41,6 +43,7 @@ type NavigationActions = {
   toggleTwinAsset: (instanceKey: string) => void;
   changeTwinGhost: (isGhost: boolean) => void;
   changeTwinThreeDOnly: (isThreeDOnly: boolean) => void;
+  changeTwinCanvas: (twinCanvas: TwinCanvas) => void;
   showAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
   findAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
   resolveThreeDAsset: (pick: TwinPickSelection | null) => void;

@@ -2,6 +2,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { AssetsView, DEFAULT_ASSETS_VIEW } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
+import { TwinCanvas } from '../enums/twinCanvas';
 import { DEFAULT_NAVIGATION_STATE } from '../lib/navigationState';
 import type { NavigationState, NavigationStore } from '../types/navigation';
 
@@ -28,6 +29,7 @@ export function createNavigationStore({
         twinExpandedAssets,
         isTwinGhost,
         isTwinThreeDOnly,
+        twinCanvas,
         threeDAsset,
         twinDiagram,
         ...rest
@@ -50,6 +52,7 @@ export function createNavigationStore({
         ...(twinExpandedAssets && twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
         ...(isTwinGhost ? { isTwinGhost } : {}),
         ...(isTwinThreeDOnly ? { isTwinThreeDOnly } : {}),
+        ...(twinCanvas === TwinCanvas.PID ? { twinCanvas } : {}),
         ...(threeDAsset ? { threeDAsset } : {}),
         ...(twinDiagram ? { twinDiagram } : {}),
       };
@@ -153,6 +156,11 @@ export function createNavigationStore({
           if (isThreeDOnly === Boolean(get().navigationState.isTwinThreeDOnly)) return;
 
           update({ isTwinThreeDOnly: isThreeDOnly });
+        },
+        changeTwinCanvas: (twinCanvas) => {
+          if (twinCanvas === (get().navigationState.twinCanvas ?? TwinCanvas.THREE_D)) return;
+
+          update({ twinCanvas });
         },
         showAssetInThreeD: (assetIdentifier) =>
           update({
