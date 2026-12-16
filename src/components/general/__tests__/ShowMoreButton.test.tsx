@@ -22,4 +22,19 @@ describe(ShowMoreButton.name, () => {
 
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled();
   });
+
+  it('uses the default button size', () => {
+    render(<ShowMoreButton label="See more" isLoading={false} onShowMore={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'See more' })).toHaveAttribute(
+      'data-size',
+      'default',
+    );
+  });
+
+  it('uses the small button size when compact', () => {
+    render(<ShowMoreButton label="See more" isLoading={false} onShowMore={vi.fn()} isCompact />);
+
+    expect(screen.getByRole('button', { name: 'See more' })).toHaveAttribute('data-size', 'sm');
+  });
 });

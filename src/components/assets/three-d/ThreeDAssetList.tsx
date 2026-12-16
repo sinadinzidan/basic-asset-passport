@@ -158,11 +158,12 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
             </li>
           ) : null}
           {!error && canSeeMore ? (
-            <li className="px-5 py-3">
+            <li className="px-5 py-2">
               <ShowMoreButton
                 label={SEE_MORE_ASSETS_LABEL}
                 isLoading={isLoadingMore}
                 onShowMore={seeMore}
+                isCompact
               />
             </li>
           ) : null}
@@ -335,11 +336,12 @@ function ThreeDAssetChildren({ parent, tree, selectedKey, onSelect }: ThreeDAsse
         </li>
       ) : null}
       {!error && canSeeMore ? (
-        <li className="px-5 py-3">
+        <li className="px-5 py-2">
           <ShowMoreButton
             label={SEE_MORE_ASSETS_LABEL}
             isLoading={isLoadingMore}
             onShowMore={seeMore}
+            isCompact
           />
         </li>
       ) : null}
