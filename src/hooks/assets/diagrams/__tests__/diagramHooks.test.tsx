@@ -26,6 +26,12 @@ describe('diagram hooks', () => {
   beforeEach(() => {
     repository = {
       findAssetDiagrams: vi.fn(() => Promise.resolve([DIAGRAM])),
+      findDiagramPages: vi.fn(() => {
+        assert.fail('Not used by these hooks');
+      }),
+      nameDiagrams: vi.fn(() => {
+        assert.fail('Not used by these hooks');
+      }),
       loadDiagram: vi.fn(() => Promise.resolve(DRAWING)),
     };
     const QueryWrapper = makeQueryClientWrapper();

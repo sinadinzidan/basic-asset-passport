@@ -8,16 +8,11 @@ import type {
 } from '@cognite/sdk';
 
 import { CDM } from '../../../config/cdm';
-import {
-  INSTANCE_TYPE_EDGE,
-  INSTANCE_TYPE_NODE,
-  NODE_EXTERNAL_ID_PROPERTY,
-  NODE_SPACE_PROPERTY,
-  VIEW_SOURCE_TYPE,
-} from '../../../constants/cdfApi';
+import { INSTANCE_TYPE_EDGE, VIEW_SOURCE_TYPE } from '../../../constants/cdfApi';
 import {
   DIAGRAM_FIRST_PAGE,
   DIAGRAM_MAX_QUERY_PAGES,
+  DIAGRAM_NAME_LOCALE,
   DIAGRAM_QUERY_LIMIT,
   REJECTED_ANNOTATION_STATUS,
 } from '../../../constants/diagrams';
@@ -27,12 +22,18 @@ import {
   DiagramFilePropertiesSchema,
 } from '../../../schemas/diagram';
 import type { AssetIdentifier } from '../../../types/asset';
-import type { AssetDiagram, DiagramBox, DiagramDrawing } from '../../../types/assetDiagram';
-import { sortByViewProperty } from '../querySort';
+import type {
+  AssetDiagram,
+  DiagramBox,
+  DiagramDrawing,
+  DiagramPages,
+} from '../../../types/assetDiagram';
 import { getNodeViewProperties, isNodeInstance } from '../viewHelpers';
 
 export interface AssetDiagramRepository {
   findAssetDiagrams(assets: AssetIdentifier[]): Promise<AssetDiagram[]>;
+  findDiagramPages(assets: AssetIdentifier[]): Promise<DiagramPages[]>;
+  nameDiagrams(found: DiagramPages[]): Promise<AssetDiagram[]>;
   loadDiagram(file: AssetIdentifier): Promise<DiagramDrawing>;
 }
 
@@ -56,11 +57,15 @@ const ANNOTATION_RESULT = 'annotations';
 const FILE_RESULT = 'files';
 const ASSET_LINK_TYPE_PART = 'asset';
 const ANNOTATION_PROPERTIES = Object.values(CDM.properties.diagramAnnotation);
+const DIAGRAM_NAME_COLLATOR = new Intl.Collator(DIAGRAM_NAME_LOCALE);
 
 class CdfAssetDiagramRepository implements AssetDiagramRepository {
   constructor(private readonly client: DiagramQueryClient) {}
 
-  findAssetDiagrams = async (assets: AssetIdentifier[]): Promise<AssetDiagram[]> => {
+  findAssetDiagrams = async (assets: AssetIdentifier[]): Promise<AssetDiagram[]> =>
+    this.nameDiagrams(await this.findDiagramPages(assets));
+
+  findDiagramPages = async (assets: AssetIdentifier[]): Promise<DiagramPages[]> => {
     if (assets.length === 0) return [];
 
     const edges = await this.queryAnnotations({
@@ -81,23 +86,25 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
       pagesByFile.set(getInstanceKey(file), entry);
     }
 
-    const entries = [...pagesByFile.values()];
-
-    if (entries.length === 0) return [];
-
-    const names = await this.readSortedFileNames(entries.map((entry) => entry.file));
-
-    const sortedEntries = [
-      ...[...names.keys()].flatMap((key) => pagesByFile.get(key) ?? []),
-      ...entries.filter((entry) => !names.has(getInstanceKey(entry.file))),
-    ];
-
-    return sortedEntries.map(({ file, pages }) => ({
-      key: getInstanceKey(file),
+    return [...pagesByFile.values()].map(({ file, pages }) => ({
       file,
-      name: names.get(getInstanceKey(file)) ?? file.externalId,
       pages: [...pages].sort((left, right) => left - right),
     }));
+  };
+
+  nameDiagrams = async (found: DiagramPages[]): Promise<AssetDiagram[]> => {
+    if (found.length === 0) return [];
+
+    const names = await this.readFileNames(found.map(({ file }) => file));
+
+    return found
+      .map(({ file, pages }) => ({
+        key: getInstanceKey(file),
+        file,
+        name: names.get(getInstanceKey(file)) ?? file.externalId,
+        pages,
+      }))
+      .sort((first, second) => DIAGRAM_NAME_COLLATOR.compare(first.name, second.name));
   };
 
   loadDiagram = async (file: AssetIdentifier): Promise<DiagramDrawing> => {
@@ -143,44 +150,33 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
     return edges;
   }
 
-  private async readSortedFileNames(files: AssetIdentifier[]): Promise<Map<string, string>> {
-    const response = await this.client.instances.query({
-      with: {
-        [FILE_RESULT]: {
-          nodes: {
-            filter: {
-              or: files.map(({ space, externalId }) => ({
-                and: [
-                  { equals: { property: [INSTANCE_TYPE_NODE, NODE_SPACE_PROPERTY], value: space } },
-                  {
-                    equals: {
-                      property: [INSTANCE_TYPE_NODE, NODE_EXTERNAL_ID_PROPERTY],
-                      value: externalId,
-                    },
-                  },
-                ],
-              })),
-            },
-          },
-          limit: files.length,
-          sort: [sortByViewProperty(FILE_VIEW, CDM.properties.file.name)],
-        },
-      },
-      select: {
-        [FILE_RESULT]: {
-          sources: [{ source: FILE_VIEW, properties: [CDM.properties.file.name] }],
-        },
-      },
-    });
-
+  private async readFileNames(files: AssetIdentifier[]): Promise<Map<string, string>> {
     const names = new Map<string, string>();
 
-    for (const node of (response.items[FILE_RESULT] ?? []).filter(isNodeInstance)) {
-      const { name } = DiagramFilePropertiesSchema.parse(
-        getNodeViewProperties(node, FILE_VIEW) ?? {},
-      );
+    for (let start = 0; start < files.length; start += DIAGRAM_QUERY_LIMIT) {
+      const batch = files.slice(start, start + DIAGRAM_QUERY_LIMIT);
 
-      if (name) names.set(getInstanceKey(node), name);
+      const response = await this.client.instances.query({
+        with: {
+          [FILE_RESULT]: {
+            nodes: { filter: { instanceReferences: batch.map(toIdentifier) } },
+            limit: batch.length,
+          },
+        },
+        select: {
+          [FILE_RESULT]: {
+            sources: [{ source: FILE_VIEW, properties: [CDM.properties.file.name] }],
+          },
+        },
+      });
+
+      for (const node of (response.items[FILE_RESULT] ?? []).filter(isNodeInstance)) {
+        const { name } = DiagramFilePropertiesSchema.parse(
+          getNodeViewProperties(node, FILE_VIEW) ?? {},
+        );
+
+        if (name) names.set(getInstanceKey(node), name);
+      }
     }
 
     return names;

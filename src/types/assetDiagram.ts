@@ -20,6 +20,11 @@ export type AssetDiagram = {
   pages: number[];
 };
 
+export type DiagramPages = {
+  file: AssetIdentifier;
+  pages: number[];
+};
+
 export type DiagramDrawing = {
   source: FileSource;
   boxes: DiagramBox[];

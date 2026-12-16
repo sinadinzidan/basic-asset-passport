@@ -21,12 +21,15 @@ import { UseAssetFeedContext, type AssetFeedService } from '../hooks/assets/useA
 import { UseChildAssetsContext } from '../hooks/assets/useChildAssets';
 import { UsePlantNamesContext } from '../hooks/assets/usePlantNames';
 import { NavigationStoreContext } from '../hooks/general/useNavigationState';
+import { getInstanceKey } from '../lib/instanceKey';
 import type { AssetDetailsService } from '../services/assets/assetDetails';
 import type { AssetDiagramRepository } from '../services/assets/diagrams/assetDiagramRepository';
 import type { PassportAssetLookupService } from '../services/assets/three-d/passportAssetLookup';
 import type { SceneRepository } from '../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../services/assets/three-d/threeDModelRepository';
 import type { AssetTimeseriesService } from '../services/assets/timeseries/assetTimeseries';
+import type { AssetIdentifier } from '../types/asset';
+import type { AssetDiagram, DiagramPages } from '../types/assetDiagram';
 import type { NavigationStore } from '../types/navigation';
 import type { ThreeDContextType } from '../types/threeDContext';
 import type { TimeseriesContextType } from '../types/timeseries';
@@ -116,9 +119,24 @@ export function makeThreeDWrapper({
     }),
   };
   const clock = { now: () => now };
+  const findAssetDiagrams =
+    diagramRepository.findAssetDiagrams ?? (() => Promise.resolve<AssetDiagram[]>([]));
   const diagrams = {
     repository: {
-      findAssetDiagrams: () => Promise.resolve([]),
+      findAssetDiagrams,
+      findDiagramPages: (assets: AssetIdentifier[]) =>
+        findAssetDiagrams(assets).then((found) =>
+          found.map(({ file, pages }) => ({ file, pages })),
+        ),
+      nameDiagrams: (found: DiagramPages[]) =>
+        Promise.resolve(
+          found.map(({ file, pages }) => ({
+            key: getInstanceKey(file),
+            file,
+            name: file.externalId,
+            pages,
+          })),
+        ),
       loadDiagram: () => new Promise<never>(() => undefined),
       ...diagramRepository,
     },

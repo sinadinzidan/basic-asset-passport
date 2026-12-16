@@ -1,7 +1,7 @@
 import { PLANT_ASSET_MAX_PAGES, PLANT_DIAGRAM_BATCH_SIZE } from '../../../constants/diagrams';
 import { getInstanceKey } from '../../../lib/instanceKey';
 import type { AssetIdentifier } from '../../../types/asset';
-import type { AssetDiagram } from '../../../types/assetDiagram';
+import type { AssetDiagram, DiagramPages } from '../../../types/assetDiagram';
 import type { AssetService } from '../asset';
 
 import type { AssetDiagramRepository } from './assetDiagramRepository';
@@ -15,7 +15,7 @@ export interface PlantDiagramService {
 
 export type PlantDiagramDeps = {
   assetService: Pick<AssetService, 'listAssets'>;
-  diagramRepository: Pick<AssetDiagramRepository, 'findAssetDiagrams'>;
+  diagramRepository: Pick<AssetDiagramRepository, 'findDiagramPages' | 'nameDiagrams'>;
 };
 
 class CdfPlantDiagramService implements PlantDiagramService {
@@ -27,19 +27,21 @@ class CdfPlantDiagramService implements PlantDiagramService {
   ): Promise<AssetDiagram[]> => {
     const plantAssets = plantName ? await this.listPlantAssets(plantName) : [];
     const assets = uniqueAssets([...plantAssets, ...sceneAssets]);
-    const diagrams = new Map<string, AssetDiagram>();
+    const diagrams = new Map<string, DiagramPages>();
 
     for (let start = 0; start < assets.length; start += PLANT_DIAGRAM_BATCH_SIZE) {
-      const found = await this.deps.diagramRepository.findAssetDiagrams(
+      const found = await this.deps.diagramRepository.findDiagramPages(
         assets.slice(start, start + PLANT_DIAGRAM_BATCH_SIZE),
       );
 
-      found.forEach((diagram) =>
-        diagrams.set(diagram.key, mergePages(diagrams.get(diagram.key), diagram)),
-      );
+      found.forEach((diagram) => {
+        const key = getInstanceKey(diagram.file);
+
+        diagrams.set(key, mergePages(diagrams.get(key), diagram));
+      });
     }
 
-    return [...diagrams.values()].sort(byName);
+    return this.deps.diagramRepository.nameDiagrams([...diagrams.values()]);
   };
 
   private async listPlantAssets(plantName: string): Promise<AssetIdentifier[]> {
@@ -71,14 +73,10 @@ function uniqueAssets(assets: AssetIdentifier[]): AssetIdentifier[] {
   return [...new Map(assets.map((asset) => [getInstanceKey(asset), asset])).values()];
 }
 
-function mergePages(known: AssetDiagram | undefined, found: AssetDiagram): AssetDiagram {
+function mergePages(known: DiagramPages | undefined, found: DiagramPages): DiagramPages {
   if (!known) return found;
 
   const pages = [...new Set([...known.pages, ...found.pages])].sort((left, right) => left - right);
 
   return { ...known, pages };
-}
-
-function byName(first: AssetDiagram, second: AssetDiagram): number {
-  return first.name.localeCompare(second.name, undefined, { sensitivity: 'base' });
 }

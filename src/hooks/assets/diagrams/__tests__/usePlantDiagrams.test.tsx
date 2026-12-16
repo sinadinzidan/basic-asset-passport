@@ -30,7 +30,11 @@ describe(usePlantDiagrams.name, () => {
 
   beforeEach(() => {
     repository = {
-      findAssetDiagrams: vi.fn(() => Promise.resolve([DIAGRAM])),
+      findAssetDiagrams: vi.fn(),
+      findDiagramPages: vi.fn(() =>
+        Promise.resolve([{ file: DIAGRAM.file, pages: DIAGRAM.pages }]),
+      ),
+      nameDiagrams: vi.fn(() => Promise.resolve([DIAGRAM])),
       loadDiagram: vi.fn(),
     };
     assetService = { listAssets: vi.fn(() => Promise.resolve(makeAssetPage([]))) };
@@ -57,11 +61,11 @@ describe(usePlantDiagrams.name, () => {
     expect(result.current.isPending).toBe(true);
     await waitFor(() => expect(result.current.data).toEqual([DIAGRAM]));
     expect(assetService.listAssets).toHaveBeenCalledWith(undefined, 1000, 'Ruwais');
-    expect(repository.findAssetDiagrams).toHaveBeenCalledWith([SCENE_ASSET]);
+    expect(repository.findDiagramPages).toHaveBeenCalledWith([SCENE_ASSET]);
   });
 
   it('reports a failed lookup', async () => {
-    vi.mocked(repository.findAssetDiagrams).mockRejectedValue(new Error('Forbidden'));
+    vi.mocked(repository.findDiagramPages).mockRejectedValue(new Error('Forbidden'));
 
     const { result } = renderHook(
       () => usePlantDiagrams({ plantName: undefined, assetKeys: ['asset-space:FLOC-1'] }),
@@ -79,6 +83,6 @@ describe(usePlantDiagrams.name, () => {
     );
 
     expect(result.current.isPending).toBe(false);
-    expect(repository.findAssetDiagrams).not.toHaveBeenCalled();
+    expect(repository.findDiagramPages).not.toHaveBeenCalled();
   });
 });

@@ -64,7 +64,7 @@ describe(createAssetDiagramRepository.name, () => {
       });
     });
 
-    it('lists each drawing once with its name and pages, in the order the server sorted', async () => {
+    it('lists each drawing once with its name and pages, ordered by name with numbers in order', async () => {
       // Arrange
       query
         .mockResolvedValueOnce(
@@ -78,7 +78,7 @@ describe(createAssetDiagramRepository.name, () => {
         )
         .mockResolvedValueOnce(
           makeQueryResponse({
-            files: [makeFile(DRAWING_B, 'P&ID 2'), makeFile(DRAWING_A, 'P&ID 10')],
+            files: [makeFile(DRAWING_A, 'P&ID 10'), makeFile(DRAWING_B, 'P&ID 2')],
           }),
         );
 
@@ -92,7 +92,7 @@ describe(createAssetDiagramRepository.name, () => {
       ]);
     });
 
-    it('reads the names of the drawings it found, sorted by name on the server', async () => {
+    it('reads the names of the drawings it found by instance reference, without a server sort', async () => {
       query
         .mockResolvedValueOnce(
           makeQueryResponse({ annotations: [makeAnnotation('a1', DRAWING_A, ASSET)] }),
@@ -104,26 +104,8 @@ describe(createAssetDiagramRepository.name, () => {
       expect(query).toHaveBeenLastCalledWith({
         with: {
           files: {
-            nodes: {
-              filter: {
-                or: [
-                  {
-                    and: [
-                      { equals: { property: ['node', 'space'], value: 'file-space' } },
-                      { equals: { property: ['node', 'externalId'], value: 'PID-10' } },
-                    ],
-                  },
-                ],
-              },
-            },
+            nodes: { filter: { instanceReferences: [DRAWING_A] } },
             limit: 1,
-            sort: [
-              {
-                property: ['cdf_cdm', 'CogniteFile/v1', 'name'],
-                direction: 'ascending',
-                nullsFirst: false,
-              },
-            ],
           },
         },
         select: {
@@ -142,6 +124,37 @@ describe(createAssetDiagramRepository.name, () => {
           },
         },
       });
+    });
+
+    it('reads the drawing names 1,000 at a time', async () => {
+      const drawings = Array.from({ length: 1001 }, (_value, index) => ({
+        file: { space: 'file-space', externalId: `PID-${index}` },
+        pages: [1],
+      }));
+
+      query.mockResolvedValue(makeQueryResponse({ files: [] }));
+
+      const diagrams = await createAssetDiagramRepository(client).nameDiagrams(drawings);
+
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls[1]?.[0].with.files).toMatchObject({ limit: 1 });
+      expect(diagrams).toHaveLength(1001);
+    });
+
+    it('finds the pages of the drawings without reading their names', async () => {
+      query.mockResolvedValueOnce(
+        makeQueryResponse({
+          annotations: [
+            makeAnnotation('a1', DRAWING_A, ASSET, { startNodePageNumber: 2 }),
+            makeAnnotation('a2', DRAWING_A, ASSET, { startNodePageNumber: 1 }),
+          ],
+        }),
+      );
+
+      const pages = await createAssetDiagramRepository(client).findDiagramPages([ASSET]);
+
+      expect(pages).toEqual([{ file: DRAWING_A, pages: [1, 2] }]);
+      expect(query).toHaveBeenCalledTimes(1);
     });
 
     it('names a drawing by its external ID when it has no name', async () => {

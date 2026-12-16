@@ -2,6 +2,7 @@ export const REJECTED_ANNOTATION_STATUS = 'Rejected';
 export const DIAGRAM_QUERY_LIMIT = 1000;
 export const DIAGRAM_MAX_QUERY_PAGES = 10;
 export const DIAGRAM_FIRST_PAGE = 1;
+export const DIAGRAM_NAME_LOCALE = 'en-u-kn';
 export const DIAGRAM_QUERY_STALE_TIME_MS = 300_000;
 
 export const SHOW_IN_DIAGRAM_LABEL = 'Show in P&ID';
