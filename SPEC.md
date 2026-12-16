@@ -35,11 +35,11 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 - A scene opens on the camera saved in Fusion. If that camera leaves the models off screen or
   smaller than 5% of the view, the view fits the camera to the models instead; fitting the scene
   from the toolbar does the same.
-- The plant comes from the open scene; there is no plant picker. The panel shows "Plant" with
-  the plant named like the scene (same name ignoring case and punctuation, else a plant whose name
-  holds the scene name or the other way round, so the "Ruwais" scene shows the Ruwais assets),
-  read from the register's distinct `plantName` values counted by the server. With no such
-  plant, or when the plants cannot be read, it shows "All plants" and lists the whole register.
+- The plant comes from the open scene; there is no plant picker and the panel does not name the
+  plant. It is the plant named like the scene (same name ignoring case and punctuation, else a
+  plant whose name holds the scene name or the other way round, so the "Ruwais" scene shows the
+  Ruwais assets), read from the register's distinct `plantName` values counted by the server.
+  With no such plant, or when the plants cannot be read, it lists the whole register.
   The list waits while the plants load. The tree and the search read only that plant's assets,
   filtered on the server.
 - A left side panel, "Assets", shows the register as a tree along each asset's `parent` relation.
@@ -65,11 +65,12 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   runs once typing pauses or on Enter and shows the first 100 matches as a flat list without
   chevrons or "See more", saying so when there are more), so switching between List and 3D keeps
   the search. Each row shows the asset's name and under it the functional location with a
-  pin icon and the plant with a factory icon (no status);
+  pin icon; the plant, with a factory icon, shows only when the list is not already narrowed to
+  the scene's plant (no status);
   arrow keys move between the asset rows. Loading, a failed first read (with the reason and
   Retry), an empty register and no matches have their own states. The row of the asset being
   found, or of the register asset of the picked 3D object, is highlighted.
-- An "Only assets in 3D" switch beside the plant (off by default) narrows the tree to the register
+- An "Only assets in 3D" switch above the search (off by default) narrows the tree to the register
   assets linked to the open scene's 3D models, kept under their parents so the hierarchy still
   reads top-down. When it is on, the app reads those assets by instance reference (batches of
   1,000) and then their parents level by level (at most 20 levels) until it reaches the top; the

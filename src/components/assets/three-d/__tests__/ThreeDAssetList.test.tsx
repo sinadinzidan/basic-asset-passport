@@ -210,15 +210,18 @@ describe(ThreeDAssetList.name, () => {
     expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined, null);
   });
 
-  it('shows the plant named like the scene and lists only its assets', async () => {
+  it('lists only the assets of the plant named like the scene, without repeating the plant', async () => {
     const listRootAssets = vi.fn<AssetFeedService['listRootAssets']>(() =>
       Promise.resolve(makeAssetPage([PUMP])),
     );
 
     renderList({ listRootAssets }, '', undefined, { sceneName: 'Ruwais' });
 
-    await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
-    expect(screen.getByText('Ruwais')).toBeVisible();
+    const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+
+    expect(screen.queryByText('Ruwais')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plant')).not.toBeInTheDocument();
+    expect(within(row).queryByText('North Plant')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Plant' })).not.toBeInTheDocument();
     expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, 'Ruwais', null);
   });
@@ -230,8 +233,10 @@ describe(ThreeDAssetList.name, () => {
 
     renderList({ listRootAssets }, '', undefined, { sceneName: 'Offshore platform' });
 
-    await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
-    expect(screen.getByText('All plants')).toBeVisible();
+    const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+
+    expect(within(row).getByText('North Plant')).toBeInTheDocument();
+    expect(screen.queryByText('All plants')).not.toBeInTheDocument();
     expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, undefined, null);
   });
 
@@ -253,8 +258,9 @@ describe(ThreeDAssetList.name, () => {
       plantService: { listPlantNames: () => Promise.reject(new Error('403 Forbidden')) },
     });
 
-    expect(await screen.findByRole('button', { name: /^Cooling Water Pump 1/ })).toBeVisible();
-    expect(screen.getByText('All plants')).toBeVisible();
+    const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+
+    expect(within(row).getByText('North Plant')).toBeInTheDocument();
   });
 
   it('expands an asset to list its children below it and saves that', async () => {

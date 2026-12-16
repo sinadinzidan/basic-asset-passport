@@ -7,7 +7,7 @@ import { makeAssetListItem, makeAssetPage } from '../../../../../__mocks__/asset
 import { makeMockClient } from '../../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../../__mocks__/QueryClientWrapper';
-import { ALL_PLANTS_LABEL, ASSET_LIST_PAGE_SIZE } from '../../../../../constants/threeD';
+import { ASSET_LIST_PAGE_SIZE } from '../../../../../constants/threeD';
 import { getInstanceKey } from '../../../../../lib/instanceKey';
 import type { NavigationState, NavigationStore } from '../../../../../types/navigation';
 import { NavigationStoreContext } from '../../../../general/useNavigationState';
@@ -185,7 +185,7 @@ describe(useThreeDAssetListViewModel.name, () => {
     const { result } = renderViewModel({}, 'RUWAIS');
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
-    expect(result.current.plantLabel).toBe('Ruwais');
+    expect(result.current.isPlantShown).toBe(false);
     expect(service.listRootAssets).toHaveBeenCalledWith(
       undefined,
       ASSET_LIST_PAGE_SIZE,
@@ -207,7 +207,7 @@ describe(useThreeDAssetListViewModel.name, () => {
     const { result } = renderViewModel({}, 'Offshore platform');
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
-    expect(result.current.plantLabel).toBe(ALL_PLANTS_LABEL);
+    expect(result.current.isPlantShown).toBe(true);
     expect(service.listRootAssets).toHaveBeenCalledWith(
       undefined,
       ASSET_LIST_PAGE_SIZE,
@@ -222,7 +222,7 @@ describe(useThreeDAssetListViewModel.name, () => {
     const { result } = renderViewModel({}, 'Ruwais');
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
-    expect(result.current.plantLabel).toBe(ALL_PLANTS_LABEL);
+    expect(result.current.isPlantShown).toBe(true);
     expect(service.listRootAssets).toHaveBeenCalledWith(
       undefined,
       ASSET_LIST_PAGE_SIZE,

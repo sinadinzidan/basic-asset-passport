@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { ALL_PLANTS_LABEL, ASSET_LIST_PAGE_SIZE } from '../../../../constants/threeD';
+import { ASSET_LIST_PAGE_SIZE } from '../../../../constants/threeD';
 import { buildAssetForest, searchAssetBranches } from '../../../../lib/assetForest';
 import { getInstanceKey } from '../../../../lib/instanceKey';
 import { findScenePlant } from '../../../../lib/plants';
@@ -70,7 +70,7 @@ export function useThreeDAssetListViewModel(
     searchQuery,
     isSearching,
     isTree: !isSearching,
-    plantLabel: plantName ?? ALL_PLANTS_LABEL,
+    isPlantShown: plantName === undefined,
     isThreeDOnly,
     changeThreeDOnly: changeTwinThreeDOnly,
     changeSearchQuery,

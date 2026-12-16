@@ -67,7 +67,7 @@ export function ThreeDAssetList({ selectedAsset, sceneName, sceneAssets }: Three
     retry,
     changeSearchQuery,
     seeMore,
-    plantLabel,
+    isPlantShown,
     isTree,
     findAsset,
     isExpanded,
@@ -116,11 +116,7 @@ export function ThreeDAssetList({ selectedAsset, sceneName, sceneAssets }: Three
           <h2 className="text-base font-semibold">{ASSETS_PANEL_TITLE}</h2>
           <p className="text-sm text-muted-foreground">{ASSETS_PANEL_DESCRIPTION}</p>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="text-muted-foreground">{PLANT_LABEL}</span>
-            <span className="truncate font-medium">{plantLabel}</span>
-          </p>
+        <div className="flex">
           <Switch
             label={THREE_D_ONLY_LABEL}
             checked={isThreeDOnly}
@@ -160,6 +156,7 @@ export function ThreeDAssetList({ selectedAsset, sceneName, sceneAssets }: Three
               key={getInstanceKey(asset)}
               asset={asset}
               tree={isTree ? { isExpanded, onToggle: toggleAsset, childrenOf } : undefined}
+              isPlantShown={isPlantShown}
               selectedKey={selectedKey}
               onSelect={findAsset}
             />
@@ -214,10 +211,17 @@ type ThreeDAssetNodeProps = {
   asset: AssetListItem;
   tree?: AssetTree;
   selectedKey?: string;
+  isPlantShown: boolean;
   onSelect: (asset: AssetListItem) => void;
 };
 
-function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNodeProps) {
+function ThreeDAssetNode({
+  asset,
+  tree,
+  selectedKey,
+  isPlantShown,
+  onSelect,
+}: ThreeDAssetNodeProps) {
   const name = asset.name ?? asset.externalId;
   const canExpand = tree !== undefined && asset.childCount !== 0;
   const isExpanded = canExpand && (tree?.isExpanded(asset) ?? false);
@@ -274,7 +278,7 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
               label={FUNCTIONAL_LOCATION_LABEL}
               value={asset.externalId}
             />
-            {asset.plantName ? (
+            {isPlantShown && asset.plantName ? (
               <AssetFact icon={IconBuildingFactory2} label={PLANT_LABEL} value={asset.plantName} />
             ) : null}
           </span>
@@ -285,6 +289,7 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
           items={tree.childrenOf(asset)}
           tree={tree}
           selectedKey={selectedKey}
+          isPlantShown={isPlantShown}
           onSelect={onSelect}
         />
       ) : null}
@@ -293,6 +298,7 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
           parent={asset}
           tree={tree}
           selectedKey={selectedKey}
+          isPlantShown={isPlantShown}
           onSelect={onSelect}
         />
       ) : null}
@@ -320,14 +326,27 @@ type ThreeDAssetChildrenProps = {
   parent: AssetListItem;
   tree: AssetTree;
   selectedKey?: string;
+  isPlantShown: boolean;
   onSelect: (asset: AssetListItem) => void;
 };
 
-function ThreeDAssetChildren({ parent, tree, selectedKey, onSelect }: ThreeDAssetChildrenProps) {
+function ThreeDAssetChildren({
+  parent,
+  tree,
+  selectedKey,
+  isPlantShown,
+  onSelect,
+}: ThreeDAssetChildrenProps) {
   const children = useThreeDAssetChildrenViewModel(parent);
 
   return (
-    <AssetChildRows rows={children} tree={tree} selectedKey={selectedKey} onSelect={onSelect} />
+    <AssetChildRows
+      rows={children}
+      tree={tree}
+      selectedKey={selectedKey}
+      isPlantShown={isPlantShown}
+      onSelect={onSelect}
+    />
   );
 }
 
@@ -339,12 +358,19 @@ function ThreeDLocalAssetChildren({
   items,
   tree,
   selectedKey,
+  isPlantShown,
   onSelect,
 }: ThreeDLocalAssetChildrenProps) {
   const children = useThreeDLocalChildrenViewModel(items);
 
   return (
-    <AssetChildRows rows={children} tree={tree} selectedKey={selectedKey} onSelect={onSelect} />
+    <AssetChildRows
+      rows={children}
+      tree={tree}
+      selectedKey={selectedKey}
+      isPlantShown={isPlantShown}
+      onSelect={onSelect}
+    />
   );
 }
 
@@ -364,7 +390,7 @@ type AssetChildRowsProps = Omit<ThreeDAssetChildrenProps, 'parent'> & {
   rows: AssetChildRowsState;
 };
 
-function AssetChildRows({ rows, tree, selectedKey, onSelect }: AssetChildRowsProps) {
+function AssetChildRows({ rows, tree, selectedKey, isPlantShown, onSelect }: AssetChildRowsProps) {
   const {
     children,
     hasNoChildren,
@@ -385,6 +411,7 @@ function AssetChildRows({ rows, tree, selectedKey, onSelect }: AssetChildRowsPro
           asset={child}
           tree={tree}
           selectedKey={selectedKey}
+          isPlantShown={isPlantShown}
           onSelect={onSelect}
         />
       ))}

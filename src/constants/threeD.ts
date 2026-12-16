@@ -70,7 +70,6 @@ export const THREE_D_ONLY_LABEL = 'Only assets in 3D';
 export const THREE_D_ONLY_EMPTY_MESSAGE =
   'No register asset is linked to the 3D model of this scene.';
 export const PLANT_LABEL = 'Plant';
-export const ALL_PLANTS_LABEL = 'All plants';
 export const CHILD_ASSETS_LOADING_MESSAGE = 'Loading child assets…';
 export const CHILD_ASSETS_FAILED_TITLE = 'The child assets could not be loaded.';
 export const NO_CHILD_ASSETS_MESSAGE = 'No child assets';
