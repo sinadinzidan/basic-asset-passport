@@ -4,6 +4,10 @@ import type { ComponentType, ReactNode } from 'react';
 import type { StoreApi } from 'zustand';
 
 import { DiagramContext } from '../hooks/assets/diagrams/useDiagramContext';
+import {
+  UsePlantDiagramsContext,
+  type PlantDiagramAssetService,
+} from '../hooks/assets/diagrams/usePlantDiagrams';
 import { UsePassportAssetContext } from '../hooks/assets/three-d/usePassportAsset';
 import { ThreeDClientContext } from '../hooks/assets/three-d/useThreeDClient';
 import { UseTwinSceneContextContext } from '../hooks/assets/three-d/useTwinSceneContext';
@@ -33,10 +37,6 @@ import { makeLimitedList } from './lists';
 import { makeNavigationStore } from './navigation';
 import { makeThreeDClient, THREE_D_TEST_PROJECT } from './threeD';
 
-const NO_PLANT_NAMES = {
-  createAssetService: () => ({ listPlantNames: () => Promise.resolve([]) }),
-};
-
 export type ThreeDTestOptions = {
   client?: ThreeDContextType;
   sceneRepository?: Partial<SceneRepository>;
@@ -47,6 +47,8 @@ export type ThreeDTestOptions = {
   timeseriesService?: Partial<AssetTimeseriesService>;
   timeseriesClient?: TimeseriesContextType;
   diagramRepository?: Partial<AssetDiagramRepository>;
+  plantNames?: string[];
+  plantAssetService?: Partial<PlantDiagramAssetService>;
   now?: number;
   store?: StoreApi<NavigationStore>;
 };
@@ -66,6 +68,8 @@ export function makeThreeDWrapper({
     getTrends: () => Promise.resolve([]),
   },
   diagramRepository = {},
+  plantNames = [],
+  plantAssetService = {},
   now = THREE_D_TEST_NOW,
   store = makeNavigationStore(),
 }: ThreeDTestOptions = {}): ComponentType<{ children: ReactNode }> {
@@ -102,6 +106,15 @@ export function makeThreeDWrapper({
       ...timeseriesService,
     }),
   };
+  const plants = {
+    createAssetService: () => ({ listPlantNames: () => Promise.resolve(plantNames) }),
+  };
+  const plantAssets = {
+    createAssetService: (): PlantDiagramAssetService => ({
+      listAssets: () => Promise.resolve(makeAssetPage([])),
+      ...plantAssetService,
+    }),
+  };
   const clock = { now: () => now };
   const diagrams = {
     repository: {
@@ -119,7 +132,7 @@ export function makeThreeDWrapper({
             <UseAssetDetailsContext.Provider value={details}>
               <UseAssetFeedContext.Provider value={assetPages}>
                 <UseChildAssetsContext.Provider value={childAssets}>
-                  <UsePlantNamesContext.Provider value={NO_PLANT_NAMES}>
+                  <UsePlantNamesContext.Provider value={plants}>
                     <ThreeDClientContext.Provider value={client}>
                       <UseTwinScenesContext.Provider value={scenes}>
                         <UseTwinSceneContextContext.Provider value={models}>
@@ -128,7 +141,9 @@ export function makeThreeDWrapper({
                               <TimeseriesClientContext.Provider value={timeseriesClient}>
                                 <UseTimeseriesTrendsContext.Provider value={clock}>
                                   <DiagramContext.Provider value={diagrams}>
-                                    <TooltipProvider>{children}</TooltipProvider>
+                                    <UsePlantDiagramsContext.Provider value={plantAssets}>
+                                      <TooltipProvider>{children}</TooltipProvider>
+                                    </UsePlantDiagramsContext.Provider>
                                   </DiagramContext.Provider>
                                 </UseTimeseriesTrendsContext.Provider>
                               </TimeseriesClientContext.Provider>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentType, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -164,7 +164,11 @@ describe(Assets.name, () => {
   it('shows the 3D view with the asset list on the side when it is chosen', async () => {
     renderWithThreeD(THREE_D_STATE);
 
-    expect(await screen.findByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
+    expect(
+      within(await screen.findByRole('tablist', { name: 'Asset view' })).getByRole('tab', {
+        name: '3D',
+      }),
+    ).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('combobox', { name: 'Scene' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: ASSET_BUTTON })).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Assets' })).not.toBeInTheDocument();
@@ -183,7 +187,11 @@ describe(Assets.name, () => {
   it('syncs the switch to 3D and back to the host', async () => {
     renderWithThreeD();
 
-    await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
+    await userEvent.click(
+      within(await screen.findByRole('tablist', { name: 'Asset view' })).getByRole('tab', {
+        name: '3D',
+      }),
+    );
 
     expect(await screen.findByRole('combobox', { name: 'Scene' })).toBeInTheDocument();
     await waitFor(() =>
@@ -240,7 +248,9 @@ describe(Assets.name, () => {
     expect(
       await screen.findByRole('group', { name: 'CDF asset Cooling Water Pump 1' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
+    expect(
+      within(screen.getByRole('tablist', { name: 'Asset view' })).getByRole('tab', { name: '3D' }),
+    ).toHaveAttribute('aria-selected', 'true');
   });
 
   it('shows the asset table when no asset is selected and the list is chosen', async () => {

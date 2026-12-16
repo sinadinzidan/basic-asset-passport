@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 
 import { MODEL } from '../../../../config/model';
 import { FindAssetStatus } from '../../../../enums/findAssetStatus';
+import { TwinCanvas } from '../../../../enums/twinCanvas';
 import { getPropertyValue } from '../../../../lib/assetProperties';
 import { readSceneAssetLabels } from '../../../../lib/twin/readSceneAssetLabels';
 import { resolveSceneAsset } from '../../../../lib/twin/resolveSceneAsset';
@@ -29,6 +30,9 @@ export function useThreeDViewModel() {
   const twinNodeId = useNavigationState((store) => store.navigationState.twinNodeId);
   const isGhosted = useNavigationState((store) => Boolean(store.navigationState.isTwinGhost));
   const threeDAsset = useNavigationState((store) => store.navigationState.threeDAsset);
+  const isPidCanvas = useNavigationState(
+    (store) => store.navigationState.twinCanvas === TwinCanvas.PID,
+  );
   const {
     changeTwinScene,
     changeTwinPick,
@@ -125,6 +129,7 @@ export function useThreeDViewModel() {
 
     isGhosted,
     toggleGhost,
+    isPidCanvas,
 
     selectedNode: toNodeSelection(pickedAsset),
     selectNode,

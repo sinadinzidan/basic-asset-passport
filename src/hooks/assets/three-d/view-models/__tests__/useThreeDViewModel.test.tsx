@@ -16,6 +16,7 @@ import {
   type ThreeDTestOptions,
 } from '../../../../../__mocks__/ThreeDTestWrapper';
 import { FindAssetStatus } from '../../../../../enums/findAssetStatus';
+import { TwinCanvas } from '../../../../../enums/twinCanvas';
 import type { AssetDetailsService } from '../../../../../services/assets/assetDetails';
 import type { SceneRepository } from '../../../../../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../../../../../services/assets/three-d/threeDModelRepository';
@@ -371,6 +372,15 @@ describe(useThreeDViewModel.name, () => {
     act(() => result.current.toggleGhost());
     expect(result.current.isGhosted).toBe(false);
     expect(store.getState().navigationState).not.toHaveProperty('isTwinGhost');
+  });
+
+  it('shows the 3D canvas unless the P&ID canvas is chosen', () => {
+    const { result } = renderViewModel();
+
+    expect(result.current.isPidCanvas).toBe(false);
+
+    act(() => store.getState().actions.changeTwinCanvas(TwinCanvas.PID));
+    expect(result.current.isPidCanvas).toBe(true);
   });
 
   describe('an asset to show in 3D', () => {

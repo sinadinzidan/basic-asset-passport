@@ -24,10 +24,12 @@ import { PageHeader } from '../../general/PageHeader';
 import { PageShell } from '../../general/PageShell';
 import { RetryAlert } from '../../general/RetryAlert';
 import { AssetsViewSwitch } from '../AssetsViewSwitch';
+import { PidCanvas } from '../diagrams/PidCanvas';
 
 import { ThreeDAssetList } from './ThreeDAssetList';
 import { ThreeDFindAssetCard } from './ThreeDFindAssetCard';
 import { TwinAssetCallout } from './TwinAssetCallout';
+import { TwinCanvasSwitch } from './TwinCanvasSwitch';
 import { TwinScenePicker } from './TwinScenePicker';
 import { TwinViewport } from './TwinViewport';
 
@@ -131,8 +133,23 @@ export function ThreeDView() {
                     {formatSceneSummaryMessage(scene.models.length, viewModel.assetCount)}
                   </p>
                 </div>
+                <TwinCanvasSwitch />
               </div>
-              <div role="presentation" className="min-h-0 w-full flex-1" onKeyDown={handleKeyDown}>
+              {viewModel.isPidCanvas ? (
+                <div className="min-h-0 w-full flex-1">
+                  <PidCanvas
+                    sceneName={scene.name}
+                    sceneAssets={viewModel.sceneAssets}
+                    selectedAsset={viewModel.selectedRegisterAsset}
+                  />
+                </div>
+              ) : null}
+              <div
+                role="presentation"
+                hidden={viewModel.isPidCanvas}
+                className="min-h-0 w-full flex-1"
+                onKeyDown={handleKeyDown}
+              >
                 <TwinViewport
                   scene={scene}
                   selectedNode={viewModel.selectedNode}

@@ -86,8 +86,23 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   the matching assets of that tree by name, functional location or plant, as a flat list. It is
   loading while the scene's 3D model is read; a failed read shows the reason and Retry; with no
   linked asset it says "No register asset is linked to the 3D model of this scene."
+- The viewer card's header has a "3D" / "P&ID" switch on the right (3D by default). "P&ID"
+  swaps the 3D viewport for a P&ID canvas; the 3D viewer stays loaded but hidden, so switching
+  back keeps the camera and the pick. The canvas lays out the P&IDs of the scene's whole plant
+  as tiles, one per P&ID page, in P&ID order (by name, then page). A plant's P&IDs are the
+  drawings with a diagram annotation (not rejected) pointing at any of the plant's register
+  assets or at the scene's 3D-linked assets; with no plant for the scene only the scene's assets
+  count. The plant's assets are read 1,000 at a time by cursor (at most 100 pages), and the
+  drawings are looked up 1,000 assets per query. A tile reads its drawing only once it is on or
+  near the screen. The canvas scrolls; zoom out, reset and zoom in buttons (50% to 250%) resize
+  the tiles. Each drawing shows the asset boxes like the P&ID dialog; the selected asset's boxes
+  are highlighted. Clicking a box selects that asset and finds it in 3D, so the asset list marks
+  it and switching to 3D shows it zoomed in (a selection made while the 3D viewer is hidden is
+  zoomed to once it shows again). Loading ("Finding the P&IDs of this plant..."), a failed
+  lookup (the reason and Retry), "No P&IDs found" and a drawing that fails to load (its reason and
+  Retry in its tile) have their own states.
 - Host-synced: the scene, the pick, the expanded asset rows (cleared when the scene changes), the
-  "Only assets in 3D" switch, the asset being found, X-ray, the trend chart opened from the
+  "Only assets in 3D" switch, the 3D / P&ID canvas, the asset being found, X-ray, the trend chart opened from the
   callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
   together with the pick or the asset being found.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the
@@ -695,4 +710,4 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 CDF writes other than adding, editing and deleting notes and uploading or deleting documents
 (notes or documents on equipment or TFN row items,
 renaming documents), search beyond the asset register (equipment, notes, documents), signals and time series,
-SAP integration, health or risk scoring, reports, and P&ID drawings beyond showing a 3D asset on its P&IDs.
+SAP integration, health or risk scoring, reports, and P&ID drawings beyond showing a 3D asset on its P&IDs and the plant's P&ID canvas.

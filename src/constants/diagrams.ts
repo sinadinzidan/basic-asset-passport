@@ -15,3 +15,23 @@ export const CLOSE_DIAGRAM_LABEL = 'Close P&ID';
 export const DIAGRAM_SELECTED_ASSET_LABEL = 'Selected asset';
 export const DIAGRAM_LOAD_ERROR_DESCRIPTION = 'Try again, or pick another P&ID.';
 export const DIAGRAM_ASSET_LEGEND = 'Highlighted: the selected asset';
+
+export const PLANT_DIAGRAM_BATCH_SIZE = 1000;
+export const PLANT_ASSET_MAX_PAGES = 100;
+
+export const PID_CANVAS_LOADING_MESSAGE = 'Finding the P&IDs of this plant...';
+export const PID_CANVAS_ERROR_TITLE = 'The P&IDs could not be loaded';
+export const PID_CANVAS_EMPTY_TITLE = 'No P&IDs found';
+export const PID_CANVAS_EMPTY_DESCRIPTION = 'No P&ID shows an asset of this plant or scene.';
+export const PID_CANVAS_LABEL = 'P&ID canvas';
+export const PID_CANVAS_PAGE_LABEL = 'Page';
+export const PID_CANVAS_ZOOM_IN_LABEL = 'Zoom in on P&IDs';
+export const PID_CANVAS_ZOOM_OUT_LABEL = 'Zoom out of P&IDs';
+export const PID_CANVAS_ZOOM_RESET_LABEL = 'Reset P&ID zoom';
+export const PID_CANVAS_TILE_WIDTH_PX = 380;
+export const PID_CANVAS_DEFAULT_ZOOM = 1;
+export const PID_CANVAS_MIN_ZOOM = 0.5;
+export const PID_CANVAS_MAX_ZOOM = 2.5;
+export const PID_CANVAS_ZOOM_STEP = 0.25;
+export const PID_TILE_PRELOAD_MARGIN = '600px';
+export const TWIN_CANVAS_SWITCH_LABEL = 'Viewer canvas';
