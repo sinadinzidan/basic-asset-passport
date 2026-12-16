@@ -103,6 +103,8 @@ class RevealTwinModel implements TwinModelPort {
   }
 }
 
+const shouldSkipStrayGeometry = true;
+
 const HOVER_APPEARANCE: NodeAppearance = {
   color: new Color(TWIN.HOVER_TINT),
   outlineColor: NodeOutlineColor.Cyan,
@@ -165,13 +167,17 @@ class RevealTwinViewer implements TwinViewerPort {
   fitToModels(models: TwinModelPort[]): void {
     this.viewer.fitCameraToModels(
       models.flatMap((model) => (model instanceof RevealTwinModel ? [model.cadModel] : [])),
+      TWIN.FOCUS_DURATION_MILLISECONDS,
+      shouldSkipStrayGeometry,
     );
   }
 
   getModelsBox(models: TwinModelPort[]): Box3 {
     return models.reduce(
       (box, model) =>
-        model instanceof RevealTwinModel ? box.union(model.cadModel.getModelBoundingBox()) : box,
+        model instanceof RevealTwinModel
+          ? box.union(model.cadModel.getModelBoundingBox(undefined, shouldSkipStrayGeometry))
+          : box,
       new Box3(),
     );
   }
