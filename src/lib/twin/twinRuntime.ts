@@ -306,8 +306,10 @@ export class TwinRuntime {
       this.selectionPoint = isClickedInside ? clicked.point : topCenter(box);
       this.showSelection();
 
-      if (!isClickedInside) {
+      if (!isClickedInside && this.hasViewportSize()) {
         this.viewer.fitToBox(box);
+      } else if (!isClickedInside) {
+        this.isFocusPending = true;
       }
 
       await model.highlight(treeIndex);
