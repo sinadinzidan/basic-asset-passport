@@ -49,6 +49,7 @@ const MOTOR_BRANCH = {
 const SCENE_ASSETS: SceneAssetKeys = {
   sceneKey: 'scene:a',
   assetKeys: [getInstanceKey(MOTOR_BRANCH)],
+  labels: ['Motor 1'],
   isPending: false,
 };
 

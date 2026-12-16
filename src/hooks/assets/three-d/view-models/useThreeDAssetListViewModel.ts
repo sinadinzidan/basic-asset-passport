@@ -11,11 +11,16 @@ import { useAssetFeed } from '../../useAssetFeed';
 import { usePlantNames } from '../../usePlantNames';
 import { useSceneAssetBranches } from '../useSceneAssetBranches';
 
-export type SceneAssetKeys = { sceneKey?: string; assetKeys: string[]; isPending: boolean };
+export type SceneAssetKeys = {
+  sceneKey?: string;
+  assetKeys: string[];
+  labels: string[];
+  isPending: boolean;
+};
 
 const NO_PLANTS: string[] = [];
 const NO_EXPANDED_ASSETS: string[] = [];
-const NO_SCENE_ASSETS: SceneAssetKeys = { assetKeys: [], isPending: false };
+const NO_SCENE_ASSETS: SceneAssetKeys = { assetKeys: [], labels: [], isPending: false };
 
 export function useThreeDAssetListViewModel(
   sceneName?: string,
@@ -46,6 +51,7 @@ export function useThreeDAssetListViewModel(
   const branches = useSceneAssetBranches({
     sceneKey: sceneAssets.sceneKey,
     assetKeys: sceneAssets.assetKeys,
+    labels: sceneAssets.labels,
     isEnabled: isThreeDOnly && !sceneAssets.isPending,
   });
 

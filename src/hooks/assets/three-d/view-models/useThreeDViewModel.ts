@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { MODEL } from '../../../../config/model';
 import { FindAssetStatus } from '../../../../enums/findAssetStatus';
 import { getPropertyValue } from '../../../../lib/assetProperties';
+import { readSceneAssetLabels } from '../../../../lib/twin/readSceneAssetLabels';
 import { resolveSceneAsset } from '../../../../lib/twin/resolveSceneAsset';
 import {
   chooseScene,
@@ -47,6 +48,10 @@ export function useThreeDViewModel() {
 
   const sceneAssetKeys = useMemo(
     () => [...new Set((contextState.data?.assets ?? []).map((asset) => asset.assetKey))],
+    [contextState.data],
+  );
+  const sceneAssetLabels = useMemo(
+    () => readSceneAssetLabels(contextState.data?.assets ?? []),
     [contextState.data],
   );
   const isLoadingAssets =
@@ -129,7 +134,12 @@ export function useThreeDViewModel() {
     assets,
     assetCount: assets.length,
     isLoadingAssets,
-    sceneAssets: { sceneKey: scene?.key, assetKeys: sceneAssetKeys, isPending: isLoadingAssets },
+    sceneAssets: {
+      sceneKey: scene?.key,
+      assetKeys: sceneAssetKeys,
+      labels: sceneAssetLabels,
+      isPending: isLoadingAssets,
+    },
     assetsError: contextState.error,
     retryAssets: contextState.retry,
     isRetryingAssets: contextState.isFetching,

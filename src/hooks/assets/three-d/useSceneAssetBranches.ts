@@ -10,6 +10,8 @@ import type { AssetBranchItem } from '../../../types/asset';
 import type { AssetContextType } from '../../../types/assetContext';
 import { useAssetClient } from '../useAssetClient';
 
+const NO_LABELS: string[] = [];
+
 export type SceneAssetBranchService = Pick<AssetService, 'listAssetBranches'>;
 
 const defaultDeps: {
@@ -23,6 +25,7 @@ export const UseSceneAssetBranchesContext =
 type UseSceneAssetBranchesOptions = {
   sceneKey?: string;
   assetKeys: string[];
+  labels?: string[];
   isEnabled?: boolean;
 };
 
@@ -37,6 +40,7 @@ export type SceneAssetBranchesState = {
 export function useSceneAssetBranches({
   sceneKey,
   assetKeys,
+  labels = NO_LABELS,
   isEnabled = true,
 }: UseSceneAssetBranchesOptions): SceneAssetBranchesState {
   const { createAssetService } = useContext(UseSceneAssetBranchesContext);
@@ -51,6 +55,7 @@ export function useSceneAssetBranches({
       MODEL.views.asset,
       sceneKey,
       assetKeys,
+      labels,
     ],
     queryFn: isEnabled
       ? () =>
@@ -60,6 +65,7 @@ export function useSceneAssetBranches({
 
               return asset ? [asset] : [];
             }),
+            labels,
           )
       : skipToken,
     staleTime: ASSET_QUERY_STALE_TIME_MS,

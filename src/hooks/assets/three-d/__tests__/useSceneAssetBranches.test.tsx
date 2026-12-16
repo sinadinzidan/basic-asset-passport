@@ -36,15 +36,21 @@ describe(useSceneAssetBranches.name, () => {
 
   it('reads the branches of the assets linked in the scene', async () => {
     const { result } = renderHook(
-      () => useSceneAssetBranches({ sceneKey: 'scene:a', assetKeys: [PUMP_KEY, 'bad'] }),
+      () =>
+        useSceneAssetBranches({
+          sceneKey: 'scene:a',
+          assetKeys: [PUMP_KEY, 'bad'],
+          labels: ['Pump 1'],
+        }),
       { wrapper },
     );
 
     await waitFor(() => expect(result.current.data).toEqual([BRANCH]));
 
-    expect(service.listAssetBranches).toHaveBeenCalledWith([
-      { space: 'instances', externalId: 'PUMP-1' },
-    ]);
+    expect(service.listAssetBranches).toHaveBeenCalledWith(
+      [{ space: 'instances', externalId: 'PUMP-1' }],
+      ['Pump 1'],
+    );
     expect(result.current.isPending).toBe(false);
   });
 

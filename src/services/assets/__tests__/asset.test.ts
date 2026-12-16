@@ -15,6 +15,7 @@ const assetReference = {
   version: assetView.version,
 };
 const PLANT_PATH = [assetView.space, `Asset/${assetView.version}`, 'plantName'];
+const NAME_PATH = [assetView.space, `Asset/${assetView.version}`, 'name'];
 const PARENT_PATH = [assetView.space, `Asset/${assetView.version}`, 'parent'];
 const treeView = makeViewDefinition('Asset', {
   name: {},
@@ -545,6 +546,52 @@ describe('listAssetBranches', () => {
     expect(query).toHaveBeenCalledTimes(2);
     expect(query.mock.calls[0]?.[0].with.assets?.limit).toBe(1000);
     expect(query.mock.calls[1]?.[0].with.assets?.limit).toBe(1);
+  });
+
+  it('also finds the register assets named like the 3D assets, page by page', async () => {
+    // Arrange
+    stubModelViews(client, [treeView]);
+    const motor = { space: 'plant-data', externalId: 'MOTOR-1' };
+    const pump = { space: 'plant-data', externalId: 'P-101' };
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValueOnce(makeQueryResponse({ assets: [] }))
+      .mockResolvedValueOnce(
+        makeQueryResponse(
+          { assets: [makeNodeInstance(treeView, motor, { name: 'Motor 1' })] },
+          { assets: 'cursor-2' },
+        ),
+      )
+      .mockResolvedValueOnce(
+        makeQueryResponse({ assets: [makeNodeInstance(treeView, pump, { name: 'Pump' })] }),
+      );
+
+    // Act
+    const branches = await createAssetService(client).listAssetBranches(
+      [{ space: 'cad', externalId: 'cad-node-1' }],
+      ['Motor 1', 'P-101'],
+    );
+
+    // Assert
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(query.mock.calls[1]?.[0].with.assets).toEqual({
+      nodes: {
+        filter: {
+          and: [
+            { hasData: [assetReference] },
+            {
+              or: [
+                { in: { property: NAME_PATH, values: ['Motor 1', 'P-101'] } },
+                { in: { property: ['node', 'externalId'], values: ['Motor 1', 'P-101'] } },
+              ],
+            },
+          ],
+        },
+      },
+      limit: 1000,
+    });
+    expect(query.mock.calls[2]?.[0].cursors).toEqual({ assets: 'cursor-2' });
+    expect(branches.map((asset) => asset.externalId)).toEqual(['MOTOR-1', 'P-101']);
   });
 
   it('reads only the given assets when the Asset view has no parent property', async () => {

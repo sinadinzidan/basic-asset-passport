@@ -34,7 +34,8 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   and Retry.
 - A scene opens on the camera saved in Fusion. If that camera leaves the models off screen or
   smaller than 5% of the view, the view fits the camera to the models instead; fitting the scene
-  from the toolbar does the same.
+  from the toolbar does the same. Both the check and the fit use where most of the models'
+  geometry is, so stray parts far from the plant do not shrink it to a dot.
 - The plant comes from the open scene; there is no plant picker and the panel does not name the
   plant. It is the plant named like the scene (same name ignoring case and punctuation, else a
   plant whose name holds the scene name or the other way round, so the "Ruwais" scene shows the
@@ -72,8 +73,12 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   found, or of the register asset of the picked 3D object, is highlighted.
 - An "Only assets in 3D" switch above the search (off by default) narrows the tree to the register
   assets linked to the open scene's 3D models, kept under their parents so the hierarchy still
-  reads top-down. When it is on, the app reads those assets by instance reference (batches of
-  1,000) and then their parents level by level (at most 20 levels) until it reaches the top; the
+  reads top-down. A register asset counts as in 3D the same way finding it in 3D works: it is the
+  same instance as a 3D-linked asset, or its name or external ID equals a 3D asset's name,
+  external ID or tag (exactly, as CDF `in` filters match). When it is on, the app reads the same
+  instances by instance reference (batches of 1,000), then the name and external-ID matches
+  (1,000 labels per query, paged by cursor), then their parents level by level (at most 20
+  levels, each parent read once) until it reaches the top; the
   tree is built in the browser, sorted by name, 50 rows at a time per level with "See more", and
   the register is not paged from CDF. The plant does not narrow it. Search, while it is on, finds
   the matching assets of that tree by name, functional location or plant, as a flat list. It is

@@ -259,6 +259,9 @@ describe(useThreeDViewModel.name, () => {
     expect(result.current.sceneAssets.sceneKey).toBe(result.current.scene?.key);
     expect(result.current.sceneAssets.assetKeys).toEqual([...new Set(keys)]);
     expect(result.current.sceneAssets.assetKeys.length).toBeGreaterThan(0);
+    expect(result.current.sceneAssets.labels).toEqual(
+      expect.arrayContaining([result.current.assets[0]?.name]),
+    );
   });
 
   it('snaps a click on a part to the smallest asset owning it and saves the pick', async () => {
