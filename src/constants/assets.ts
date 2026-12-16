@@ -4,6 +4,7 @@ export const ASSET_QUERY_LIMIT = 10;
 export const ASSET_PLANT_GROUP_LIMIT = 1000;
 export const ASSET_TREE_MAX_DEPTH = 20;
 export const SINGLE_ASSET_LIMIT = 1;
+export const ASSET_REFERENCE_BATCH_SIZE = 1000;
 
 export const ASSET_SEARCH_LIMIT = 100;
 

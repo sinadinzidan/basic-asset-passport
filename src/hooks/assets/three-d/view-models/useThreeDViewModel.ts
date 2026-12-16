@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { MODEL } from '../../../../config/model';
 import { FindAssetStatus } from '../../../../enums/findAssetStatus';
@@ -44,6 +44,13 @@ export function useThreeDViewModel() {
   const contextState = useTwinSceneContext(sceneModels);
   const assets = contextState.data?.assets ?? [];
   const context: TwinSceneContext = { assets, mappings: contextState.data?.mappings ?? [] };
+
+  const sceneAssetKeys = useMemo(
+    () => [...new Set((contextState.data?.assets ?? []).map((asset) => asset.assetKey))],
+    [contextState.data],
+  );
+  const isLoadingAssets =
+    scenesState.isPending || (sceneModels.length > 0 && contextState.isPending);
 
   const pickedAsset = findSelectedAsset(assets, twinRevisionId, twinNodeId);
   const pickedModel = sceneModels.find((model) => model.revisionId === pickedAsset?.revisionId);
@@ -121,7 +128,8 @@ export function useThreeDViewModel() {
 
     assets,
     assetCount: assets.length,
-    isLoadingAssets: scenesState.isPending || (sceneModels.length > 0 && contextState.isPending),
+    isLoadingAssets,
+    sceneAssets: { sceneKey: scene?.key, assetKeys: sceneAssetKeys, isPending: isLoadingAssets },
     assetsError: contextState.error,
     retryAssets: contextState.retry,
     isRetryingAssets: contextState.isFetching,

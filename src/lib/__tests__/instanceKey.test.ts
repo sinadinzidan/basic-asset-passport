@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getInstanceKey, isSameInstance } from '../instanceKey';
+import { getInstanceKey, isSameInstance, parseInstanceKey } from '../instanceKey';
 
 const pump = { space: 'asset-space', externalId: 'PUMP-1' };
 
@@ -31,5 +31,18 @@ describe(isSameInstance.name, () => {
 
   it('does not match when there is nothing to compare with', () => {
     expect(isSameInstance(pump, undefined)).toBe(false);
+  });
+});
+
+describe(parseInstanceKey.name, () => {
+  it('splits the key at the first colon, keeping colons in the external ID', () => {
+    expect(parseInstanceKey('asset-space:PUMP:1')).toEqual({
+      space: 'asset-space',
+      externalId: 'PUMP:1',
+    });
+  });
+
+  it.each(['PUMP-1', ':PUMP-1', 'asset-space:'])('reads nothing from %j', (key) => {
+    expect(parseInstanceKey(key)).toBeUndefined();
   });
 });

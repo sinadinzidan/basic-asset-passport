@@ -27,6 +27,7 @@ export function createNavigationStore({
         twinNodeId,
         twinExpandedAssets,
         isTwinGhost,
+        isTwinThreeDOnly,
         threeDAsset,
         twinDiagram,
         ...rest
@@ -48,6 +49,7 @@ export function createNavigationStore({
           : {}),
         ...(twinExpandedAssets && twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
         ...(isTwinGhost ? { isTwinGhost } : {}),
+        ...(isTwinThreeDOnly ? { isTwinThreeDOnly } : {}),
         ...(threeDAsset ? { threeDAsset } : {}),
         ...(twinDiagram ? { twinDiagram } : {}),
       };
@@ -146,6 +148,11 @@ export function createNavigationStore({
           if (isGhost === Boolean(get().navigationState.isTwinGhost)) return;
 
           update({ isTwinGhost: isGhost });
+        },
+        changeTwinThreeDOnly: (isThreeDOnly) => {
+          if (isThreeDOnly === Boolean(get().navigationState.isTwinThreeDOnly)) return;
+
+          update({ isTwinThreeDOnly: isThreeDOnly });
         },
         showAssetInThreeD: (assetIdentifier) =>
           update({

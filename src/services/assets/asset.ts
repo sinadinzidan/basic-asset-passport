@@ -4,6 +4,7 @@ import { MODEL } from '../../config/model';
 import {
   ASSET_LIST_PROPERTIES,
   ASSET_QUERY_LIMIT,
+  ASSET_REFERENCE_BATCH_SIZE,
   ASSET_PLANT_GROUP_LIMIT,
   ASSET_SEARCH_LIMIT,
   ASSET_SEARCH_PROPERTIES,
@@ -19,7 +20,7 @@ import {
 import { getInstanceKey } from '../../lib/instanceKey';
 import { getRequestLimit, toLimitedList } from '../../lib/limitedList';
 import { AssetIdentifierSchema, AssetListPropertiesSchema } from '../../schemas/asset';
-import type { AssetIdentifier, AssetListItem, AssetPage } from '../../types/asset';
+import type { AssetBranchItem, AssetIdentifier, AssetListItem, AssetPage } from '../../types/asset';
 import type { AssetContextType } from '../../types/assetContext';
 
 import {
@@ -43,6 +44,7 @@ export interface AssetService {
   listChildAssets(parent: AssetIdentifier, cursor?: string, pageSize?: number): Promise<AssetPage>;
   searchAssets(searchText: string, plantName?: string): Promise<AssetPage>;
   listPlantNames(): Promise<string[]>;
+  listAssetBranches(assets: AssetIdentifier[]): Promise<AssetBranchItem[]>;
 }
 
 class CdfAssetService implements AssetService {
@@ -141,6 +143,74 @@ class CdfAssetService implements AssetService {
     const counts = readChildCounts(response);
 
     return items.map((item) => ({ ...item, childCount: counts.get(getInstanceKey(item)) ?? 0 }));
+  };
+
+  listAssetBranches = async (assets: AssetIdentifier[]): Promise<AssetBranchItem[]> => {
+    const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
+    const found = new Map<string, AssetBranchItem>();
+    let pending = uniqueAssets(assets);
+
+    for (let depth = 0; pending.length > 0 && depth <= ASSET_TREE_MAX_DEPTH; depth += 1) {
+      const items = await this.readAssetsByReference(assetView, pending);
+
+      items.forEach((item) => found.set(getInstanceKey(item), item));
+
+      pending = uniqueAssets(
+        items.flatMap(({ parent }) =>
+          parent && !found.has(getInstanceKey(parent)) ? [parent] : [],
+        ),
+      );
+    }
+
+    return [...found.values()];
+  };
+
+  private readAssetsByReference = async (
+    assetView: ViewDefinition,
+    assets: AssetIdentifier[],
+  ): Promise<AssetBranchItem[]> => {
+    const viewReference = toViewReference(assetView);
+
+    const properties = hasParentProperty(assetView)
+      ? [...ASSET_LIST_PROPERTIES, MODEL.properties.asset.parent]
+      : [...ASSET_LIST_PROPERTIES];
+
+    const items: AssetBranchItem[] = [];
+
+    for (let start = 0; start < assets.length; start += ASSET_REFERENCE_BATCH_SIZE) {
+      const batch = assets.slice(start, start + ASSET_REFERENCE_BATCH_SIZE);
+
+      const response = await this.client.instances.query({
+        with: {
+          assets: {
+            nodes: {
+              filter: {
+                and: [
+                  { hasData: [viewReference] },
+                  {
+                    instanceReferences: batch.map(({ space, externalId }) => ({
+                      space,
+                      externalId,
+                    })),
+                  },
+                ],
+              },
+            },
+            limit: batch.length,
+          },
+        },
+        select: { assets: { sources: [{ source: viewReference, properties }] } },
+      });
+
+      items.push(
+        ...(response.items.assets ?? []).filter(isNodeInstance).map((node) => ({
+          ...toAssetListItem(node, assetView),
+          parent: readParent(node, assetView),
+        })),
+      );
+    }
+
+    return items;
   };
 
   private readAssetNodes = async (
@@ -247,6 +317,10 @@ function toAssetListItem(node: NodeInstance, assetView: ViewDefinition): AssetLi
     externalId: node.externalId,
     ...AssetListPropertiesSchema.parse(getNodeViewProperties(node, assetView) ?? {}),
   };
+}
+
+function uniqueAssets(assets: AssetIdentifier[]): AssetIdentifier[] {
+  return [...new Map(assets.map((asset) => [getInstanceKey(asset), asset])).values()];
 }
 
 function hasParentProperty(assetView: ViewDefinition): boolean {

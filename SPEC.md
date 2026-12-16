@@ -69,7 +69,17 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   arrow keys move between the asset rows. Loading, a failed first read (with the reason and
   Retry), an empty register and no matches have their own states. The row of the asset being
   found, or of the register asset of the picked 3D object, is highlighted.
-- Host-synced: the scene, the pick, the expanded asset rows (cleared when the scene changes), the asset being found, X-ray, the trend chart opened from the
+- An "Only assets in 3D" switch beside the plant (off by default) narrows the tree to the register
+  assets linked to the open scene's 3D models, kept under their parents so the hierarchy still
+  reads top-down. When it is on, the app reads those assets by instance reference (batches of
+  1,000) and then their parents level by level (at most 20 levels) until it reaches the top; the
+  tree is built in the browser, sorted by name, 50 rows at a time per level with "See more", and
+  the register is not paged from CDF. The plant does not narrow it. Search, while it is on, finds
+  the matching assets of that tree by name, functional location or plant, as a flat list. It is
+  loading while the scene's 3D model is read; a failed read shows the reason and Retry; with no
+  linked asset it says "No register asset is linked to the 3D model of this scene."
+- Host-synced: the scene, the pick, the expanded asset rows (cleared when the scene changes), the
+  "Only assets in 3D" switch, the asset being found, X-ray, the trend chart opened from the
   callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
   together with the pick or the asset being found.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the

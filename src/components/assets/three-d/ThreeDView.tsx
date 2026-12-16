@@ -118,6 +118,7 @@ export function ThreeDView() {
               <ThreeDAssetList
                 selectedAsset={viewModel.selectedRegisterAsset}
                 sceneName={scene?.name}
+                sceneAssets={viewModel.sceneAssets}
               />
             </div>
           </HudPanel>

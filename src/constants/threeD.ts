@@ -66,6 +66,9 @@ export const ASSET_LIST_FAILED_TITLE = 'The assets could not be loaded.';
 export const ASSET_LIST_EMPTY_MESSAGE = 'There are no assets in the register.';
 export const ASSET_LIST_PAGE_SIZE = 50;
 export const SEE_MORE_ASSETS_LABEL = 'See more';
+export const THREE_D_ONLY_LABEL = 'Only assets in 3D';
+export const THREE_D_ONLY_EMPTY_MESSAGE =
+  'No register asset is linked to the 3D model of this scene.';
 export const PLANT_LABEL = 'Plant';
 export const ALL_PLANTS_LABEL = 'All plants';
 export const CHILD_ASSETS_LOADING_MESSAGE = 'Loading child assets…';

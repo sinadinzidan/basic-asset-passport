@@ -1,4 +1,5 @@
 import { Loader } from '@cognite/aura/components/loader';
+import { Switch } from '@cognite/aura/components/switch';
 import {
   IconBuildingFactory2,
   IconChevronRight,
@@ -24,9 +25,15 @@ import {
   NO_CHILD_ASSETS_MESSAGE,
   PLANT_LABEL,
   SEE_MORE_ASSETS_LABEL,
+  THREE_D_ONLY_EMPTY_MESSAGE,
+  THREE_D_ONLY_LABEL,
 } from '../../../constants/threeD';
 import { useThreeDAssetChildrenViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetChildrenViewModel';
-import { useThreeDAssetListViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
+import {
+  useThreeDAssetListViewModel,
+  type SceneAssetKeys,
+} from '../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
+import { useThreeDLocalChildrenViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDLocalChildrenViewModel';
 import { getErrorReason } from '../../../lib/errorReason';
 import { getInstanceKey } from '../../../lib/instanceKey';
 import { getNextListIndex } from '../../../lib/listNavigation';
@@ -43,9 +50,10 @@ import { AssetSearchField } from '../AssetSearchField';
 type ThreeDAssetListProps = {
   selectedAsset?: AssetIdentifier;
   sceneName?: string;
+  sceneAssets?: SceneAssetKeys;
 };
 
-export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListProps) {
+export function ThreeDAssetList({ selectedAsset, sceneName, sceneAssets }: ThreeDAssetListProps) {
   const {
     assets,
     searchQuery,
@@ -64,7 +72,10 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
     findAsset,
     isExpanded,
     toggleAsset,
-  } = useThreeDAssetListViewModel(sceneName);
+    isThreeDOnly,
+    changeThreeDOnly,
+    childrenOf,
+  } = useThreeDAssetListViewModel(sceneName, sceneAssets);
   const listReference = useRef<HTMLUListElement>(null);
 
   const isReady = !isPending && !error;
@@ -105,10 +116,17 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
           <h2 className="text-base font-semibold">{ASSETS_PANEL_TITLE}</h2>
           <p className="text-sm text-muted-foreground">{ASSETS_PANEL_DESCRIPTION}</p>
         </div>
-        <p className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">{PLANT_LABEL}</span>
-          <span className="font-medium">{plantLabel}</span>
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="flex min-w-0 items-center gap-2 text-sm">
+            <span className="text-muted-foreground">{PLANT_LABEL}</span>
+            <span className="truncate font-medium">{plantLabel}</span>
+          </p>
+          <Switch
+            label={THREE_D_ONLY_LABEL}
+            checked={isThreeDOnly}
+            onCheckedChange={changeThreeDOnly}
+          />
+        </div>
         <AssetSearchField
           value={searchQuery}
           onChange={changeSearchQuery}
@@ -128,7 +146,7 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
       ) : null}
       {isReady && assets.length === 0 ? (
         <p className="px-5 py-3 text-sm text-muted-foreground">
-          {isSearching ? formatNoAssetMatchMessage(searchQuery) : ASSET_LIST_EMPTY_MESSAGE}
+          {readEmptyMessage({ isSearching, isThreeDOnly, searchQuery })}
         </p>
       ) : null}
       {hasAssets ? (
@@ -141,7 +159,7 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
             <ThreeDAssetNode
               key={getInstanceKey(asset)}
               asset={asset}
-              tree={isTree ? { isExpanded, onToggle: toggleAsset } : undefined}
+              tree={isTree ? { isExpanded, onToggle: toggleAsset, childrenOf } : undefined}
               selectedKey={selectedKey}
               onSelect={findAsset}
             />
@@ -178,9 +196,18 @@ export function ThreeDAssetList({ selectedAsset, sceneName }: ThreeDAssetListPro
   );
 }
 
+type EmptyMessageOptions = { isSearching: boolean; isThreeDOnly: boolean; searchQuery: string };
+
+function readEmptyMessage({ isSearching, isThreeDOnly, searchQuery }: EmptyMessageOptions): string {
+  if (isSearching) return formatNoAssetMatchMessage(searchQuery);
+
+  return isThreeDOnly ? THREE_D_ONLY_EMPTY_MESSAGE : ASSET_LIST_EMPTY_MESSAGE;
+}
+
 type AssetTree = {
   isExpanded: (asset: AssetIdentifier) => boolean;
   onToggle: (asset: AssetIdentifier) => void;
+  childrenOf?: (asset: AssetIdentifier) => AssetListItem[];
 };
 
 type ThreeDAssetNodeProps = {
@@ -253,7 +280,15 @@ function ThreeDAssetNode({ asset, tree, selectedKey, onSelect }: ThreeDAssetNode
           </span>
         </button>
       </div>
-      {tree && isExpanded ? (
+      {tree && isExpanded && tree.childrenOf ? (
+        <ThreeDLocalAssetChildren
+          items={tree.childrenOf(asset)}
+          tree={tree}
+          selectedKey={selectedKey}
+          onSelect={onSelect}
+        />
+      ) : null}
+      {tree && isExpanded && !tree.childrenOf ? (
         <ThreeDAssetChildren
           parent={asset}
           tree={tree}
@@ -289,6 +324,47 @@ type ThreeDAssetChildrenProps = {
 };
 
 function ThreeDAssetChildren({ parent, tree, selectedKey, onSelect }: ThreeDAssetChildrenProps) {
+  const children = useThreeDAssetChildrenViewModel(parent);
+
+  return (
+    <AssetChildRows rows={children} tree={tree} selectedKey={selectedKey} onSelect={onSelect} />
+  );
+}
+
+type ThreeDLocalAssetChildrenProps = Omit<ThreeDAssetChildrenProps, 'parent'> & {
+  items: AssetListItem[];
+};
+
+function ThreeDLocalAssetChildren({
+  items,
+  tree,
+  selectedKey,
+  onSelect,
+}: ThreeDLocalAssetChildrenProps) {
+  const children = useThreeDLocalChildrenViewModel(items);
+
+  return (
+    <AssetChildRows rows={children} tree={tree} selectedKey={selectedKey} onSelect={onSelect} />
+  );
+}
+
+type AssetChildRowsState = {
+  children: AssetListItem[];
+  hasNoChildren: boolean;
+  canSeeMore: boolean;
+  isLoadingMore: boolean;
+  error: Error | null | undefined;
+  isFetching: boolean;
+  isPending: boolean;
+  seeMore: () => void;
+  retry: () => void;
+};
+
+type AssetChildRowsProps = Omit<ThreeDAssetChildrenProps, 'parent'> & {
+  rows: AssetChildRowsState;
+};
+
+function AssetChildRows({ rows, tree, selectedKey, onSelect }: AssetChildRowsProps) {
   const {
     children,
     hasNoChildren,
@@ -299,7 +375,7 @@ function ThreeDAssetChildren({ parent, tree, selectedKey, onSelect }: ThreeDAsse
     isPending,
     seeMore,
     retry,
-  } = useThreeDAssetChildrenViewModel(parent);
+  } = rows;
 
   return (
     <ul className="ml-5 divide-y border-t border-l">

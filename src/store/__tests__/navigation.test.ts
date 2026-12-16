@@ -470,6 +470,16 @@ describe(createNavigationStore.name, () => {
     expect(store.getState().navigationState).not.toHaveProperty('isTwinGhost');
   });
 
+  it('turns the 3D-only asset tree on and leaves the flag out when it is off', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinThreeDOnly(true);
+    expect(store.getState().navigationState.isTwinThreeDOnly).toBe(true);
+
+    store.getState().actions.changeTwinThreeDOnly(false);
+    expect(store.getState().navigationState).not.toHaveProperty('isTwinThreeDOnly');
+  });
+
   it('does not report X-ray when it is already as asked', () => {
     const store = makeStore();
 

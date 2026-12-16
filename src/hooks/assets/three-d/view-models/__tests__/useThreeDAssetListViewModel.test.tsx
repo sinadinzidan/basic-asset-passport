@@ -14,15 +14,30 @@ import { NavigationStoreContext } from '../../../../general/useNavigationState';
 import { AssetClientContext } from '../../../useAssetClient';
 import { UseAssetFeedContext, type AssetFeedService } from '../../../useAssetFeed';
 import { UsePlantNamesContext, type PlantNameService } from '../../../usePlantNames';
-import { useThreeDAssetListViewModel } from '../useThreeDAssetListViewModel';
+import {
+  UseSceneAssetBranchesContext,
+  type SceneAssetBranchService,
+} from '../../useSceneAssetBranches';
+import { useThreeDAssetListViewModel, type SceneAssetKeys } from '../useThreeDAssetListViewModel';
 
 const PUMP = makeAssetListItem({ externalId: 'FLOC-1', name: 'Pump' });
 const VALVE = makeAssetListItem({ externalId: 'FLOC-2', name: 'Valve' });
+const SITE_BRANCH = { ...makeAssetListItem({ externalId: 'SITE', name: 'Site' }), parent: null };
+const MOTOR_BRANCH = {
+  ...makeAssetListItem({ externalId: 'MOTOR-1', name: 'Motor 1' }),
+  parent: { space: SITE_BRANCH.space, externalId: SITE_BRANCH.externalId },
+};
+const SCENE_ASSETS: SceneAssetKeys = {
+  sceneKey: 'scene:a',
+  assetKeys: [getInstanceKey(MOTOR_BRANCH)],
+  isPending: false,
+};
 
 describe(useThreeDAssetListViewModel.name, () => {
   let service: AssetFeedService;
   let plants: PlantNameService;
   let store: StoreApi<NavigationStore>;
+  let branches: SceneAssetBranchService;
 
   beforeEach(() => {
     service = {
@@ -31,6 +46,82 @@ describe(useThreeDAssetListViewModel.name, () => {
       searchAssets: vi.fn(() => Promise.resolve(makeAssetPage([VALVE]))),
     };
     plants = { listPlantNames: vi.fn(() => Promise.resolve(['Ruwais', 'Habshan'])) };
+    branches = {
+      listAssetBranches: vi.fn(() => Promise.resolve([MOTOR_BRANCH, SITE_BRANCH])),
+    };
+  });
+
+  it('shows the whole register until only the assets in 3D are asked for', async () => {
+    const { result } = renderViewModel({}, undefined, SCENE_ASSETS);
+
+    await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
+
+    expect(result.current.isThreeDOnly).toBe(false);
+    expect(result.current.childrenOf).toBeUndefined();
+    expect(branches.listAssetBranches).not.toHaveBeenCalled();
+  });
+
+  it('turns the 3D-only tree on and off in the shared navigation state', () => {
+    const { result } = renderViewModel({}, undefined, SCENE_ASSETS);
+
+    act(() => result.current.changeThreeDOnly(true));
+    expect(store.getState().navigationState.isTwinThreeDOnly).toBe(true);
+
+    act(() => result.current.changeThreeDOnly(false));
+    expect(store.getState().navigationState).not.toHaveProperty('isTwinThreeDOnly');
+  });
+
+  it('builds the tree from the assets in 3D and their parents, without paging the register', async () => {
+    const { result } = renderViewModel({ isTwinThreeDOnly: true }, undefined, SCENE_ASSETS);
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+
+    expect(result.current.assets).toEqual([
+      expect.objectContaining({ externalId: 'SITE', childCount: 1 }),
+    ]);
+    expect(result.current.childrenOf?.(SITE_BRANCH)).toEqual([
+      expect.objectContaining({ externalId: 'MOTOR-1' }),
+    ]);
+    expect(service.listRootAssets).not.toHaveBeenCalled();
+    expect(result.current.canSeeMore).toBe(false);
+  });
+
+  it('searches only the assets of the 3D tree', async () => {
+    const { result } = renderViewModel(
+      { isTwinThreeDOnly: true, searchQuery: 'motor' },
+      undefined,
+      SCENE_ASSETS,
+    );
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+
+    expect(result.current.assets).toEqual([expect.objectContaining({ externalId: 'MOTOR-1' })]);
+    expect(result.current.isTree).toBe(false);
+    expect(service.searchAssets).not.toHaveBeenCalled();
+  });
+
+  it('is loading while the 3D model of the scene is read', () => {
+    const { result } = renderViewModel({ isTwinThreeDOnly: true }, undefined, {
+      ...SCENE_ASSETS,
+      isPending: true,
+    });
+
+    expect(result.current.isPending).toBe(true);
+    expect(branches.listAssetBranches).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed read of the 3D tree and retries it', async () => {
+    vi.mocked(branches.listAssetBranches)
+      .mockRejectedValueOnce(new Error('429 Too Many Requests'))
+      .mockResolvedValue([SITE_BRANCH]);
+    const { result } = renderViewModel({ isTwinThreeDOnly: true }, undefined, SCENE_ASSETS);
+
+    await waitFor(() => expect(result.current.error?.message).toBe('429 Too Many Requests'));
+    act(() => result.current.retry());
+
+    await waitFor(() =>
+      expect(result.current.assets).toEqual([expect.objectContaining({ externalId: 'SITE' })]),
+    );
   });
 
   it('is loading the register assets first', () => {
@@ -197,7 +288,11 @@ describe(useThreeDAssetListViewModel.name, () => {
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
   });
 
-  function renderViewModel(navigationState: Partial<NavigationState> = {}, sceneName?: string) {
+  function renderViewModel(
+    navigationState: Partial<NavigationState> = {},
+    sceneName?: string,
+    sceneAssets?: SceneAssetKeys,
+  ) {
     store = makeNavigationStore(navigationState);
     const QueryWrapper = makeQueryClientWrapper();
     const wrapper: ComponentType<{ children: ReactNode }> = ({ children }) => (
@@ -206,7 +301,11 @@ describe(useThreeDAssetListViewModel.name, () => {
           <AssetClientContext.Provider value={makeMockClient()}>
             <UseAssetFeedContext.Provider value={{ createAssetService: () => service }}>
               <UsePlantNamesContext.Provider value={{ createAssetService: () => plants }}>
-                {children}
+                <UseSceneAssetBranchesContext.Provider
+                  value={{ createAssetService: () => branches }}
+                >
+                  {children}
+                </UseSceneAssetBranchesContext.Provider>
               </UsePlantNamesContext.Provider>
             </UseAssetFeedContext.Provider>
           </AssetClientContext.Provider>
@@ -214,6 +313,6 @@ describe(useThreeDAssetListViewModel.name, () => {
       </QueryWrapper>
     );
 
-    return renderHook(() => useThreeDAssetListViewModel(sceneName), { wrapper });
+    return renderHook(() => useThreeDAssetListViewModel(sceneName, sceneAssets), { wrapper });
   }
 });

@@ -8,6 +8,11 @@ import { makeAssetListItem, makeAssetPage } from '../../../../__mocks__/assets';
 import { makeMockClient } from '../../../../__mocks__/cogniteClient';
 import { makeNavigationStore } from '../../../../__mocks__/navigation';
 import { makeQueryClientWrapper } from '../../../../__mocks__/QueryClientWrapper';
+import {
+  UseSceneAssetBranchesContext,
+  type SceneAssetBranchService,
+} from '../../../../hooks/assets/three-d/useSceneAssetBranches';
+import type { SceneAssetKeys } from '../../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
 import { AssetClientContext } from '../../../../hooks/assets/useAssetClient';
 import { UseAssetFeedContext, type AssetFeedService } from '../../../../hooks/assets/useAssetFeed';
 import {
@@ -33,8 +38,57 @@ const PUMP = makeAssetListItem({
 const VALVE = makeAssetListItem({ externalId: 'FLOC-2', name: null, plantName: null });
 const CHILD = makeAssetListItem({ externalId: 'FLOC-3', name: 'Strainer 1' });
 const SECOND_CHILD = makeAssetListItem({ externalId: 'FLOC-4', name: 'Strainer 2' });
+const AREA_BRANCH = {
+  ...makeAssetListItem({ externalId: 'AREA-1', name: 'Area 1' }),
+  parent: null,
+};
+const MOTOR_BRANCH = {
+  ...makeAssetListItem({ externalId: 'MOTOR-1', name: 'Motor 1' }),
+  parent: { space: AREA_BRANCH.space, externalId: AREA_BRANCH.externalId },
+};
+const SCENE_ASSETS: SceneAssetKeys = {
+  sceneKey: 'scene:a',
+  assetKeys: [getInstanceKey(MOTOR_BRANCH)],
+  isPending: false,
+};
 
 describe(ThreeDAssetList.name, () => {
+  it('shows the whole register with the 3D-only switch off', async () => {
+    renderList({}, '', undefined, { sceneAssets: SCENE_ASSETS });
+
+    expect(await screen.findByRole('button', { name: /^Cooling Water Pump 1/ })).toBeVisible();
+    expect(screen.getByRole('switch', { name: 'Only assets in 3D' })).not.toBeChecked();
+  });
+
+  it('shows only the assets in 3D, under their parents, once the switch is on', async () => {
+    // Arrange
+    const user = userEvent.setup();
+    const { store } = renderList({}, '', undefined, { sceneAssets: SCENE_ASSETS });
+
+    await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
+
+    // Act
+    await user.click(screen.getByRole('switch', { name: 'Only assets in 3D' }));
+    await user.click(await screen.findByRole('button', { name: 'Show child assets of Area 1' }));
+
+    // Assert
+    expect(store.getState().navigationState.isTwinThreeDOnly).toBe(true);
+    expect(screen.queryByRole('button', { name: /^Cooling Water Pump 1/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Motor 1/ })).toBeVisible();
+  });
+
+  it('says when no register asset is linked to the 3D model of the scene', async () => {
+    renderList({}, '', undefined, {
+      sceneAssets: SCENE_ASSETS,
+      isThreeDOnly: true,
+      branchService: { listAssetBranches: () => Promise.resolve([]) },
+    });
+
+    expect(
+      await screen.findByText('No register asset is linked to the 3D model of this scene.'),
+    ).toBeVisible();
+  });
+
   it('lists the top-level assets with functional location and plant, without status', async () => {
     renderList();
 
@@ -418,18 +472,28 @@ function renderList(
     sceneName,
     plantService,
     childService,
+    branchService,
+    sceneAssets,
+    isThreeDOnly = false,
     expanded = [],
   }: {
     sceneName?: string;
     plantService?: PlantNameService;
     childService?: ChildAssetService;
+    branchService?: SceneAssetBranchService;
+    sceneAssets?: SceneAssetKeys;
+    isThreeDOnly?: boolean;
     expanded?: AssetIdentifier[];
   } = {},
 ) {
   const store = makeNavigationStore({
     ...(searchQuery ? { searchQuery } : {}),
     ...(expanded.length > 0 ? { twinExpandedAssets: expanded.map(getInstanceKey) } : {}),
+    ...(isThreeDOnly ? { isTwinThreeDOnly: true } : {}),
   });
+  const branches: SceneAssetBranchService = branchService ?? {
+    listAssetBranches: () => Promise.resolve([MOTOR_BRANCH, AREA_BRANCH]),
+  };
   const children: ChildAssetService = childService ?? {
     listChildAssets: () => Promise.resolve(makeAssetPage([CHILD])),
   };
@@ -463,9 +527,13 @@ function renderList(
             <UseAssetFeedContext.Provider value={{ createAssetService: () => assetService }}>
               <UsePlantNamesContext.Provider value={{ createAssetService: () => plants }}>
                 <UseChildAssetsContext.Provider value={{ createAssetService: () => children }}>
-                  <DebounceContext.Provider value={debounce}>
-                    <TooltipProvider>{content}</TooltipProvider>
-                  </DebounceContext.Provider>
+                  <UseSceneAssetBranchesContext.Provider
+                    value={{ createAssetService: () => branches }}
+                  >
+                    <DebounceContext.Provider value={debounce}>
+                      <TooltipProvider>{content}</TooltipProvider>
+                    </DebounceContext.Provider>
+                  </UseSceneAssetBranchesContext.Provider>
                 </UseChildAssetsContext.Provider>
               </UsePlantNamesContext.Provider>
             </UseAssetFeedContext.Provider>
@@ -478,8 +546,13 @@ function renderList(
   return {
     store,
     flushTimers: () => timers.splice(0).forEach((run) => run()),
-    ...render(<ThreeDAssetList selectedAsset={selectedAsset} sceneName={sceneName} />, {
-      wrapper: Wrapper,
-    }),
+    ...render(
+      <ThreeDAssetList
+        selectedAsset={selectedAsset}
+        sceneName={sceneName}
+        sceneAssets={sceneAssets}
+      />,
+      { wrapper: Wrapper },
+    ),
   };
 }

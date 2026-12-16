@@ -220,6 +220,7 @@ describe(parseNavigationState.name, () => {
       twinRevisionId: 4,
       twinNodeId: 9,
       isTwinGhost: true,
+      isTwinThreeDOnly: true,
     });
 
     expect(parseNavigationState(initialState)).toMatchObject({
@@ -227,6 +228,7 @@ describe(parseNavigationState.name, () => {
       twinRevisionId: 4,
       twinNodeId: 9,
       isTwinGhost: true,
+      isTwinThreeDOnly: true,
     });
   });
 

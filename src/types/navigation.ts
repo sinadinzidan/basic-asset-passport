@@ -16,6 +16,7 @@ export type NavigationState = {
   twinNodeId?: number;
   twinExpandedAssets?: string[];
   isTwinGhost?: boolean;
+  isTwinThreeDOnly?: boolean;
   threeDAsset?: AssetIdentifier;
   twinDiagram?: TwinDiagramSelection;
 };
@@ -39,6 +40,7 @@ type NavigationActions = {
   changeTwinPick: (pick: TwinPickSelection | null) => void;
   toggleTwinAsset: (instanceKey: string) => void;
   changeTwinGhost: (isGhost: boolean) => void;
+  changeTwinThreeDOnly: (isThreeDOnly: boolean) => void;
   showAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
   findAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
   resolveThreeDAsset: (pick: TwinPickSelection | null) => void;

@@ -50,6 +50,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
       : {}),
     ...(twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
     ...(parsed.data.isTwinGhost ? { isTwinGhost: true } : {}),
+    ...(parsed.data.isTwinThreeDOnly ? { isTwinThreeDOnly: true } : {}),
     ...(isFindingAsset ? { threeDAsset } : {}),
     ...(twinDiagram && (hasThreeDPick || isFindingAsset) && !selectedAsset ? { twinDiagram } : {}),
   };

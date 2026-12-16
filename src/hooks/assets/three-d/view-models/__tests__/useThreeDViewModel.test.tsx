@@ -249,6 +249,18 @@ describe(useThreeDViewModel.name, () => {
     expect(result.current.isLoadingAssets).toBe(false);
   });
 
+  it('hands the asset list the scene and each asset linked in its 3D models once', async () => {
+    const { result } = renderViewModel();
+
+    await waitFor(() => expect(result.current.sceneAssets.isPending).toBe(false));
+
+    const keys = result.current.assets.map((asset) => asset.assetKey);
+
+    expect(result.current.sceneAssets.sceneKey).toBe(result.current.scene?.key);
+    expect(result.current.sceneAssets.assetKeys).toEqual([...new Set(keys)]);
+    expect(result.current.sceneAssets.assetKeys.length).toBeGreaterThan(0);
+  });
+
   it('snaps a click on a part to the smallest asset owning it and saves the pick', async () => {
     // Arrange
     const { result } = renderViewModel();

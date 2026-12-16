@@ -234,6 +234,7 @@ describe('NavigationStateSchema', () => {
       twinNodeId: 9,
       twinExpandedAssets: ['s:FLOC-1'],
       isTwinGhost: true,
+      isTwinThreeDOnly: true,
       threeDAsset: { space: 's', externalId: 'y' },
     };
 
@@ -255,6 +256,7 @@ describe('NavigationStateSchema', () => {
         twinNodeId: -3,
         twinExpandedAssets: ['s:FLOC-1', ''],
         isTwinGhost: 'yes',
+        isTwinThreeDOnly: 'yes',
         threeDAsset: 'x',
       }),
     ).toEqual({

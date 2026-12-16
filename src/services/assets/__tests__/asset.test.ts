@@ -478,6 +478,98 @@ describe('findTreeTop', () => {
   });
 });
 
+describe('listAssetBranches', () => {
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+  });
+
+  it('reads the given assets, then their parents, up to the top of the tree', async () => {
+    // Arrange
+    stubModelViews(client, [treeView]);
+    const pump = { space: 'instances', externalId: 'FLOC-2' };
+    const site = { space: 'instances', externalId: 'SITE' };
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValueOnce(
+        makeQueryResponse({
+          assets: [makeNodeInstance(treeView, pump, { name: 'Pump', parent: PUMP_PARENT })],
+        }),
+      )
+      .mockResolvedValueOnce(
+        makeQueryResponse({
+          assets: [makeNodeInstance(treeView, PUMP_PARENT, { name: 'Unit', parent: site })],
+        }),
+      )
+      .mockResolvedValueOnce(
+        makeQueryResponse({ assets: [makeNodeInstance(treeView, site, { name: 'Site' })] }),
+      );
+
+    // Act
+    const branches = await createAssetService(client).listAssetBranches([pump, pump]);
+
+    // Assert
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(query.mock.calls[0]?.[0].with.assets).toEqual({
+      nodes: {
+        filter: { and: [{ hasData: [assetReference] }, { instanceReferences: [pump] }] },
+      },
+      limit: 1,
+    });
+    expect(query.mock.calls[0]?.[0].select.assets?.sources?.[0]?.properties).toContain('parent');
+    expect(query.mock.calls[1]?.[0].with.assets).toMatchObject({
+      nodes: {
+        filter: { and: [{ hasData: [assetReference] }, { instanceReferences: [PUMP_PARENT] }] },
+      },
+    });
+    expect(branches.map(({ externalId, name, parent }) => ({ externalId, name, parent }))).toEqual([
+      { externalId: 'FLOC-2', name: 'Pump', parent: PUMP_PARENT },
+      { externalId: 'FLOC-1', name: 'Unit', parent: site },
+      { externalId: 'SITE', name: 'Site', parent: null },
+    ]);
+  });
+
+  it('reads the assets in batches of at most one thousand', async () => {
+    stubModelViews(client, [treeView]);
+    const references = Array.from({ length: 1001 }, (_value, index) => ({
+      space: 'instances',
+      externalId: `FLOC-${index}`,
+    }));
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(makeQueryResponse({ assets: [] }));
+
+    await createAssetService(client).listAssetBranches(references);
+
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[0]?.[0].with.assets?.limit).toBe(1000);
+    expect(query.mock.calls[1]?.[0].with.assets?.limit).toBe(1);
+  });
+
+  it('reads only the given assets when the Asset view has no parent property', async () => {
+    stubModelViews(client, [assetView]);
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValue(
+        makeQueryResponse({ assets: [makeNodeInstance(assetView, PUMP_PARENT, { name: 'Unit' })] }),
+      );
+
+    const branches = await createAssetService(client).listAssetBranches([PUMP_PARENT]);
+
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(branches).toMatchObject([{ externalId: 'FLOC-1', parent: null }]);
+  });
+
+  it('does not query for no assets', async () => {
+    stubModelViews(client, [treeView]);
+    const query = vi.spyOn(client.instances, 'query');
+
+    await expect(createAssetService(client).listAssetBranches([])).resolves.toEqual([]);
+    expect(query).not.toHaveBeenCalled();
+  });
+});
+
 describe('listChildAssets', () => {
   let client: CogniteClient;
 

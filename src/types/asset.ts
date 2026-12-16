@@ -14,6 +14,8 @@ export type AssetListItem = {
 
 export type AssetIdentifier = Pick<AssetListItem, 'space' | 'externalId'>;
 
+export type AssetBranchItem = AssetListItem & { parent: AssetIdentifier | null };
+
 export type TimeseriesChartOptions = Record<string, string>;
 
 export type AssetInstanceDetails = {
