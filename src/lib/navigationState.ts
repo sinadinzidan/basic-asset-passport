@@ -27,6 +27,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     twinRevisionId,
     twinNodeId,
     twinExpandedAssets,
+    twinCanvasDiagrams,
     threeDAsset,
     twinDiagram,
   } = parsed.data;
@@ -53,6 +54,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     ...(parsed.data.isTwinGhost ? { isTwinGhost: true } : {}),
     ...(parsed.data.isTwinThreeDOnly ? { isTwinThreeDOnly: true } : {}),
     ...(parsed.data.twinCanvas === TwinCanvas.PID ? { twinCanvas: TwinCanvas.PID } : {}),
+    ...(twinCanvasDiagrams.length > 0 ? { twinCanvasDiagrams } : {}),
     ...(isFindingAsset ? { threeDAsset } : {}),
     ...(twinDiagram && (hasThreeDPick || isFindingAsset) && !selectedAsset ? { twinDiagram } : {}),
   };

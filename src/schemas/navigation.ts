@@ -25,6 +25,9 @@ export const NavigationStateSchema = z.object({
   isTwinGhost: z.literal(true).optional().catch(undefined),
   isTwinThreeDOnly: z.literal(true).optional().catch(undefined),
   twinCanvas: z.enum(TwinCanvas).optional().catch(undefined),
+  twinCanvasDiagrams: z
+    .array(AssetIdentifierSchema.extend({ pages: z.array(z.number().int().positive()).min(1) }))
+    .catch([]),
   threeDAsset: AssetIdentifierSchema.optional().catch(undefined),
   twinDiagram: AssetIdentifierSchema.extend({ page: z.number().int().positive() })
     .optional()

@@ -9,6 +9,8 @@ import { createNavigationStore } from '../navigation';
 
 const selectedAsset = { space: 'asset-space', externalId: 'asset-1' };
 const TWIN_DIAGRAM = { space: 'file-space', externalId: 'PID-1', page: 2 };
+const CANVAS_PID_1 = { space: 'file-space', externalId: 'PID-1', pages: [1, 2] };
+const CANVAS_PID_2 = { space: 'file-space', externalId: 'PID-2', pages: [1] };
 const FIRST_PAGE_STATE: NavigationState = {
   selectedAsset: null,
   activeAssetTab: AssetTab.PROPERTIES,
@@ -489,6 +491,47 @@ describe(createNavigationStore.name, () => {
 
     store.getState().actions.changeTwinCanvas(TwinCanvas.THREE_D);
     expect(store.getState().navigationState).not.toHaveProperty('twinCanvas');
+  });
+
+  it('adds P&IDs to the canvas once each, merging the pages of a P&ID already there', () => {
+    const store = makeStore();
+
+    store.getState().actions.addTwinCanvasDiagrams([CANVAS_PID_1]);
+    store
+      .getState()
+      .actions.addTwinCanvasDiagrams([{ ...CANVAS_PID_1, pages: [3, 1] }, CANVAS_PID_2]);
+
+    expect(store.getState().navigationState.twinCanvasDiagrams).toEqual([
+      { ...CANVAS_PID_1, pages: [1, 2, 3] },
+      CANVAS_PID_2,
+    ]);
+  });
+
+  it('does not report adding P&IDs that are all on the canvas already', () => {
+    const store = makeStore({ twinCanvasDiagrams: [CANVAS_PID_1] });
+
+    store.getState().actions.addTwinCanvasDiagrams([CANVAS_PID_1]);
+    store.getState().actions.addTwinCanvasDiagrams([]);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('removes a P&ID from the canvas and leaves the list out once it is empty', () => {
+    const store = makeStore({ twinCanvasDiagrams: [CANVAS_PID_1, CANVAS_PID_2] });
+
+    store.getState().actions.removeTwinCanvasDiagram(CANVAS_PID_1);
+    expect(store.getState().navigationState.twinCanvasDiagrams).toEqual([CANVAS_PID_2]);
+
+    store.getState().actions.removeTwinCanvasDiagram(CANVAS_PID_2);
+    expect(store.getState().navigationState).not.toHaveProperty('twinCanvasDiagrams');
+  });
+
+  it('clears the canvas', () => {
+    const store = makeStore({ twinCanvasDiagrams: [CANVAS_PID_1, CANVAS_PID_2] });
+
+    store.getState().actions.clearTwinCanvasDiagrams();
+
+    expect(store.getState().navigationState).not.toHaveProperty('twinCanvasDiagrams');
   });
 
   it('does not report X-ray when it is already as asked', () => {
