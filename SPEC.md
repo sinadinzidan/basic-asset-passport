@@ -35,7 +35,9 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 - A scene opens on the camera saved in Fusion. If that camera leaves the models off screen or
   smaller than 5% of the view, the view fits the camera to the models instead; fitting the scene
   from the toolbar does the same. Both the check and the fit use where most of the models'
-  geometry is, so stray parts far from the plant do not shrink it to a dot.
+  geometry is, so stray parts far from the plant do not shrink it to a dot. Framing waits until the
+  viewport has a size, and runs once more after the view has had a size for two frames (zooming to
+  the selected asset instead when there is one), so a viewer laid out late is still framed.
 - The plant comes from the open scene; there is no plant picker and the panel does not name the
   plant. It is the plant named like the scene (same name ignoring case and punctuation, else a
   plant whose name holds the scene name or the other way round, so the "Ruwais" scene shows the

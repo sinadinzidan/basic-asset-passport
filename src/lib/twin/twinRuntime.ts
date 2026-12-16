@@ -31,6 +31,7 @@ const FULFILLED = 'fulfilled';
 const REJECTED = 'rejected';
 const NO_MODEL_LOADED = 'No model of the scene could be loaded.';
 const HIDDEN = 'hidden';
+const FOCUS_SETTLE_FRAMES = 2;
 
 const toError = (error: unknown): Error =>
   error instanceof Error ? error : new Error(String(error));
@@ -64,6 +65,8 @@ export class TwinRuntime {
   private loadToken = 0;
   private selectToken = 0;
   private frameHandle?: number;
+  private isFocusPending = false;
+  private sizedFrames = 0;
   private isDisposed = false;
 
   constructor(options: TwinRuntimeOptions) {
@@ -147,6 +150,8 @@ export class TwinRuntime {
       this.camera = scene.camera;
       loaded.forEach((model) => model.setGhosted(this.isGhosted));
       this.focusModel();
+      this.isFocusPending = true;
+      this.sizedFrames = 0;
       this.startFrameLoop();
       this.onPhase(TwinLoadPhase.READY);
       await this.applySelection();
@@ -173,6 +178,14 @@ export class TwinRuntime {
 
   focusModel(): void {
     const models = [...this.models.values()];
+
+    if (this.sizedFrames < FOCUS_SETTLE_FRAMES && !this.hasViewportSize()) {
+      this.isFocusPending = true;
+
+      return;
+    }
+
+    this.isFocusPending = false;
 
     if (this.camera) {
       this.viewer.setCamera(this.camera);
@@ -478,7 +491,25 @@ export class TwinRuntime {
       return;
     }
 
+    this.sizedFrames = this.hasViewportSize() ? this.sizedFrames + 1 : 0;
+
+    if (this.isFocusPending && this.sizedFrames >= FOCUS_SETTLE_FRAMES) {
+      this.isFocusPending = false;
+
+      if (this.selection) {
+        this.focusSelection();
+      } else {
+        this.focusModel();
+      }
+    }
+
     this.positionOverlays();
     this.frameHandle = this.frames.request(this.tick);
   };
+
+  private hasViewportSize(): boolean {
+    const { width, height } = this.viewer.viewportSize();
+
+    return width > 0 && height > 0;
+  }
 }

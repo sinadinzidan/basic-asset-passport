@@ -110,6 +110,54 @@ describe(TwinRuntime.name, () => {
     expect(options.onPhase).toHaveBeenLastCalledWith(TwinLoadPhase.READY);
   });
 
+  it('frames the models only once the viewport has a size, so the camera fits the real view', async () => {
+    // Arrange
+    vi.mocked(viewer.viewportSize).mockReturnValue({ width: 0, height: 0 });
+    await new TwinRuntime(options).load(SCENE);
+    const tick = vi.mocked(frames.request).mock.calls[0][0];
+
+    // Act
+    tick(16);
+    const framedWithoutSize = vi.mocked(viewer.fitToModels).mock.calls.length;
+
+    vi.mocked(viewer.viewportSize).mockReturnValue(VIEWPORT);
+    tick(32);
+    const framedOnFirstSizedFrame = vi.mocked(viewer.fitToModels).mock.calls.length;
+
+    tick(48);
+
+    // Assert
+    expect(framedWithoutSize).toBe(0);
+    expect(framedOnFirstSizedFrame).toBe(0);
+    expect(viewer.fitToModels).toHaveBeenCalledTimes(1);
+    expect(viewer.fitToModels).toHaveBeenCalledWith([model]);
+  });
+
+  it('frames the models once more after the view has settled for two frames', async () => {
+    await new TwinRuntime(options).load(SCENE);
+    const tick = vi.mocked(frames.request).mock.calls[0][0];
+
+    tick(16);
+    tick(32);
+    tick(48);
+
+    expect(viewer.fitToModels).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the zoom on the selected asset when the view settles', async () => {
+    const runtime = new TwinRuntime(options);
+
+    await runtime.selectNode(SELECTION);
+    await runtime.load(SCENE);
+    const tick = vi.mocked(frames.request).mock.calls[0][0];
+
+    tick(16);
+    tick(32);
+
+    expect(viewer.fitToModels).toHaveBeenCalledTimes(1);
+    expect(viewer.fitToBox).toHaveBeenLastCalledWith(NODE_BOX);
+  });
+
   it('says a scene with no model is not supported', async () => {
     await new TwinRuntime(options).load({ models: [] });
 
