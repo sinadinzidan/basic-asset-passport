@@ -83,6 +83,7 @@ function PidTileDrawing({ tile, fileClient, isSelectedAsset, onSelectAsset }: Pi
         page={pageNumber}
         isSelectedAsset={isSelectedAsset}
         onBoxClick={handleBoxClick}
+        shouldScrollToSelected={false}
       />
     );
   }

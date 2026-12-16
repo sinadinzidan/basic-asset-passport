@@ -103,8 +103,11 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   the file's external ID until they arrive. A tile reads its drawing only once it is on or near the
   screen; a drawing that fails to load shows its reason and Retry in its tile. Each tile has a
   "Remove … from the canvas" button that removes that P&ID (all its pages); "Clear the P&ID canvas"
-  removes all. The canvas scrolls; zoom out, reset and zoom in buttons (50% to 250%) resize the
-  tiles. Each drawing shows the asset boxes like the P&ID dialog; the selected asset's boxes are
+  removes all. The canvas is a whiteboard on a dot grid: drag anywhere to pan, scroll or pinch to
+  zoom toward the cursor (10% to 400%), and use the zoom out, zoom in and "Fit all P&IDs" buttons;
+  the zoom level shows between them. When focused, the arrow keys pan, + and - zoom and 0 fits.
+  The board fits all tiles when P&IDs are added or removed and keeps fitting while drawings load,
+  until the user pans or zooms. A drag never selects a box. Each drawing shows the asset boxes like the P&ID dialog; the selected asset's boxes are
   highlighted. Clicking a box selects that asset and finds it in 3D, so the asset list marks it and
   switching to 3D shows it zoomed in (a selection made while the 3D viewer is hidden is zoomed to
   once it shows again).

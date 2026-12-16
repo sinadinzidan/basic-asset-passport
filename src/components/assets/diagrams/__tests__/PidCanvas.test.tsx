@@ -94,17 +94,28 @@ describe(PidCanvas.name, () => {
     expect(options.store?.getState().navigationState.threeDAsset).toEqual(VALVE);
   });
 
-  it('zooms the tiles in and out', async () => {
+  it('zooms the board in and fits it again, showing the zoom level', async () => {
     const user = userEvent.setup();
 
     renderCanvas(withDiagrams());
-    const [tile] = await screen.findAllByRole('article');
+    await screen.findAllByRole('article');
+
+    expect(screen.getByRole('status', { name: 'Zoom level' })).toHaveTextContent('100%');
 
     await user.click(screen.getByRole('button', { name: 'Zoom in on P&IDs' }));
-    expect(tile).toHaveStyle({ width: '475px' });
+    expect(screen.getByRole('status', { name: 'Zoom level' })).toHaveTextContent('125%');
 
-    await user.click(screen.getByRole('button', { name: 'Reset P&ID zoom' }));
-    expect(tile).toHaveStyle({ width: '380px' });
+    await user.click(screen.getByRole('button', { name: 'Fit all P&IDs' }));
+    expect(screen.getByRole('status', { name: 'Zoom level' })).toHaveTextContent('100%');
+  });
+
+  it('offers the board to the keyboard', async () => {
+    renderCanvas(withDiagrams());
+
+    expect(await screen.findByRole('application', { name: /^P&ID board/ })).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
   });
 });
 

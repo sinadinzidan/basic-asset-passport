@@ -3762,6 +3762,22 @@
   background: var(--three-d-background);
 }
 
+/* The whiteboard: a dot grid that pans and zooms with the P&IDs on it. */
+.pid-board {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--neon-cyan) 22%, transparent) 1px,
+    transparent 1.5px
+  );
+}
+
+.pid-board__tools {
+  padding: 4px;
+  background: color-mix(in srgb, var(--neon-surface-deep) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--neon-cyan) 24%, transparent);
+  border-radius: 6px;
+}
+
 .pid-tile {
   background: color-mix(in srgb, var(--neon-surface-deep) 70%, transparent);
   border: 1px solid color-mix(in srgb, var(--neon-cyan) 30%, transparent);

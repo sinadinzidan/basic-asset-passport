@@ -24,12 +24,20 @@ export const PID_CANVAS_LABEL = 'P&ID canvas';
 export const PID_CANVAS_PAGE_LABEL = 'Page';
 export const PID_CANVAS_ZOOM_IN_LABEL = 'Zoom in on P&IDs';
 export const PID_CANVAS_ZOOM_OUT_LABEL = 'Zoom out of P&IDs';
-export const PID_CANVAS_ZOOM_RESET_LABEL = 'Reset P&ID zoom';
-export const PID_CANVAS_TILE_WIDTH_PX = 380;
-export const PID_CANVAS_DEFAULT_ZOOM = 1;
-export const PID_CANVAS_MIN_ZOOM = 0.5;
-export const PID_CANVAS_MAX_ZOOM = 2.5;
-export const PID_CANVAS_ZOOM_STEP = 0.25;
+export const PID_CANVAS_FIT_LABEL = 'Fit all P&IDs';
+export const PID_CANVAS_ZOOM_LEVEL_LABEL = 'Zoom level';
+export const PID_CANVAS_BOARD_LABEL =
+  'P&ID board. Drag to pan, scroll to zoom; plus, minus and 0 keys zoom and fit, arrow keys pan.';
+export const PID_CANVAS_TILE_WIDTH_PX = 520;
+export const PID_CANVAS_TILE_GAP_PX = 24;
+export const PID_CANVAS_GRID_PX = 24;
+export const PID_CANVAS_MIN_ZOOM = 0.1;
+export const PID_CANVAS_MAX_ZOOM = 4;
+export const PID_CANVAS_ZOOM_STEP = 1.25;
+export const PID_CANVAS_WHEEL_ZOOM_SENSITIVITY = 0.0015;
+export const PID_CANVAS_DRAG_THRESHOLD_PX = 4;
+export const PID_CANVAS_FIT_PADDING_PX = 32;
+export const PID_CANVAS_KEY_PAN_PX = 80;
 export const PID_TILE_PRELOAD_MARGIN = '600px';
 export const TWIN_CANVAS_SWITCH_LABEL = 'Viewer canvas';
 
