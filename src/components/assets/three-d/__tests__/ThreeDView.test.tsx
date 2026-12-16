@@ -106,6 +106,26 @@ describe(ThreeDView.name, () => {
     expect(screen.getByRole('toolbar', { name: '3D view tools' })).toBeInTheDocument();
   });
 
+  it('offers to add the P&IDs of each listed asset while the P&ID canvas is open', async () => {
+    renderView();
+
+    expect(await screen.findByRole('button', { name: /^Export pump A/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Add P&IDs of Export pump A to the canvas' }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      within(screen.getByRole('tablist', { name: 'Viewer canvas' })).getByRole('tab', {
+        name: 'P&ID',
+      }),
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Add P&IDs of Export pump A to the canvas' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('The P&ID canvas is empty')).toBeInTheDocument();
+  });
+
   it('puts the asset list on the side of the viewer', async () => {
     renderView();
 

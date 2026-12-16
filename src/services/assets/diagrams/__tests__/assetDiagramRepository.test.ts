@@ -141,22 +141,6 @@ describe(createAssetDiagramRepository.name, () => {
       expect(diagrams).toHaveLength(1001);
     });
 
-    it('finds the pages of the drawings without reading their names', async () => {
-      query.mockResolvedValueOnce(
-        makeQueryResponse({
-          annotations: [
-            makeAnnotation('a1', DRAWING_A, ASSET, { startNodePageNumber: 2 }),
-            makeAnnotation('a2', DRAWING_A, ASSET, { startNodePageNumber: 1 }),
-          ],
-        }),
-      );
-
-      const pages = await createAssetDiagramRepository(client).findDiagramPages([ASSET]);
-
-      expect(pages).toEqual([{ file: DRAWING_A, pages: [1, 2] }]);
-      expect(query).toHaveBeenCalledTimes(1);
-    });
-
     it('names a drawing by its external ID when it has no name', async () => {
       query
         .mockResolvedValueOnce(

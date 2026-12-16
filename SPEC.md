@@ -90,22 +90,27 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   linked asset it says "No register asset is linked to the 3D model of this scene."
 - The viewer card's header has a "3D" / "P&ID" switch on the right (3D by default). "P&ID"
   swaps the 3D viewport for a P&ID canvas; the 3D viewer stays loaded but hidden, so switching
-  back keeps the camera and the pick. The canvas lays out the P&IDs of the scene's whole plant
-  as tiles, one per P&ID page, in P&ID order (by name with numbers in order, so P&ID 2 comes before P&ID 10, then page). A plant's P&IDs are the
-  drawings with a diagram annotation (not rejected) pointing at any of the plant's register
-  assets or at the scene's 3D-linked assets; with no plant for the scene only the scene's assets
-  count. The plant's assets are read 1,000 at a time by cursor (at most 100 pages), and the
-  drawings are looked up 1,000 assets per query, one query at a time; their names are read once at
-  the end by instance reference (1,000 a query, no server sort) and sorted in the browser. A tile reads its drawing only once it is on or
-  near the screen. The canvas scrolls; zoom out, reset and zoom in buttons (50% to 250%) resize
-  the tiles. Each drawing shows the asset boxes like the P&ID dialog; the selected asset's boxes
-  are highlighted. Clicking a box selects that asset and finds it in 3D, so the asset list marks
-  it and switching to 3D shows it zoomed in (a selection made while the 3D viewer is hidden is
-  zoomed to once it shows again). Loading ("Finding the P&IDs of this plant..."), a failed
-  lookup (the reason and Retry), "No P&IDs found" and a drawing that fails to load (its reason and
-  Retry in its tile) have their own states.
+  back keeps the camera and the pick. The canvas starts empty ("The P&ID canvas is empty", with how
+  to add P&IDs) and holds only the P&IDs the user adds; nothing is read for the whole plant.
+  While the canvas is open, every row of the asset list (tree, children, search matches and the
+  "Only assets in 3D" tree) has an "Add P&IDs of … to the canvas" button. It looks up the P&IDs
+  that show that asset (diagram annotations, not rejected, ending at the asset: one query, cached
+  with the callout's "Show in P&ID" lookup) and adds all of them with the pages the asset is on;
+  a P&ID already on the canvas gets those pages added. A toast says how many were added, that the
+  asset is on no P&ID, or that the lookup failed with the reason; the button is disabled while it
+  looks up. Each added P&ID page is a tile, ordered by P&ID name (numbers in order, so P&ID 2 comes
+  before P&ID 10), then page; the names are read in one query by instance reference, and tiles show
+  the file's external ID until they arrive. A tile reads its drawing only once it is on or near the
+  screen; a drawing that fails to load shows its reason and Retry in its tile. Each tile has a
+  "Remove … from the canvas" button that removes that P&ID (all its pages); "Clear the P&ID canvas"
+  removes all. The canvas scrolls; zoom out, reset and zoom in buttons (50% to 250%) resize the
+  tiles. Each drawing shows the asset boxes like the P&ID dialog; the selected asset's boxes are
+  highlighted. Clicking a box selects that asset and finds it in 3D, so the asset list marks it and
+  switching to 3D shows it zoomed in (a selection made while the 3D viewer is hidden is zoomed to
+  once it shows again).
 - Host-synced: the scene, the pick, the expanded asset rows (cleared when the scene changes), the
-  "Only assets in 3D" switch, the 3D / P&ID canvas, the asset being found, X-ray, the trend chart opened from the
+  "Only assets in 3D" switch, the 3D / P&ID canvas, the P&IDs on the canvas with their pages (kept
+  when the scene changes), the asset being found, X-ray, the trend chart opened from the
   callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
   together with the pick or the asset being found.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the
@@ -713,4 +718,4 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 CDF writes other than adding, editing and deleting notes and uploading or deleting documents
 (notes or documents on equipment or TFN row items,
 renaming documents), search beyond the asset register (equipment, notes, documents), signals and time series,
-SAP integration, health or risk scoring, reports, and P&ID drawings beyond showing a 3D asset on its P&IDs and the plant's P&ID canvas.
+SAP integration, health or risk scoring, reports, and P&ID drawings beyond showing a 3D asset on its P&IDs and the P&ID canvas.

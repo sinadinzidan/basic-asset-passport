@@ -62,8 +62,6 @@ export function makeMockDiagramRepository(): AssetDiagramRepository {
 
   return {
     findAssetDiagrams: (assets: AssetIdentifier[]) => Promise.resolve(findDiagrams(assets)),
-    findDiagramPages: (assets: AssetIdentifier[]) =>
-      Promise.resolve(findDiagrams(assets).map(({ file, pages }) => ({ file, pages }))),
     nameDiagrams: (found: DiagramPages[]) =>
       Promise.resolve(
         found.flatMap(({ file }) =>

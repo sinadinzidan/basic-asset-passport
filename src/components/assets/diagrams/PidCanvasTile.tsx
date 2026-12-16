@@ -1,4 +1,5 @@
 import type { CogniteClient } from '@cognite/sdk';
+import { IconX } from '@tabler/icons-react';
 import { useContext, useRef } from 'react';
 
 import type { OverlayRenderInfo } from '../../../cognite-file-viewer/types';
@@ -6,6 +7,7 @@ import {
   DIAGRAM_LOAD_ERROR_DESCRIPTION,
   DIAGRAM_LOAD_ERROR_TITLE,
   DIAGRAM_LOADING_MESSAGE,
+  formatRemoveDiagramLabel,
   PID_CANVAS_PAGE_LABEL,
   PID_TILE_PRELOAD_MARGIN,
 } from '../../../constants/diagrams';
@@ -16,7 +18,7 @@ import { useIsOnScreen } from '../../../hooks/general/useIsOnScreen';
 import { getErrorReason } from '../../../lib/errorReason';
 import type { AssetIdentifier } from '../../../types/asset';
 import type { DiagramBox } from '../../../types/assetDiagram';
-import { LoadingNotice, RetryAlert } from '../../general';
+import { IconActionButton, LoadingNotice, RetryAlert } from '../../general';
 import { DocumentViewerContext } from '../documents/documentViewerContext';
 
 import { DiagramBoxOverlay } from './DiagramBoxOverlay';
@@ -27,14 +29,19 @@ type PidCanvasTileProps = {
   fileClient?: CogniteClient;
   isSelectedAsset: (asset: AssetIdentifier) => boolean;
   onSelectAsset: (asset: AssetIdentifier) => void;
+  onRemove: (file: AssetIdentifier) => void;
 };
 
-type PidTileDrawingProps = Omit<PidCanvasTileProps, 'width'>;
+type PidTileDrawingProps = Omit<PidCanvasTileProps, 'width' | 'onRemove'>;
 
-export function PidCanvasTile({ width, ...drawingProps }: PidCanvasTileProps) {
+export function PidCanvasTile({ width, onRemove, ...drawingProps }: PidCanvasTileProps) {
   const tileReference = useRef<HTMLElement | null>(null);
   const isOnScreen = useIsOnScreen(tileReference, PID_TILE_PRELOAD_MARGIN);
   const { tile } = drawingProps;
+
+  function handleRemove(): void {
+    onRemove(tile.file);
+  }
 
   return (
     <article
@@ -45,8 +52,13 @@ export function PidCanvasTile({ width, ...drawingProps }: PidCanvasTileProps) {
     >
       <header className="flex items-center justify-between gap-2 px-3 py-2">
         <h3 className="truncate text-sm font-semibold">{tile.name}</h3>
-        <span className="shrink-0 text-xs text-muted-foreground">
+        <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
           {PID_CANVAS_PAGE_LABEL} {tile.page}
+          <IconActionButton
+            label={formatRemoveDiagramLabel(tile.name)}
+            icon={<IconX aria-hidden className="size-4" />}
+            onClick={handleRemove}
+          />
         </span>
       </header>
       <div className="pid-tile__body p-2">

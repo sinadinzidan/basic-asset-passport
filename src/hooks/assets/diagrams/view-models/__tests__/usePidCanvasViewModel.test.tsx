@@ -7,83 +7,61 @@ import {
   type ThreeDTestOptions,
 } from '../../../../../__mocks__/ThreeDTestWrapper';
 import type { AssetIdentifier } from '../../../../../types/asset';
-import type { AssetDiagram } from '../../../../../types/assetDiagram';
-import type { SceneAssetKeys } from '../../../three-d/view-models/useThreeDAssetListViewModel';
+import type { DiagramPages } from '../../../../../types/assetDiagram';
+import type { TwinCanvasDiagram } from '../../../../../types/navigation';
 import { usePidCanvasViewModel } from '../usePidCanvasViewModel';
 
-const SCENE_ASSETS: SceneAssetKeys = {
-  assetKeys: ['asset-space:FLOC-1'],
-  labels: [],
-  isPending: false,
-};
 const PUMP = { space: 'asset-space', externalId: 'PUMP-1' };
 const VALVE = { space: 'asset-space', externalId: 'VALVE-1' };
-const DIAGRAMS: AssetDiagram[] = [
-  {
-    key: 'file-space:PID-100',
-    file: { space: 'file-space', externalId: 'PID-100' },
-    name: 'PID-100',
-    pages: [1, 2],
-  },
-  {
-    key: 'file-space:PID-200',
-    file: { space: 'file-space', externalId: 'PID-200' },
-    name: 'PID-200',
-    pages: [],
-  },
-];
+const PID_10: TwinCanvasDiagram = { space: 'file-space', externalId: 'PID-A', pages: [1, 2] };
+const PID_2: TwinCanvasDiagram = { space: 'file-space', externalId: 'PID-B', pages: [4] };
+const NAMES: Record<string, string> = { 'PID-A': 'P&ID 10', 'PID-B': 'P&ID 2' };
 
 describe(usePidCanvasViewModel.name, () => {
-  it('is loading while the P&IDs are looked up', () => {
-    const { result } = renderViewModel({
-      diagramRepository: { findAssetDiagrams: () => new Promise<never>(() => undefined) },
-    });
+  it('is empty until P&IDs are added', () => {
+    const { result } = renderViewModel();
 
-    expect(result.current.isLoading).toBe(true);
+    expect(result.current.isEmpty).toBe(true);
     expect(result.current.tiles).toEqual([]);
   });
 
-  it('lays out one tile per P&ID page in P&ID order', async () => {
-    const { result } = renderViewModel({
-      diagramRepository: { findAssetDiagrams: () => Promise.resolve(DIAGRAMS) },
-    });
+  it('lays out one tile per page of the added P&IDs, ordered by P&ID name', async () => {
+    const { result } = renderViewModel({ store: canvasStore() });
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.tiles.map(({ key }) => key)).toEqual([
-      'file-space:PID-100#1',
-      'file-space:PID-100#2',
-      'file-space:PID-200#1',
+    await waitFor(() => expect(result.current.tiles[0]?.name).toBe('P&ID 2'));
+    expect(result.current.tiles.map(({ key, name, page }) => ({ key, name, page }))).toEqual([
+      { key: 'file-space:PID-B#4', name: 'P&ID 2', page: 4 },
+      { key: 'file-space:PID-A#1', name: 'P&ID 10', page: 1 },
+      { key: 'file-space:PID-A#2', name: 'P&ID 10', page: 2 },
     ]);
-  });
-
-  it('lists the P&IDs of the plant that matches the scene', async () => {
-    const listAssets = vi.fn(() =>
-      Promise.resolve({ items: [], nextCursor: null, hasMore: false }),
-    );
-    const { result } = renderViewModel({
-      plantNames: ['Ruwais'],
-      plantAssetService: { listAssets },
-      diagramRepository: { findAssetDiagrams: () => Promise.resolve(DIAGRAMS) },
-    });
-
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.plantName).toBe('Ruwais');
-    expect(listAssets).toHaveBeenCalledWith(undefined, 1000, 'Ruwais');
-  });
-
-  it('reports a failed lookup', async () => {
-    const { result } = renderViewModel({
-      diagramRepository: { findAssetDiagrams: () => Promise.reject(new Error('Forbidden')) },
-    });
-
-    await waitFor(() => expect(result.current.error?.message).toBe('Forbidden'));
     expect(result.current.isEmpty).toBe(false);
   });
 
-  it('is empty when no P&ID shows a plant asset', async () => {
-    const { result } = renderViewModel();
+  it('shows the tiles by external ID while the names load', () => {
+    const { result } = renderViewModel({
+      store: canvasStore(),
+      diagramRepository: { nameDiagrams: () => new Promise<never>(() => undefined) },
+    });
 
-    await waitFor(() => expect(result.current.isEmpty).toBe(true));
+    expect(result.current.tiles.map(({ name }) => name)).toEqual(['PID-A', 'PID-A', 'PID-B']);
+  });
+
+  it('removes a P&ID from the canvas', () => {
+    const store = canvasStore();
+    const { result } = renderViewModel({ store });
+
+    act(() => result.current.removeDiagram(PID_10));
+
+    expect(store.getState().navigationState.twinCanvasDiagrams).toEqual([PID_2]);
+  });
+
+  it('clears the canvas', () => {
+    const store = canvasStore();
+    const { result } = renderViewModel({ store });
+
+    act(() => result.current.clear());
+
+    expect(store.getState().navigationState).not.toHaveProperty('twinCanvasDiagrams');
   });
 
   it('marks the selected asset', () => {
@@ -103,17 +81,26 @@ describe(usePidCanvasViewModel.name, () => {
   });
 });
 
-function renderViewModel(
-  options: ThreeDTestOptions = {},
-  selectedAsset: AssetIdentifier | undefined = undefined,
-) {
-  return renderHook(
-    () =>
-      usePidCanvasViewModel({
-        sceneName: 'Ruwais',
-        sceneAssets: SCENE_ASSETS,
-        selectedAsset,
-      }),
-    { wrapper: makeThreeDWrapper(options) },
+function canvasStore() {
+  return makeNavigationStore({ twinCanvasDiagrams: [PID_10, PID_2] });
+}
+
+function renderViewModel(options: ThreeDTestOptions = {}, selectedAsset?: AssetIdentifier) {
+  const nameDiagrams = vi.fn((found: DiagramPages[]) =>
+    Promise.resolve(
+      found.map(({ file, pages }) => ({
+        key: `${file.space}:${file.externalId}`,
+        file,
+        name: NAMES[file.externalId] ?? file.externalId,
+        pages,
+      })),
+    ),
   );
+
+  return renderHook(() => usePidCanvasViewModel({ selectedAsset }), {
+    wrapper: makeThreeDWrapper({
+      ...options,
+      diagramRepository: { nameDiagrams, ...options.diagramRepository },
+    }),
+  });
 }

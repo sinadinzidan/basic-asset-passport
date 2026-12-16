@@ -17,13 +17,9 @@ export const DIAGRAM_SELECTED_ASSET_LABEL = 'Selected asset';
 export const DIAGRAM_LOAD_ERROR_DESCRIPTION = 'Try again, or pick another P&ID.';
 export const DIAGRAM_ASSET_LEGEND = 'Highlighted: the selected asset';
 
-export const PLANT_DIAGRAM_BATCH_SIZE = 1000;
-export const PLANT_ASSET_MAX_PAGES = 100;
-
-export const PID_CANVAS_LOADING_MESSAGE = 'Finding the P&IDs of this plant...';
-export const PID_CANVAS_ERROR_TITLE = 'The P&IDs could not be loaded';
-export const PID_CANVAS_EMPTY_TITLE = 'No P&IDs found';
-export const PID_CANVAS_EMPTY_DESCRIPTION = 'No P&ID shows an asset of this plant or scene.';
+export const PID_CANVAS_EMPTY_TITLE = 'The P&ID canvas is empty';
+export const PID_CANVAS_EMPTY_DESCRIPTION =
+  'Add the P&IDs of an asset with its add button in the asset list.';
 export const PID_CANVAS_LABEL = 'P&ID canvas';
 export const PID_CANVAS_PAGE_LABEL = 'Page';
 export const PID_CANVAS_ZOOM_IN_LABEL = 'Zoom in on P&IDs';
@@ -36,3 +32,13 @@ export const PID_CANVAS_MAX_ZOOM = 2.5;
 export const PID_CANVAS_ZOOM_STEP = 0.25;
 export const PID_TILE_PRELOAD_MARGIN = '600px';
 export const TWIN_CANVAS_SWITCH_LABEL = 'Viewer canvas';
+
+export const formatAddDiagramsLabel = (name: string): string =>
+  `Add P&IDs of ${name} to the canvas`;
+export const formatDiagramsAddedMessage = (count: number, name: string): string =>
+  `Added ${count} ${count === 1 ? 'P&ID' : 'P&IDs'} of ${name} to the canvas.`;
+export const formatNoDiagramsMessage = (name: string): string => `${name} is not on any P&ID.`;
+export const formatDiagramsLookupFailedMessage = (name: string, reason: string | null): string =>
+  [`The P&IDs of ${name} could not be looked up.`, reason].filter(Boolean).join(' ');
+export const formatRemoveDiagramLabel = (name: string): string => `Remove ${name} from the canvas`;
+export const PID_CANVAS_CLEAR_LABEL = 'Clear the P&ID canvas';

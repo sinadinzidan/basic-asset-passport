@@ -7,28 +7,14 @@ import { makeNavigationStore } from '../../../../__mocks__/navigation';
 import { makeThreeDWrapper, type ThreeDTestOptions } from '../../../../__mocks__/ThreeDTestWrapper';
 import type { CogniteFileViewer } from '../../../../cognite-file-viewer';
 import type { OverlayRenderInfo } from '../../../../cognite-file-viewer/types';
-import type { SceneAssetKeys } from '../../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
 import { UseIsOnScreenContext } from '../../../../hooks/general/useIsOnScreen';
 import type { AssetIdentifier } from '../../../../types/asset';
-import type { AssetDiagram, DiagramDrawing } from '../../../../types/assetDiagram';
+import type { DiagramDrawing } from '../../../../types/assetDiagram';
 import { DocumentViewerContext } from '../../documents/documentViewerContext';
 import { PidCanvas } from '../PidCanvas';
 
 const PUMP = { space: 'asset-space', externalId: 'PUMP-1' };
 const VALVE = { space: 'asset-space', externalId: 'VALVE-1' };
-const SCENE_ASSETS: SceneAssetKeys = {
-  assetKeys: ['asset-space:PUMP-1'],
-  labels: [],
-  isPending: false,
-};
-const DIAGRAMS: AssetDiagram[] = [
-  {
-    key: 'file-space:PID-100',
-    file: { space: 'file-space', externalId: 'PID-100' },
-    name: 'PID-100',
-    pages: [1, 2],
-  },
-];
 const DRAWING: DiagramDrawing = {
   source: { type: 'url', url: 'https://example.test/pid.svg', mimeType: 'image/svg+xml' },
   boxes: [
@@ -49,30 +35,14 @@ describe(PidCanvas.name, () => {
     Element.prototype.scrollIntoView = vi.fn<(options?: boolean | ScrollIntoViewOptions) => void>();
   });
 
-  it('says the P&IDs are being looked up', () => {
-    renderCanvas({
-      diagramRepository: { findAssetDiagrams: () => new Promise<never>(() => undefined) },
-    });
-
-    expect(screen.getByText('Finding the P&IDs of this plant...')).toBeInTheDocument();
-  });
-
-  it('offers a retry when the lookup fails', async () => {
-    renderCanvas({
-      diagramRepository: { findAssetDiagrams: () => Promise.reject(new Error('Forbidden')) },
-    });
-
-    expect(await screen.findByText('The P&IDs could not be loaded')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
-  });
-
-  it('says when no P&ID shows a plant asset', async () => {
+  it('says how to add P&IDs while the canvas is empty', () => {
     renderCanvas();
 
-    expect(await screen.findByText('No P&IDs found')).toBeInTheDocument();
+    expect(screen.getByText('The P&ID canvas is empty')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear the P&ID canvas' })).not.toBeInTheDocument();
   });
 
-  it('lays out a tile for each P&ID page', async () => {
+  it('lays out a tile for each page of the added P&IDs', async () => {
     renderCanvas(withDiagrams());
 
     const tiles = await screen.findAllByRole('article');
@@ -80,6 +50,30 @@ describe(PidCanvas.name, () => {
     expect(tiles).toHaveLength(2);
     expect(within(tiles[0]).getByText('PID-100')).toBeInTheDocument();
     expect(within(tiles[1]).getByText('Page 2')).toBeInTheDocument();
+  });
+
+  it('removes a P&ID from the canvas', async () => {
+    const user = userEvent.setup();
+    const options = withDiagrams();
+
+    renderCanvas(options);
+    const [removeFirstPage] = await screen.findAllByRole('button', {
+      name: 'Remove PID-100 from the canvas',
+    });
+
+    await user.click(removeFirstPage);
+
+    expect(options.store?.getState().navigationState).not.toHaveProperty('twinCanvasDiagrams');
+  });
+
+  it('clears the canvas', async () => {
+    const user = userEvent.setup();
+    const options = withDiagrams();
+
+    renderCanvas(options);
+    await user.click(await screen.findByRole('button', { name: 'Clear the P&ID canvas' }));
+
+    expect(await screen.findByText('The P&ID canvas is empty')).toBeInTheDocument();
   });
 
   it('highlights the selected asset on the drawings', async () => {
@@ -92,12 +86,12 @@ describe(PidCanvas.name, () => {
 
   it('selects a clicked asset and finds it in 3D', async () => {
     const user = userEvent.setup();
-    const store = makeNavigationStore();
+    const options = withDiagrams();
 
-    renderCanvas({ ...withDiagrams(), store });
+    renderCanvas(options);
     await user.click(await screen.findByRole('button', { name: 'V-201' }));
 
-    expect(store.getState().navigationState.threeDAsset).toEqual(VALVE);
+    expect(options.store?.getState().navigationState.threeDAsset).toEqual(VALVE);
   });
 
   it('zooms the tiles in and out', async () => {
@@ -116,10 +110,10 @@ describe(PidCanvas.name, () => {
 
 function withDiagrams(): ThreeDTestOptions {
   return {
-    diagramRepository: {
-      findAssetDiagrams: () => Promise.resolve(DIAGRAMS),
-      loadDiagram: () => Promise.resolve(DRAWING),
-    },
+    store: makeNavigationStore({
+      twinCanvasDiagrams: [{ space: 'file-space', externalId: 'PID-100', pages: [1, 2] }],
+    }),
+    diagramRepository: { loadDiagram: () => Promise.resolve(DRAWING) },
   };
 }
 
@@ -148,8 +142,5 @@ function renderCanvas(options: ThreeDTestOptions = {}, selectedAsset?: AssetIden
     );
   }
 
-  return render(
-    <PidCanvas sceneName="Ruwais" sceneAssets={SCENE_ASSETS} selectedAsset={selectedAsset} />,
-    { wrapper: Providers },
-  );
+  return render(<PidCanvas selectedAsset={selectedAsset} />, { wrapper: Providers });
 }

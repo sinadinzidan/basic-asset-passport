@@ -137,11 +137,7 @@ export function ThreeDView() {
               </div>
               {viewModel.isPidCanvas ? (
                 <div className="min-h-0 w-full flex-1">
-                  <PidCanvas
-                    sceneName={scene.name}
-                    sceneAssets={viewModel.sceneAssets}
-                    selectedAsset={viewModel.selectedRegisterAsset}
-                  />
+                  <PidCanvas selectedAsset={viewModel.selectedRegisterAsset} />
                 </div>
               ) : null}
               <div

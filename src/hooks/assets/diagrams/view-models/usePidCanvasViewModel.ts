@@ -1,13 +1,10 @@
-import { DIAGRAM_FIRST_PAGE } from '../../../../constants/diagrams';
+import { compareDiagramNames } from '../../../../lib/diagramNames';
 import { getInstanceKey } from '../../../../lib/instanceKey';
-import { findScenePlant } from '../../../../lib/plants';
 import type { AssetIdentifier } from '../../../../types/asset';
-import type { AssetDiagram } from '../../../../types/assetDiagram';
+import type { TwinCanvasDiagram } from '../../../../types/navigation';
 import { useNavigationState } from '../../../general/useNavigationState';
-import type { SceneAssetKeys } from '../../three-d/view-models/useThreeDAssetListViewModel';
-import { usePlantNames } from '../../usePlantNames';
 import { useDiagramContext } from '../useDiagramContext';
-import { usePlantDiagrams } from '../usePlantDiagrams';
+import { useDiagramNames } from '../useDiagramNames';
 
 export type PidCanvasTile = {
   key: string;
@@ -17,62 +14,49 @@ export type PidCanvasTile = {
 };
 
 type PidCanvasViewModelOptions = {
-  sceneName: string | undefined;
-  sceneAssets: SceneAssetKeys;
   selectedAsset: AssetIdentifier | undefined;
 };
 
-const NO_PLANTS: string[] = [];
+const NO_DIAGRAMS: TwinCanvasDiagram[] = [];
 
-export function usePidCanvasViewModel({
-  sceneName,
-  sceneAssets,
-  selectedAsset,
-}: PidCanvasViewModelOptions) {
+export function usePidCanvasViewModel({ selectedAsset }: PidCanvasViewModelOptions) {
   const { fileClient } = useDiagramContext();
-  const findAssetInThreeD = useNavigationState((store) => store.actions.findAssetInThreeD);
-  const plants = usePlantNames();
-  const plantName = findScenePlant(sceneName, plants.data ?? NO_PLANTS);
+  const diagrams = useNavigationState(
+    (store) => store.navigationState.twinCanvasDiagrams ?? NO_DIAGRAMS,
+  );
+  const { findAssetInThreeD, removeTwinCanvasDiagram, clearTwinCanvasDiagrams } =
+    useNavigationState((store) => store.actions);
+  const names = useDiagramNames(diagrams);
 
-  const diagrams = usePlantDiagrams({
-    plantName,
-    assetKeys: sceneAssets.assetKeys,
-    isEnabled: !plants.isPending && !sceneAssets.isPending,
-  });
-
-  const tiles = (diagrams.data ?? []).flatMap(toTiles);
-  const isLoading = plants.isPending || sceneAssets.isPending || diagrams.isPending;
+  const nameByKey = new Map((names.data ?? []).map(({ key, name }) => [key, name]));
   const selectedKey = selectedAsset ? getInstanceKey(selectedAsset) : undefined;
+
+  const tiles = diagrams
+    .map((diagram) => ({
+      diagram,
+      name: nameByKey.get(getInstanceKey(diagram)) ?? diagram.externalId,
+    }))
+    .sort((first, second) => compareDiagramNames(first.name, second.name))
+    .flatMap(({ diagram, name }) =>
+      diagram.pages.map((page) => ({
+        key: `${getInstanceKey(diagram)}#${page}`,
+        file: { space: diagram.space, externalId: diagram.externalId },
+        name,
+        page,
+      })),
+    );
 
   function isSelectedAsset(asset: AssetIdentifier): boolean {
     return getInstanceKey(asset) === selectedKey;
   }
 
-  function selectAsset(asset: AssetIdentifier): void {
-    findAssetInThreeD(asset);
-  }
-
   return {
-    plantName,
     tiles,
-    isLoading,
-    error: diagrams.error,
-    isRetrying: diagrams.isFetching,
-    retry: diagrams.retry,
-    isEmpty: !isLoading && !diagrams.error && tiles.length === 0,
+    isEmpty: diagrams.length === 0,
     fileClient,
     isSelectedAsset,
-    selectAsset,
+    selectAsset: findAssetInThreeD,
+    removeDiagram: removeTwinCanvasDiagram,
+    clear: clearTwinCanvasDiagrams,
   };
-}
-
-function toTiles(diagram: AssetDiagram): PidCanvasTile[] {
-  const pages = diagram.pages.length > 0 ? diagram.pages : [DIAGRAM_FIRST_PAGE];
-
-  return pages.map((page) => ({
-    key: `${diagram.key}#${page}`,
-    file: diagram.file,
-    name: diagram.name,
-    page,
-  }));
 }

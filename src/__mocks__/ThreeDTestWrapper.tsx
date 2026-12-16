@@ -4,10 +4,6 @@ import type { ComponentType, ReactNode } from 'react';
 import type { StoreApi } from 'zustand';
 
 import { DiagramContext } from '../hooks/assets/diagrams/useDiagramContext';
-import {
-  UsePlantDiagramsContext,
-  type PlantDiagramAssetService,
-} from '../hooks/assets/diagrams/usePlantDiagrams';
 import { UsePassportAssetContext } from '../hooks/assets/three-d/usePassportAsset';
 import { ThreeDClientContext } from '../hooks/assets/three-d/useThreeDClient';
 import { UseTwinSceneContextContext } from '../hooks/assets/three-d/useTwinSceneContext';
@@ -28,7 +24,6 @@ import type { PassportAssetLookupService } from '../services/assets/three-d/pass
 import type { SceneRepository } from '../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../services/assets/three-d/threeDModelRepository';
 import type { AssetTimeseriesService } from '../services/assets/timeseries/assetTimeseries';
-import type { AssetIdentifier } from '../types/asset';
 import type { AssetDiagram, DiagramPages } from '../types/assetDiagram';
 import type { NavigationStore } from '../types/navigation';
 import type { ThreeDContextType } from '../types/threeDContext';
@@ -51,7 +46,6 @@ export type ThreeDTestOptions = {
   timeseriesClient?: TimeseriesContextType;
   diagramRepository?: Partial<AssetDiagramRepository>;
   plantNames?: string[];
-  plantAssetService?: Partial<PlantDiagramAssetService>;
   now?: number;
   store?: StoreApi<NavigationStore>;
 };
@@ -72,7 +66,6 @@ export function makeThreeDWrapper({
   },
   diagramRepository = {},
   plantNames = [],
-  plantAssetService = {},
   now = THREE_D_TEST_NOW,
   store = makeNavigationStore(),
 }: ThreeDTestOptions = {}): ComponentType<{ children: ReactNode }> {
@@ -112,22 +105,10 @@ export function makeThreeDWrapper({
   const plants = {
     createAssetService: () => ({ listPlantNames: () => Promise.resolve(plantNames) }),
   };
-  const plantAssets = {
-    createAssetService: (): PlantDiagramAssetService => ({
-      listAssets: () => Promise.resolve(makeAssetPage([])),
-      ...plantAssetService,
-    }),
-  };
   const clock = { now: () => now };
-  const findAssetDiagrams =
-    diagramRepository.findAssetDiagrams ?? (() => Promise.resolve<AssetDiagram[]>([]));
   const diagrams = {
     repository: {
-      findAssetDiagrams,
-      findDiagramPages: (assets: AssetIdentifier[]) =>
-        findAssetDiagrams(assets).then((found) =>
-          found.map(({ file, pages }) => ({ file, pages })),
-        ),
+      findAssetDiagrams: () => Promise.resolve<AssetDiagram[]>([]),
       nameDiagrams: (found: DiagramPages[]) =>
         Promise.resolve(
           found.map(({ file, pages }) => ({
@@ -159,9 +140,7 @@ export function makeThreeDWrapper({
                               <TimeseriesClientContext.Provider value={timeseriesClient}>
                                 <UseTimeseriesTrendsContext.Provider value={clock}>
                                   <DiagramContext.Provider value={diagrams}>
-                                    <UsePlantDiagramsContext.Provider value={plantAssets}>
-                                      <TooltipProvider>{children}</TooltipProvider>
-                                    </UsePlantDiagramsContext.Provider>
+                                    <TooltipProvider>{children}</TooltipProvider>
                                   </DiagramContext.Provider>
                                 </UseTimeseriesTrendsContext.Provider>
                               </TimeseriesClientContext.Provider>
