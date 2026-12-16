@@ -7,6 +7,7 @@ import type {
 
 import { MODEL } from '../../config/model';
 import {
+  ASSET_LABEL_SCAN_MAX_PAGES,
   ASSET_LIST_PROPERTIES,
   ASSET_QUERY_LIMIT,
   ASSET_REFERENCE_BATCH_SIZE,
@@ -24,6 +25,7 @@ import {
 } from '../../constants/cdfApi';
 import { getInstanceKey } from '../../lib/instanceKey';
 import { getRequestLimit, toLimitedList } from '../../lib/limitedList';
+import { compactTag } from '../../lib/twin/twinRules';
 import { AssetIdentifierSchema, AssetListPropertiesSchema } from '../../schemas/asset';
 import type { AssetBranchItem, AssetIdentifier, AssetListItem, AssetPage } from '../../types/asset';
 import type { AssetContextType } from '../../types/assetContext';
@@ -49,7 +51,11 @@ export interface AssetService {
   listChildAssets(parent: AssetIdentifier, cursor?: string, pageSize?: number): Promise<AssetPage>;
   searchAssets(searchText: string, plantName?: string): Promise<AssetPage>;
   listPlantNames(): Promise<string[]>;
-  listAssetBranches(assets: AssetIdentifier[], labels?: string[]): Promise<AssetBranchItem[]>;
+  listAssetBranches(
+    assets: AssetIdentifier[],
+    labels?: string[],
+    plantName?: string,
+  ): Promise<AssetBranchItem[]>;
 }
 
 class CdfAssetService implements AssetService {
@@ -153,6 +159,7 @@ class CdfAssetService implements AssetService {
   listAssetBranches = async (
     assets: AssetIdentifier[],
     labels: string[] = [],
+    plantName?: string,
   ): Promise<AssetBranchItem[]> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
     const found = new Map<string, AssetBranchItem>();
@@ -171,7 +178,7 @@ class CdfAssetService implements AssetService {
     }
 
     keep(await this.readAssetsByReference(assetView, uniqueAssets(assets)));
-    keep(await this.readAssetsByLabel(assetView, [...new Set(labels)]));
+    keep(await this.readAssetsByLabel(assetView, labels, plantName));
 
     let pending = untriedParents();
 
@@ -227,48 +234,43 @@ class CdfAssetService implements AssetService {
   private readAssetsByLabel = async (
     assetView: ViewDefinition,
     labels: string[],
+    plantName: string | undefined,
   ): Promise<AssetBranchItem[]> => {
+    const wanted = new Set(labels.map(compactTag).filter(Boolean));
+
+    if (wanted.size === 0) return [];
+
     const viewReference = toViewReference(assetView);
-    const namePath = toViewPropertyPath(assetView, MODEL.properties.asset.name);
+    const filters = [{ hasData: [viewReference] }, ...plantFilters(assetView, plantName)];
     const items: AssetBranchItem[] = [];
+    let cursor: string | undefined;
 
-    for (let start = 0; start < labels.length; start += ASSET_REFERENCE_BATCH_SIZE) {
-      const values = labels.slice(start, start + ASSET_REFERENCE_BATCH_SIZE);
-      let cursor: string | undefined;
-
-      do {
-        const response = await this.client.instances.query({
-          ...(cursor ? { cursors: { assets: cursor } } : {}),
-          with: {
-            assets: {
-              nodes: {
-                filter: {
-                  and: [
-                    { hasData: [viewReference] },
-                    {
-                      or: [
-                        { in: { property: namePath, values } },
-                        {
-                          in: { property: [INSTANCE_TYPE_NODE, NODE_EXTERNAL_ID_PROPERTY], values },
-                        },
-                      ],
-                    },
-                  ],
-                },
-              },
-              limit: ASSET_REFERENCE_BATCH_SIZE,
-            },
+    for (let page = 0; page < ASSET_LABEL_SCAN_MAX_PAGES; page += 1) {
+      const response = await this.client.instances.query({
+        ...(cursor ? { cursors: { assets: cursor } } : {}),
+        with: {
+          assets: {
+            nodes: { filter: { and: filters } },
+            limit: ASSET_REFERENCE_BATCH_SIZE,
           },
-          select: {
-            assets: {
-              sources: [{ source: viewReference, properties: branchProperties(assetView) }],
-            },
+        },
+        select: {
+          assets: {
+            sources: [{ source: viewReference, properties: branchProperties(assetView) }],
           },
-        });
+        },
+      });
 
-        items.push(...toBranchItems(response.items.assets ?? [], assetView));
-        cursor = response.nextCursor.assets ?? undefined;
-      } while (cursor);
+      items.push(
+        ...toBranchItems(response.items.assets ?? [], assetView).filter(
+          ({ name, externalId }) =>
+            wanted.has(compactTag(externalId)) || wanted.has(compactTag(name ?? '')),
+        ),
+      );
+
+      cursor = response.nextCursor.assets ?? undefined;
+
+      if (!cursor) break;
     }
 
     return items;

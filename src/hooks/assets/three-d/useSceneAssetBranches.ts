@@ -26,6 +26,7 @@ type UseSceneAssetBranchesOptions = {
   sceneKey?: string;
   assetKeys: string[];
   labels?: string[];
+  plantName?: string;
   isEnabled?: boolean;
 };
 
@@ -41,6 +42,7 @@ export function useSceneAssetBranches({
   sceneKey,
   assetKeys,
   labels = NO_LABELS,
+  plantName,
   isEnabled = true,
 }: UseSceneAssetBranchesOptions): SceneAssetBranchesState {
   const { createAssetService } = useContext(UseSceneAssetBranchesContext);
@@ -56,6 +58,7 @@ export function useSceneAssetBranches({
       sceneKey,
       assetKeys,
       labels,
+      plantName,
     ],
     queryFn: isEnabled
       ? () =>
@@ -66,6 +69,7 @@ export function useSceneAssetBranches({
               return asset ? [asset] : [];
             }),
             labels,
+            plantName,
           )
       : skipToken,
     staleTime: ASSET_QUERY_STALE_TIME_MS,

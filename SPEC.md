@@ -77,12 +77,14 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   assets linked to the open scene's 3D models, kept under their parents so the hierarchy still
   reads top-down. A register asset counts as in 3D the same way finding it in 3D works: it is the
   same instance as a 3D-linked asset, or its name or external ID equals a 3D asset's name,
-  external ID or tag (exactly, as CDF `in` filters match). When it is on, the app reads the same
-  instances by instance reference (batches of 1,000), then the name and external-ID matches
-  (1,000 labels per query, paged by cursor), then their parents level by level (at most 20
-  levels, each parent read once) until it reaches the top; the
+  external ID or tag, ignoring case and punctuation. When it is on, the app reads the same
+  instances by instance reference (batches of 1,000), then reads the register of the scene's plant
+  (the whole register when the scene has no plant) 1,000 assets a page by cursor, filtered only on
+  `plantName`, at most 100 pages, one request at a time, and matches the names in the browser (no
+  name filter is sent to CDF, so no query scans the register for names), then the parents level by
+  level by instance reference (at most 20 levels, each parent read once) until it reaches the top; the
   tree is built in the browser, sorted by name, 50 rows at a time per level with "See more", and
-  the register is not paged from CDF. The plant does not narrow it. Search, while it is on, finds
+  the tree's rows are not paged from CDF. The plant narrows only the name matches; assets that are the same instance as a 3D-linked asset always count. Search, while it is on, finds
   the matching assets of that tree by name, functional location or plant, as a flat list. It is
   loading while the scene's 3D model is read; a failed read shows the reason and Retry; with no
   linked asset it says "No register asset is linked to the 3D model of this scene."

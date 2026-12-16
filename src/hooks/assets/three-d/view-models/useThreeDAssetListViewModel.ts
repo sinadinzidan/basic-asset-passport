@@ -52,7 +52,8 @@ export function useThreeDAssetListViewModel(
     sceneKey: sceneAssets.sceneKey,
     assetKeys: sceneAssets.assetKeys,
     labels: sceneAssets.labels,
-    isEnabled: isThreeDOnly && !sceneAssets.isPending,
+    plantName,
+    isEnabled: isThreeDOnly && !sceneAssets.isPending && !plants.isPending,
   });
 
   const forest = useMemo(() => buildAssetForest(branches.data ?? []), [branches.data]);
@@ -96,7 +97,7 @@ export function useThreeDAssetListViewModel(
       error: branches.error,
       isError: branches.error !== undefined,
       isFetching: branches.isFetching,
-      isPending: sceneAssets.isPending || branches.isPending,
+      isPending: sceneAssets.isPending || plants.isPending || branches.isPending,
       seeMore: showMore,
       retry: branches.retry,
     };

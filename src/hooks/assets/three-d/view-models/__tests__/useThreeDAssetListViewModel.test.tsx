@@ -101,6 +101,26 @@ describe(useThreeDAssetListViewModel.name, () => {
     expect(service.searchAssets).not.toHaveBeenCalled();
   });
 
+  it('reads the 3D tree with the plant named like the scene', async () => {
+    const { result } = renderViewModel({ isTwinThreeDOnly: true }, 'Ruwais', SCENE_ASSETS);
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+
+    expect(branches.listAssetBranches).toHaveBeenCalledWith(
+      expect.any(Array),
+      SCENE_ASSETS.labels,
+      'Ruwais',
+    );
+  });
+
+  it('waits for the plants before it reads the 3D tree', () => {
+    vi.mocked(plants.listPlantNames).mockReturnValue(new Promise(() => undefined));
+    const { result } = renderViewModel({ isTwinThreeDOnly: true }, 'Ruwais', SCENE_ASSETS);
+
+    expect(result.current.isPending).toBe(true);
+    expect(branches.listAssetBranches).not.toHaveBeenCalled();
+  });
+
   it('is loading while the 3D model of the scene is read', () => {
     const { result } = renderViewModel({ isTwinThreeDOnly: true }, undefined, {
       ...SCENE_ASSETS,

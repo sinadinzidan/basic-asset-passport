@@ -41,6 +41,7 @@ describe(useSceneAssetBranches.name, () => {
           sceneKey: 'scene:a',
           assetKeys: [PUMP_KEY, 'bad'],
           labels: ['Pump 1'],
+          plantName: 'Ruwais',
         }),
       { wrapper },
     );
@@ -50,6 +51,7 @@ describe(useSceneAssetBranches.name, () => {
     expect(service.listAssetBranches).toHaveBeenCalledWith(
       [{ space: 'instances', externalId: 'PUMP-1' }],
       ['Pump 1'],
+      'Ruwais',
     );
     expect(result.current.isPending).toBe(false);
   });
