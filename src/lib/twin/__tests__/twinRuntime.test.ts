@@ -14,6 +14,7 @@ const SCENE = { models: [PROCESS] };
 const SELECTION = { revisionId: 10, nodeId: 9044 };
 const NODE_BOX = new Box3(new Vector3(2, 0, 2), new Vector3(4, 6, 4));
 const VIEWPORT = { width: 800, height: 600 };
+const MODEL_BOX = new Box3(new Vector3(0, 0, 0), new Vector3(10, 10, 10));
 
 describe(TwinRuntime.name, () => {
   let viewer: FakeViewer;
@@ -54,6 +55,7 @@ describe(TwinRuntime.name, () => {
     const camera = { position: { x: 1, y: 2, z: 3 }, rotation: NO_TURN };
 
     vi.mocked(viewer.loadCadModel).mockResolvedValueOnce(model).mockResolvedValueOnce(utilities);
+    vi.mocked(viewer.projectToScreen).mockImplementation(spreadOverHalfTheScreen);
 
     await new TwinRuntime(options).load({ models: [PROCESS, UTILITIES], camera });
 
@@ -61,6 +63,28 @@ describe(TwinRuntime.name, () => {
     expect(viewer.setCamera).toHaveBeenCalledWith(camera);
     expect(viewer.fitToModels).not.toHaveBeenCalled();
     expect(options.onPhase).toHaveBeenLastCalledWith(TwinLoadPhase.READY);
+  });
+
+  it('frames the models instead when the saved camera leaves them off screen', async () => {
+    const camera = { position: { x: 1, y: 2, z: 3 }, rotation: NO_TURN };
+
+    vi.mocked(viewer.projectToScreen).mockReturnValue(undefined);
+
+    await new TwinRuntime(options).load({ ...SCENE, camera });
+
+    expect(viewer.setCamera).toHaveBeenCalledWith(camera);
+    expect(viewer.getModelsBox).toHaveBeenCalledWith([model]);
+    expect(viewer.fitToModels).toHaveBeenCalledWith([model]);
+  });
+
+  it('frames the models instead when the saved camera shrinks them to a dot', async () => {
+    const camera = { position: { x: 1, y: 2, z: 3 }, rotation: NO_TURN };
+
+    vi.mocked(viewer.projectToScreen).mockReturnValue({ x: 0.5, y: 0.5 });
+
+    await new TwinRuntime(options).load({ ...SCENE, camera });
+
+    expect(viewer.fitToModels).toHaveBeenCalledWith([model]);
   });
 
   it('skips the models that are not CAD and shows the rest', async () => {
@@ -492,6 +516,8 @@ const buildViewer = (model: TwinModelPort): FakeViewer => {
       return vi.fn();
     }),
     projectToScreen: vi.fn(() => undefined),
+    getModelsBox: vi.fn(() => MODEL_BOX),
+    getCameraPosition: vi.fn(() => new Vector3(50, 50, 50)),
     onPointerMove: vi.fn(
       (handler: (position: { offsetX: number; offsetY: number } | undefined) => void) => {
         moveHandler = handler;
@@ -520,3 +546,7 @@ const buildViewer = (model: TwinModelPort): FakeViewer => {
 
   return viewer;
 };
+
+function spreadOverHalfTheScreen(point: Vector3): { x: number; y: number } {
+  return { x: point.x / 20, y: point.y / 20 };
+}

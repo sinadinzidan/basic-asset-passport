@@ -14,6 +14,7 @@ import type {
   ViewerOffset,
 } from '../../types/twinViewer';
 
+import { isBoxFramed } from './isBoxFramed';
 import { topCenter } from './topCenter';
 
 export type TwinRuntimeOptions = {
@@ -171,11 +172,25 @@ export class TwinRuntime {
   }
 
   focusModel(): void {
+    const models = [...this.models.values()];
+
     if (this.camera) {
       this.viewer.setCamera(this.camera);
-    } else if (this.models.size > 0) {
-      this.viewer.fitToModels([...this.models.values()]);
+
+      if (this.isFramed(models)) {
+        return;
+      }
     }
+
+    if (models.length > 0) {
+      this.viewer.fitToModels(models);
+    }
+  }
+
+  private isFramed(models: TwinModelPort[]): boolean {
+    return isBoxFramed(this.viewer.getModelsBox(models), this.viewer.getCameraPosition(), (point) =>
+      this.viewer.projectToScreen(point),
+    );
   }
 
   focusSelection(): void {

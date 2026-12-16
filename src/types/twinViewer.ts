@@ -40,6 +40,8 @@ export interface TwinViewerPort {
   onClick(handler: (offsetX: number, offsetY: number) => void): () => void;
   pick(offsetX: number, offsetY: number): Promise<ViewerPick | undefined>;
   fitToModels(models: TwinModelPort[]): void;
+  getModelsBox(models: TwinModelPort[]): Box3;
+  getCameraPosition(): Vector3;
   setCamera(camera: TwinSceneCamera): void;
   fitToBox(box: Box3): void;
   setBackground(color: Color): void;

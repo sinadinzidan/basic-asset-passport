@@ -1,4 +1,4 @@
-import { Box3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { vi } from 'vitest';
 
 import { TwinModelKind } from '../enums/twinModelKind';
@@ -26,6 +26,8 @@ export const buildFakeTwinViewer = (): TwinViewerPort => {
     onClick: vi.fn(() => vi.fn()),
     pick: vi.fn(() => Promise.resolve(undefined)),
     fitToModels: vi.fn(),
+    getModelsBox: vi.fn(() => new Box3()),
+    getCameraPosition: vi.fn(() => new Vector3()),
     setCamera: vi.fn(),
     fitToBox: vi.fn(),
     setBackground: vi.fn(),

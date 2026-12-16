@@ -10,7 +10,7 @@ import {
   type PointerEventData,
 } from '@cognite/reveal';
 import type { CogniteClient } from '@cognite/sdk';
-import { Color, type Box3, type Vector3 } from 'three';
+import { Box3, Color, type Vector3 } from 'three';
 
 import { LOADING_INDICATOR_OPACITY, TWIN } from '../../../constants/threeD';
 import { TwinModelKind } from '../../../enums/twinModelKind';
@@ -166,6 +166,18 @@ class RevealTwinViewer implements TwinViewerPort {
     this.viewer.fitCameraToModels(
       models.flatMap((model) => (model instanceof RevealTwinModel ? [model.cadModel] : [])),
     );
+  }
+
+  getModelsBox(models: TwinModelPort[]): Box3 {
+    return models.reduce(
+      (box, model) =>
+        model instanceof RevealTwinModel ? box.union(model.cadModel.getModelBoundingBox()) : box,
+      new Box3(),
+    );
+  }
+
+  getCameraPosition(): Vector3 {
+    return this.viewer.cameraManager.getCameraState().position;
   }
 
   setCamera(camera: TwinSceneCamera): void {

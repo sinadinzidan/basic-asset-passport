@@ -32,6 +32,9 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   remaining scene opens. "No scenes found" and a
   scene without CAD models show their own states; load errors show the reason
   and Retry.
+- A scene opens on the camera saved in Fusion. If that camera leaves the models off screen or
+  smaller than 5% of the view, the view fits the camera to the models instead; fitting the scene
+  from the toolbar does the same.
 - The plant comes from the open scene; there is no plant picker. The panel shows "Plant" with
   the plant named like the scene (same name ignoring case and punctuation, else a plant whose name
   holds the scene name or the other way round, so the "Ruwais" scene shows the Ruwais assets),

@@ -11,6 +11,7 @@ export const TWIN = {
   INSTANCE_RETRIEVE_LIMIT: 1000,
   QUERY_PAGE_LIMIT: 5000,
   HOVER_TINT: 0x9be7ff,
+  MIN_FRAMED_SCREEN_SHARE: 0.05,
 } as const;
 
 export const SCENE = {
