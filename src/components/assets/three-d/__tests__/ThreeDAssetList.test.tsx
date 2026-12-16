@@ -90,12 +90,12 @@ describe(ThreeDAssetList.name, () => {
     ).toBeVisible();
   });
 
-  it('lists the top-level assets with functional location and plant, without status', async () => {
+  it('lists the top-level assets with their plant, without functional location or status', async () => {
     renderList();
 
     const row = await screen.findByRole('button', { name: /^Cooling Water Pump 1/ });
 
-    expect(within(row).getByText('FLOC-1')).toBeInTheDocument();
+    expect(within(row).queryByText('FLOC-1')).not.toBeInTheDocument();
     expect(within(row).getByText('North Plant')).toBeInTheDocument();
     expect(within(row).queryByText('Operating')).not.toBeInTheDocument();
     expect(within(row).queryByRole('img')).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ describe(ThreeDAssetList.name, () => {
 
     const row = await screen.findByRole('button', { name: /^FLOC-2/ });
 
-    expect(within(row).getAllByText('FLOC-2')).toHaveLength(2);
+    expect(within(row).getAllByText('FLOC-2')).toHaveLength(1);
   });
 
   it('says it is loading the assets', () => {

@@ -1,16 +1,10 @@
 import { Loader } from '@cognite/aura/components/loader';
 import { Switch } from '@cognite/aura/components/switch';
-import {
-  IconBuildingFactory2,
-  IconChevronRight,
-  IconMapPin,
-  type TablerIcon,
-} from '@tabler/icons-react';
+import { IconBuildingFactory2, IconChevronRight, type TablerIcon } from '@tabler/icons-react';
 import { useRef, type KeyboardEvent } from 'react';
 
 import { ASSET_SEARCH_TRUNCATED_MESSAGE } from '../../../constants/assets';
 import { ARROW_DOWN_KEY } from '../../../constants/keyboard';
-import { FUNCTIONAL_LOCATION_LABEL } from '../../../constants/labels';
 import {
   ASSET_LIST_EMPTY_MESSAGE,
   ASSET_LIST_FAILED_TITLE,
@@ -272,16 +266,11 @@ function ThreeDAssetNode({
               </span>
             ) : null}
           </span>
-          <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
-            <AssetFact
-              icon={IconMapPin}
-              label={FUNCTIONAL_LOCATION_LABEL}
-              value={asset.externalId}
-            />
-            {isPlantShown && asset.plantName ? (
+          {isPlantShown && asset.plantName ? (
+            <span className="flex w-full items-center text-muted-foreground">
               <AssetFact icon={IconBuildingFactory2} label={PLANT_LABEL} value={asset.plantName} />
-            ) : null}
-          </span>
+            </span>
+          ) : null}
         </button>
       </div>
       {tree && isExpanded && tree.childrenOf ? (
