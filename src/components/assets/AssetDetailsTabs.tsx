@@ -103,7 +103,7 @@ export function AssetDetailsTabs({ asset, tabCounts }: AssetDetailsTabsProps) {
           <AssetDocuments />
         </TabsPanel>
         <TabsPanel value={AssetTab.THREE_D} className="p-4">
-          <AssetThreeD asset={asset} />
+          <AssetThreeD />
         </TabsPanel>
       </Tabs>
     </HudPanel>

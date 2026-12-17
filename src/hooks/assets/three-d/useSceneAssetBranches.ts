@@ -5,6 +5,7 @@ import { MODEL } from '../../../config/model';
 import { ASSET_QUERY_STALE_TIME_MS } from '../../../constants/assets';
 import { ThreeDQueryKey } from '../../../enums/threeDQueryKey';
 import { parseInstanceKey } from '../../../lib/instanceKey';
+import { toQueryState, type QueryState } from '../../../lib/queryState';
 import { createAssetService, type AssetService } from '../../../services/assets/asset';
 import type { AssetBranchItem } from '../../../types/asset';
 import type { AssetContextType } from '../../../types/assetContext';
@@ -30,21 +31,13 @@ type UseSceneAssetBranchesOptions = {
   isEnabled?: boolean;
 };
 
-type SceneAssetBranchesState = {
-  data: AssetBranchItem[] | undefined;
-  error: Error | undefined;
-  isPending: boolean;
-  isFetching: boolean;
-  retry: () => void;
-};
-
 export function useSceneAssetBranches({
   sceneKey,
   assetKeys,
   labels = NO_LABELS,
   plantName,
   isEnabled = true,
-}: UseSceneAssetBranchesOptions): SceneAssetBranchesState {
+}: UseSceneAssetBranchesOptions): QueryState<AssetBranchItem[]> {
   const { createAssetService } = useContext(UseSceneAssetBranchesContext);
   const client = useAssetClient();
   const assetService = createAssetService(client);
@@ -75,11 +68,5 @@ export function useSceneAssetBranches({
     staleTime: ASSET_QUERY_STALE_TIME_MS,
   });
 
-  return {
-    data: query.data,
-    error: query.error ?? undefined,
-    isPending: isEnabled && query.isPending,
-    isFetching: query.isFetching,
-    retry: () => void query.refetch(),
-  };
+  return { ...toQueryState(query), isPending: isEnabled && query.isPending };
 }

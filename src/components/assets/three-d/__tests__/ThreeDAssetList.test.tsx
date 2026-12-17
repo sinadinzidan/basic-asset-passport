@@ -12,7 +12,6 @@ import {
   UseSceneAssetBranchesContext,
   type SceneAssetBranchService,
 } from '../../../../hooks/assets/three-d/useSceneAssetBranches';
-import type { SceneAssetKeys } from '../../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
 import { AssetClientContext } from '../../../../hooks/assets/useAssetClient';
 import { UseAssetFeedContext, type AssetFeedService } from '../../../../hooks/assets/useAssetFeed';
 import {
@@ -27,6 +26,7 @@ import { DebounceContext, type DebounceDeps } from '../../../../hooks/general/us
 import { NavigationStoreContext } from '../../../../hooks/general/useNavigationState';
 import { getInstanceKey } from '../../../../lib/instanceKey';
 import type { AssetIdentifier } from '../../../../types/asset';
+import type { SceneAssetKeys } from '../../../../types/scene';
 import { ThreeDAssetList } from '../ThreeDAssetList';
 
 const PUMP = makeAssetListItem({

@@ -19,12 +19,11 @@ export function useThreeDDiagramViewModel(assets: AssetIdentifier[]) {
   const twinDiagram = useNavigationState((store) => store.navigationState.twinDiagram);
   const changeTwinDiagram = useNavigationState((store) => store.actions.changeTwinDiagram);
   const openAsset = useNavigationState((store) => store.actions.selectAsset);
-
-  const assetKeys = new Set(assets.map(getInstanceKey));
   const lookup = useAssetDiagrams(assets);
-  const diagrams = lookup.data ?? NO_DIAGRAMS;
   const drawing = useDiagramDrawing(twinDiagram);
 
+  const assetKeys = new Set(assets.map(getInstanceKey));
+  const diagrams = lookup.data ?? NO_DIAGRAMS;
   const activeKey = twinDiagram ? getInstanceKey(twinDiagram) : undefined;
   const activeDiagram = diagrams.find((diagram) => diagram.key === activeKey);
 

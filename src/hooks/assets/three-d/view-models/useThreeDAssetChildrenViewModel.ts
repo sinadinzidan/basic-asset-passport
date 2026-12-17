@@ -7,7 +7,7 @@ export function useThreeDAssetChildrenViewModel({ space, externalId }: AssetIden
 
   return {
     children: children.items,
-    hasNoChildren: !children.isPending && !children.error && children.items.length === 0,
+    isChildListEmpty: !children.isPending && !children.error && children.items.length === 0,
     canSeeMore: children.canSeeMore,
     isLoadingMore: children.isLoadingMore,
     error: children.error,

@@ -3,7 +3,10 @@ import { createContext, useContext } from 'react';
 
 import { COUNT_QUERY_KEY_PART, COUNT_QUERY_STALE_TIME_MS } from '../../constants/assets';
 import { toCountState } from '../../lib/countBadge';
-import { createAssetDetailsTabCountService } from '../../services/assets/assetDetailsTabCounts';
+import {
+  createAssetDetailsTabCountService,
+  type AssetDetailsTabCountService,
+} from '../../services/assets/assetDetailsTabCounts';
 import type { AssetCaseService } from '../../services/assets/cases/assetCase';
 import { createDefaultAssetCaseService } from '../../services/assets/cases/defaultAssetCase';
 import type { AssetIdentifier } from '../../types/asset';
@@ -19,7 +22,7 @@ import { getAssetTimeseriesQueryKey } from './timeseries/useAssetTimeseries';
 import { useAssetClient } from './useAssetClient';
 
 const defaultDeps: {
-  createAssetDetailsTabCountService: typeof createAssetDetailsTabCountService;
+  createAssetDetailsTabCountService: (client: AssetContextType) => AssetDetailsTabCountService;
   createAssetCaseService: (client: AssetContextType) => Pick<AssetCaseService, 'countAssetCases'>;
 } = { createAssetDetailsTabCountService, createAssetCaseService: createDefaultAssetCaseService };
 

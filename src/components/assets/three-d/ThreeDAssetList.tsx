@@ -23,10 +23,7 @@ import {
   THREE_D_ONLY_LABEL,
 } from '../../../constants/threeD';
 import { useThreeDAssetChildrenViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetChildrenViewModel';
-import {
-  useThreeDAssetListViewModel,
-  type SceneAssetKeys,
-} from '../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
+import { useThreeDAssetListViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDAssetListViewModel';
 import { useThreeDLocalChildrenViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDLocalChildrenViewModel';
 import { getErrorReason } from '../../../lib/errorReason';
 import { getInstanceKey } from '../../../lib/instanceKey';
@@ -38,6 +35,7 @@ import {
 } from '../../../lib/twin/twinMessage';
 import { cn } from '../../../lib/utils';
 import type { AssetIdentifier, AssetListItem } from '../../../types/asset';
+import type { SceneAssetKeys } from '../../../types/scene';
 import { LoadingNotice, RetryAlert, ShowMoreButton } from '../../general';
 import { AssetSearchField } from '../AssetSearchField';
 
@@ -365,7 +363,7 @@ function ThreeDLocalAssetChildren({
 
 type AssetChildRowsState = {
   children: AssetListItem[];
-  hasNoChildren: boolean;
+  isChildListEmpty: boolean;
   canSeeMore: boolean;
   isLoadingMore: boolean;
   error: Error | null | undefined;
@@ -382,7 +380,7 @@ type AssetChildRowsProps = Omit<ThreeDAssetChildrenProps, 'parent'> & {
 function AssetChildRows({ rows, tree, selectedKey, isPlantShown, onSelect }: AssetChildRowsProps) {
   const {
     children,
-    hasNoChildren,
+    isChildListEmpty,
     canSeeMore,
     isLoadingMore,
     error,
@@ -413,7 +411,7 @@ function AssetChildRows({ rows, tree, selectedKey, isPlantShown, onSelect }: Ass
           {CHILD_ASSETS_LOADING_MESSAGE}
         </li>
       ) : null}
-      {hasNoChildren ? (
+      {isChildListEmpty ? (
         <li className="px-5 py-3 text-sm text-muted-foreground">{NO_CHILD_ASSETS_MESSAGE}</li>
       ) : null}
       {error ? (

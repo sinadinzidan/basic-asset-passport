@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TwinLoadPhase } from '../../../enums/twinLoadPhase';
 import { TwinModelKind } from '../../../enums/twinModelKind';
 import type { FrameScheduler, TwinModelPort, TwinViewerPort } from '../../../types/twinViewer';
-import { TwinRuntime, type TwinRuntimeOptions } from '../twinRuntime';
+import { createTwinRuntime, TwinRuntime, type TwinRuntimeOptions } from '../twinRuntime';
 
 const NO_TURN = { x: 0, y: 0, z: 0 };
 const TRANSFORM = { translation: NO_TURN, rotation: NO_TURN, scale: { x: 1, y: 1, z: 1 } };
@@ -34,6 +34,10 @@ describe(TwinRuntime.name, () => {
       onPhase: vi.fn(),
       placeCallout: vi.fn(),
     };
+  });
+
+  it('is created by its factory', () => {
+    expect(createTwinRuntime(options)).toBeInstanceOf(TwinRuntime);
   });
 
   it("loads the scene's CAD model, frames it and reports ready", async () => {

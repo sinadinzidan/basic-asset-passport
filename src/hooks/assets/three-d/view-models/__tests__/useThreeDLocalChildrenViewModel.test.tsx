@@ -31,6 +31,6 @@ describe(useThreeDLocalChildrenViewModel.name, () => {
   it('says there are no children when it was given none', () => {
     const { result } = renderHook(() => useThreeDLocalChildrenViewModel([]));
 
-    expect(result.current.hasNoChildren).toBe(true);
+    expect(result.current.isChildListEmpty).toBe(true);
   });
 });

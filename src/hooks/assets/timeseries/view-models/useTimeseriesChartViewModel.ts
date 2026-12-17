@@ -14,6 +14,7 @@ import {
   CHART_OPEN_WINDOW_MS,
   CHART_SOURCE_NAME,
 } from '../../../../constants/timeseries';
+import { getInstanceKey } from '../../../../lib/instanceKey';
 import { createTimeseriesChartAdapter } from '../../../../services/assets/timeseries/timeseriesChartAdapter';
 import type { AssetIdentifier, AssetInstanceDetails } from '../../../../types/asset';
 import { useNavigationState } from '../../../general/useNavigationState';
@@ -27,7 +28,7 @@ export const UseTimeseriesChartViewModelContext =
 
 export function useTimeseriesChartViewModel(
   series: readonly AssetInstanceDetails[],
-  assetIdentifier: AssetIdentifier,
+  assetIdentifier: AssetIdentifier | undefined,
 ) {
   const { now } = useContext(UseTimeseriesChartViewModelContext);
   const options = useNavigationState((store) => store.navigationState.timeseriesChart ?? null);
@@ -36,17 +37,18 @@ export function useTimeseriesChartViewModel(
 
   const [nowMs, setNowMs] = useState(() => currentMinuteMs(now));
 
-  const isOpen = options !== null;
+  const isOpen = options !== null && assetIdentifier !== undefined;
   const isSimulated = client.isSimulated === true;
+  const assetKey = assetIdentifier ? getInstanceKey(assetIdentifier) : '';
   const source = useMemo<ChartDataSource>(
     () => ({
       adapter: createTimeseriesChartAdapter(client, series, {
         sourceName: isSimulated ? CHART_MOCK_SOURCE_NAME : CHART_SOURCE_NAME,
         isSimulated,
       }),
-      scopeKey: `timeseries:${client.project}:${assetIdentifier.space}:${assetIdentifier.externalId}`,
+      scopeKey: `timeseries:${client.project}:${assetKey}`,
     }),
-    [client, isSimulated, series, assetIdentifier.space, assetIdentifier.externalId],
+    [client, isSimulated, series, assetKey],
   );
   const configuration = useMemo<ChartConfiguration | null>(
     () => (options ? parseConfiguration(options, createChartConfiguration([])) : null),
@@ -81,7 +83,7 @@ export function useTimeseriesChartViewModel(
     source,
     configuration,
     nowMs,
-    exportName: assetIdentifier.externalId,
+    exportName: assetIdentifier?.externalId ?? '',
     openSeries,
     close,
     setConfiguration,

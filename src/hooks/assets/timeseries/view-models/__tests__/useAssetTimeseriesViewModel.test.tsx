@@ -184,7 +184,7 @@ describe(useAssetTimeseriesViewModel.name, () => {
     );
   });
 
-  it('hands out the same series and items while nothing changed', async () => {
+  it('hands out the same items and chart source while nothing changed', async () => {
     const { result, rerender } = renderHook(() => useAssetTimeseriesViewModel(), {
       wrapper,
     });
@@ -192,13 +192,23 @@ describe(useAssetTimeseriesViewModel.name, () => {
     await waitFor(() =>
       expect(result.current.items[0]?.preview.kind).toBe(TimeseriesPreviewKind.READY),
     );
-    const { items, timeseries } = result.current;
+    const { items, chart } = result.current;
 
     rerender();
 
     expect(result.current.items).toBe(items);
-    expect(result.current.timeseries).toBe(timeseries);
-    expect(timeseries).toEqual([pressure, status]);
+    expect(result.current.chart.source).toBe(chart.source);
+  });
+
+  it('scopes the chart to the open asset and its series', async () => {
+    const { result } = renderHook(() => useAssetTimeseriesViewModel(), { wrapper });
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+
+    const page = await result.current.chart.source.adapter.searchSeries('', { limit: 10 });
+
+    expect(result.current.chart.exportName).toBe('FLOC-1');
+    expect(page.series.map((series) => series.id)).toEqual(['ts:PI.1']);
   });
 
   it('says that the asset has more series than were read', async () => {

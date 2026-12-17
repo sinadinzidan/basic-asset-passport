@@ -11,7 +11,7 @@ export function useThreeDLocalChildrenViewModel(children: AssetListItem[]) {
 
   return {
     children: children.slice(0, limit),
-    hasNoChildren: children.length === 0,
+    isChildListEmpty: children.length === 0,
     canSeeMore: children.length > limit,
     isLoadingMore: false,
     error: NO_ERROR,

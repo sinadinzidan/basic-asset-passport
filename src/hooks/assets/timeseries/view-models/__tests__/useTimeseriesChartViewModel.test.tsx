@@ -195,6 +195,18 @@ describe(useTimeseriesChartViewModel.name, () => {
     expect(result.current.exportName).toBe('P-201A');
   });
 
+  it('stays closed while there is no asset to chart', () => {
+    store = createNavigationStore({
+      initialState: { ...DEFAULT_NAVIGATION_STATE, timeseriesChart: OPEN_CHART },
+    });
+
+    const { result } = renderHook(() => useTimeseriesChartViewModel([pressure], undefined), {
+      wrapper,
+    });
+
+    expect(result.current.isOpen).toBe(false);
+  });
+
   it('serves the series of the asset to the chart', async () => {
     const { result } = renderViewModel();
 

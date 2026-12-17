@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeInstanceDetails } from '../../__mocks__/assets';
 import {
+  getNumericTimeseriesIdentifiers,
   getTimeseriesDisplayProperties,
   getTimeseriesKey,
   getTimeseriesName,
@@ -47,6 +48,25 @@ describe(isNonNumericTimeseries.name, () => {
 
   it('treats a series without a type as numeric', () => {
     expect(isNonNumericTimeseries(makeInstanceDetails({ properties: [] }))).toBe(false);
+  });
+});
+
+describe(getNumericTimeseriesIdentifiers.name, () => {
+  it('keeps the space and external ID of the numeric series only', () => {
+    const numeric = makeInstanceDetails({
+      space: 'ts',
+      externalId: 'PI.1',
+      properties: [{ identifier: 'type', label: 'Type', value: 'numeric' }],
+    });
+    const text = makeInstanceDetails({
+      space: 'ts',
+      externalId: 'PI.2',
+      properties: [{ identifier: 'type', label: 'Type', value: 'string' }],
+    });
+
+    expect(getNumericTimeseriesIdentifiers([numeric, text])).toEqual([
+      { space: 'ts', externalId: 'PI.1' },
+    ]);
   });
 });
 

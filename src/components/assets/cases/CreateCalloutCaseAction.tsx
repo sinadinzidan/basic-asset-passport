@@ -39,7 +39,8 @@ export function CreateCalloutCaseAction({
     getShortcuts,
     hasValidRange,
     isSaving,
-    saveErrorMessage,
+    hasSaveFailed,
+    saveErrorReason,
     canSave,
     save,
     discardSaveError,
@@ -126,9 +127,9 @@ export function CreateCalloutCaseAction({
               onChange={handleRangeChange}
             />
             <CaseFields draft={draft} onChange={handleFieldsChange} />
-            {saveErrorMessage !== null ? (
+            {hasSaveFailed ? (
               <AppAlert variant={AppAlertVariant.ERROR} title={CASE_SAVE_ERROR_TITLE}>
-                {saveErrorMessage}
+                {saveErrorReason}
               </AppAlert>
             ) : null}
           </form>

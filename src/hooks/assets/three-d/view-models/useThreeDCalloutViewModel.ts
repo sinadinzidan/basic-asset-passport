@@ -1,9 +1,14 @@
 import { MODEL } from '../../../../config/model';
-import { CALLOUT_FALLBACK_DESCRIPTION, CALLOUT_SERIES_LIMIT } from '../../../../constants/threeD';
+import {
+  CALLOUT_FALLBACK_DESCRIPTION,
+  CALLOUT_SERIES_LIMIT,
+  CALLOUT_TREND_QUERY_OPTIONS,
+} from '../../../../constants/threeD';
 import { TimeseriesPreviewKind } from '../../../../enums/timeseriesPreviewKind';
 import { getAssetFacts, getPropertyValue } from '../../../../lib/assetProperties';
 import { getErrorReason } from '../../../../lib/errorReason';
 import {
+  getNumericTimeseriesIdentifiers,
   getTimeseriesKey,
   getTimeseriesName,
   getTimeseriesUnit,
@@ -13,43 +18,33 @@ import { formatReadingAgeMessage } from '../../../../lib/twin/twinMessage';
 import type { AssetInstanceDetails } from '../../../../types/asset';
 import type { TwinSceneAsset } from '../../../../types/scene';
 import type { CalloutSeriesItem } from '../../../../types/threeDCallout';
+import type { TimeseriesTrends } from '../../../../types/timeseries';
 import { useNavigationState } from '../../../general/useNavigationState';
 import { useAssetTimeseries } from '../../timeseries/useAssetTimeseries';
-import {
-  useRecentTimeseriesTrends,
-  type RecentTimeseriesTrends,
-} from '../../timeseries/useRecentTimeseriesTrends';
+import { useTimeseriesTrends } from '../../timeseries/useTimeseriesTrends';
 import { useTimeseriesChartViewModel } from '../../timeseries/view-models/useTimeseriesChartViewModel';
 import { useAssetDetails } from '../../useAssetDetails';
 import { usePassportAsset } from '../usePassportAsset';
 
 const NO_TIMESERIES: AssetInstanceDetails[] = [];
-const DESCRIPTION_PROPERTY = 'description';
-const SCENE_ASSET_SPACE = 'scene-asset';
 const FACT_PROPERTY_IDENTIFIERS = [MODEL.properties.asset.plantName];
 
-type TrendsState = Pick<
-  ReturnType<typeof useRecentTimeseriesTrends>,
-  'data' | 'isError' | 'isPending'
->;
+type TrendsState = Pick<ReturnType<typeof useTimeseriesTrends>, 'data' | 'isError' | 'isPending'>;
 
 export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
   const selectAsset = useNavigationState((store) => store.actions.selectAsset);
   const lookup = usePassportAsset(asset);
   const details = useAssetDetails(lookup.data);
   const series = useAssetTimeseries(lookup.data, CALLOUT_SERIES_LIMIT);
+  const trends = useTimeseriesTrends(
+    getNumericTimeseriesIdentifiers(series.data?.items ?? NO_TIMESERIES),
+    CALLOUT_TREND_QUERY_OPTIONS,
+  );
+  const chart = useTimeseriesChartViewModel(series.data?.items ?? NO_TIMESERIES, lookup.data);
 
   const allSeries = series.data?.items ?? NO_TIMESERIES;
   const numericSeries = allSeries.filter((timeseries) => !isNonNumericTimeseries(timeseries));
-  const trends = useRecentTimeseriesTrends(
-    numericSeries.map(({ space, externalId }) => ({ space, externalId })),
-  );
-
   const items = allSeries.map((timeseries) => toSeriesItem(timeseries, trends));
-  const chart = useTimeseriesChartViewModel(
-    allSeries,
-    lookup.data ?? { space: SCENE_ASSET_SPACE, externalId: asset.assetKey },
-  );
 
   function openChart(seriesKey: string): void {
     const item = items.find((candidate) => candidate.key === seriesKey);
@@ -78,7 +73,6 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
     hasLookupFailed: lookup.isError,
     lookupReason: getErrorReason(lookup.error),
     retryLookup: lookup.retry,
-    isInRegister: lookup.data !== undefined,
     canOpenDetails: lookup.data !== undefined,
     openDetails,
     items,
@@ -86,7 +80,7 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
     canShowSeries: lookup.isPending || lookup.data !== undefined,
     isLoadingSeries: lookup.isPending || (lookup.data !== undefined && series.isPending),
     hasSeriesFailed: series.isError,
-    seriesError: series.error,
+    seriesReason: getErrorReason(series.error),
     retrySeries: series.retry,
     openChart,
     chart,
@@ -97,7 +91,7 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
 }
 
 function toSeriesItem(timeseries: AssetInstanceDetails, trends: TrendsState): CalloutSeriesItem {
-  const description = getPropertyValue(timeseries, DESCRIPTION_PROPERTY);
+  const description = getPropertyValue(timeseries, MODEL.properties.timeseries.description);
   const base = {
     key: getTimeseriesKey(timeseries),
     name: getTimeseriesName(timeseries),
@@ -123,7 +117,7 @@ function toSeriesItem(timeseries: AssetInstanceDetails, trends: TrendsState): Ca
 
 function readRecentTrend(
   timeseries: AssetInstanceDetails,
-  { trends, fetchedAt }: RecentTimeseriesTrends,
+  { trends, fetchedAt }: TimeseriesTrends,
 ): Pick<CalloutSeriesItem, 'preview' | 'latest'> {
   const trend = trends.get(getTimeseriesKey(timeseries));
 

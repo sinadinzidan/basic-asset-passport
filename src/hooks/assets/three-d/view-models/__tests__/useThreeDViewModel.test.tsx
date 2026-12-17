@@ -125,7 +125,7 @@ describe(useThreeDViewModel.name, () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
-    act(() => result.current.selectAsset(result.current.assets[0]));
+    act(() => result.current.pickAsset(result.current.assets[0]));
 
     // Act
     act(() => result.current.selectScene(COMPRESSOR_STATION.key));
@@ -147,7 +147,7 @@ describe(useThreeDViewModel.name, () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
-    act(() => result.current.selectAsset(result.current.assets[0]));
+    act(() => result.current.pickAsset(result.current.assets[0]));
 
     act(() => result.current.selectScene(OFFSHORE_PLATFORM.key));
 
@@ -188,7 +188,7 @@ describe(useThreeDViewModel.name, () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.isLoadingScenes).toBe(false));
-    expect(result.current.hasNoScenes).toBe(true);
+    expect(result.current.isSceneListEmpty).toBe(true);
     expect(result.current.isLoadingAssets).toBe(false);
     expect(modelRepository.loadContext).not.toHaveBeenCalled();
   });
@@ -197,7 +197,7 @@ describe(useThreeDViewModel.name, () => {
     vi.mocked(sceneRepository.listScenes).mockResolvedValue([{ ...OFFSHORE_PLATFORM, models: [] }]);
     const { result } = renderViewModel();
 
-    await waitFor(() => expect(result.current.hasNoSceneModels).toBe(true));
+    await waitFor(() => expect(result.current.isSceneModelListEmpty).toBe(true));
     expect(result.current.isLoadingAssets).toBe(false);
     expect(modelRepository.loadContext).not.toHaveBeenCalled();
   });
@@ -219,7 +219,7 @@ describe(useThreeDViewModel.name, () => {
     await waitFor(() => expect(result.current.assetCount).toBe(6));
 
     act(() =>
-      result.current.selectNode({
+      result.current.pickNode({
         revisionId: UTILITIES_MODEL.revisionId,
         nodeId: 9305,
         treeIndex: 305,
@@ -272,7 +272,7 @@ describe(useThreeDViewModel.name, () => {
 
     // Act: a bolt at tree index 115 sits inside the pump, which sits inside the skid
     act(() =>
-      result.current.selectNode({
+      result.current.pickNode({
         revisionId: PLATFORM_MODEL.revisionId,
         nodeId: 9115,
         treeIndex: 115,
@@ -305,7 +305,7 @@ describe(useThreeDViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
     act(() =>
-      result.current.selectNode({
+      result.current.pickNode({
         revisionId: PLATFORM_MODEL.revisionId,
         nodeId: 61,
         treeIndex: 115,
@@ -314,7 +314,7 @@ describe(useThreeDViewModel.name, () => {
 
     // Act
     act(() =>
-      result.current.selectNode({
+      result.current.pickNode({
         revisionId: PLATFORM_MODEL.revisionId,
         nodeId: 5,
         treeIndex: 5,
@@ -331,9 +331,9 @@ describe(useThreeDViewModel.name, () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.assetCount).toBe(6));
-    act(() => result.current.selectAsset(result.current.assets[0]));
+    act(() => result.current.pickAsset(result.current.assets[0]));
 
-    act(() => result.current.selectNode(undefined));
+    act(() => result.current.pickNode(undefined));
 
     expect(result.current.selectedNode).toBeUndefined();
   });

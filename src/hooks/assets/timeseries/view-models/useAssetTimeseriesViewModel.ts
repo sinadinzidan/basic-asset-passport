@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo } from 'react';
 
 import { TimeseriesPreviewKind } from '../../../../enums/timeseriesPreviewKind';
 import {
+  getNumericTimeseriesIdentifiers,
   getTimeseriesKey,
   getTimeseriesUnit,
   isNonNumericTimeseries,
@@ -11,6 +12,8 @@ import type { TimeseriesPreview } from '../../../../types/timeseries';
 import { useSelectedAsset } from '../../useSelectedAsset';
 import { useAssetTimeseries } from '../useAssetTimeseries';
 import { useTimeseriesTrends } from '../useTimeseriesTrends';
+
+import { useTimeseriesChartViewModel } from './useTimeseriesChartViewModel';
 
 const defaultDeps = { useAssetTimeseries, useTimeseriesTrends };
 
@@ -32,16 +35,11 @@ export function useAssetTimeseriesViewModel(limit?: number) {
     UseAssetTimeseriesViewModelContext,
   );
   const series = useSeries(assetIdentifier, limit);
+  const trends = useTrends(getNumericTimeseriesIdentifiers(series.data?.items ?? NO_TIMESERIES));
+  const chart = useTimeseriesChartViewModel(series.data?.items ?? NO_TIMESERIES, assetIdentifier);
 
   const allTimeseries = series.data?.items ?? NO_TIMESERIES;
-  const trends = useTrends(
-    allTimeseries
-      .filter((timeseries) => !isNonNumericTimeseries(timeseries))
-      .map(({ space, externalId }) => ({ space, externalId })),
-  );
-
   const { data: trendData, isError: isTrendError, isPending: isTrendPending } = trends;
-
   const items = useMemo(
     () =>
       allTimeseries.map((timeseries): AssetTimeseriesItem => ({
@@ -58,7 +56,7 @@ export function useAssetTimeseriesViewModel(limit?: number) {
 
   return {
     items,
-    timeseries: allTimeseries,
+    chart,
     hasMore: series.data?.hasMore ?? false,
     isLoadingMore: series.isLoadingMore,
     isPending: series.isPending,
@@ -79,7 +77,7 @@ function getPreview(
 
   if (trends.isPending) return { kind: TimeseriesPreviewKind.LOADING };
 
-  const trend = trends.data?.get(getTimeseriesKey(timeseries));
+  const trend = trends.data?.trends.get(getTimeseriesKey(timeseries));
 
   if (trend?.hasFailed) return { kind: TimeseriesPreviewKind.UNAVAILABLE };
 

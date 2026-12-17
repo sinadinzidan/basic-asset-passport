@@ -117,7 +117,7 @@ describe(useCreateCaseViewModel.name, () => {
     act(() => result.current.save(draft, onSaved));
 
     // Assert
-    await waitFor(() => expect(result.current.saveErrorMessage).toBe('Forbidden'));
+    await waitFor(() => expect(result.current.saveErrorReason).toBe('Forbidden'));
     expect(onSaved).not.toHaveBeenCalled();
   });
 

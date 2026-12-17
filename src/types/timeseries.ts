@@ -18,6 +18,18 @@ export type TimeseriesTrendWindow = {
   limit?: number;
 };
 
+export type TimeseriesTrends = {
+  trends: Map<string, TimeseriesTrend>;
+  fetchedAt: number;
+};
+
+export type TimeseriesTrendsQueryOptions = {
+  windowMs: number;
+  granularity: string;
+  staleTimeMs?: number;
+  refetchIntervalMs?: number;
+};
+
 export type TimeseriesTrendOptions = {
   isStrict?: boolean;
 };

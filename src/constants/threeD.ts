@@ -1,3 +1,4 @@
+import type { TimeseriesTrendsQueryOptions } from '../types/timeseries';
 import type { ViewerInsets } from '../types/twinViewer';
 
 import { MS_PER_HOUR } from './time';
@@ -108,6 +109,11 @@ const CALLOUT_TREND_WINDOW_HOURS = 24;
 
 export const CALLOUT_TREND_WINDOW_MS = CALLOUT_TREND_WINDOW_HOURS * MS_PER_HOUR;
 export const CALLOUT_TREND_GRANULARITY = '30m';
+export const CALLOUT_TREND_QUERY_OPTIONS: TimeseriesTrendsQueryOptions = {
+  windowMs: CALLOUT_TREND_WINDOW_MS,
+  granularity: CALLOUT_TREND_GRANULARITY,
+  refetchIntervalMs: CALLOUT_SERIES_REFRESH_MS,
+};
 export const CALLOUT_SPARKLINE_SIZE = { width: 96, height: 32, padding: 2 };
 export const CALLOUT_MINIMUM_TREND_POINTS = 2;
 export const CALLOUT_SERIES_LABEL = 'Time series';

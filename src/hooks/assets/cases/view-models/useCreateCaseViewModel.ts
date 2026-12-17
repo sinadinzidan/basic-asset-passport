@@ -1,12 +1,11 @@
 import { chartWindowOf, type ChartConfiguration } from '@flows/trend-chart';
 
-import { isNewAssetCaseValid } from '../../../../lib/caseInput';
 import { formatCaseRange } from '../../../../lib/caseRange';
 import { getTimeseriesKey, getTimeseriesName } from '../../../../lib/timeseriesProperties';
 import type { AssetIdentifier, AssetInstanceDetails } from '../../../../types/asset';
 import type { NewAssetCase } from '../../../../types/case';
 import type { CaseDraft } from '../../../../types/caseDraft';
-import { useAddAssetCase } from '../useAddAssetCase';
+import { useSaveAssetCase } from '../useSaveAssetCase';
 
 export function useCreateCaseViewModel(
   assetIdentifier: AssetIdentifier,
@@ -14,7 +13,7 @@ export function useCreateCaseViewModel(
   configuration: ChartConfiguration,
   nowMs: number,
 ) {
-  const { addCase, isAdding, error, discardError } = useAddAssetCase(assetIdentifier);
+  const saveCase = useSaveAssetCase(assetIdentifier);
 
   const seriesByKey = new Map(
     series.map((timeseries) => [getTimeseriesKey(timeseries), timeseries]),
@@ -24,9 +23,9 @@ export function useCreateCaseViewModel(
 
     return isVisible && timeseries ? [timeseries] : [];
   });
-  const window = chartWindowOf(configuration, nowMs);
-  const rangeStart = Date.parse(window.from);
-  const rangeEnd = Date.parse(window.to);
+  const chartWindow = chartWindowOf(configuration, nowMs);
+  const rangeStart = Date.parse(chartWindow.from);
+  const rangeEnd = Date.parse(chartWindow.to);
 
   function toNewCase(draft: CaseDraft): NewAssetCase {
     return {
@@ -38,23 +37,22 @@ export function useCreateCaseViewModel(
   }
 
   function canSave(draft: CaseDraft): boolean {
-    return isNewAssetCaseValid(toNewCase(draft)) && !isAdding;
+    return saveCase.canSave(toNewCase(draft));
   }
 
   function save(draft: CaseDraft, onSaved: () => void): void {
-    if (!canSave(draft)) return;
-
-    void addCase(toNewCase(draft)).then(onSaved, () => undefined);
+    saveCase.save(toNewCase(draft), onSaved);
   }
 
   return {
     seriesNames: shownSeries.map(getTimeseriesName),
     hasSeries: shownSeries.length > 0,
     rangeLabel: formatCaseRange(rangeStart, rangeEnd),
-    isSaving: isAdding,
-    saveErrorMessage: error?.message ?? null,
+    isSaving: saveCase.isSaving,
+    hasSaveFailed: saveCase.hasSaveFailed,
+    saveErrorReason: saveCase.saveErrorReason,
     canSave,
     save,
-    discardSaveError: discardError,
+    discardSaveError: saveCase.discardSaveError,
   };
 }

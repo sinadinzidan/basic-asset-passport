@@ -90,7 +90,7 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   linked asset it says "No register asset is linked to the 3D model of this scene."
 - Host-synced: the scene, the pick, the expanded asset rows (cleared when the scene changes), the
   "Only assets in 3D" switch, the asset being found, X-ray, the trend chart opened from the
-  callout (with its setup) and the open P&ID with its page, which a reload or a shared link reopens only
+  callout (with its setup; it reopens once the picked asset is found in the register) and the open P&ID with its page, which a reload or a shared link reopens only
   together with the pick or the asset being found.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the
   mock passport assets except every fifth one (FLOC-1005, 1010, 1015, 1020 and 1025), which

@@ -11,8 +11,6 @@ import {
 } from '../../../constants/timeseries';
 import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
 import { useAssetTimeseriesViewModel } from '../../../hooks/assets/timeseries/view-models/useAssetTimeseriesViewModel';
-import { useTimeseriesChartViewModel } from '../../../hooks/assets/timeseries/view-models/useTimeseriesChartViewModel';
-import { useSelectedAsset } from '../../../hooks/assets/useSelectedAsset';
 import { useListLimit } from '../../../hooks/general/useListLimit';
 import { getErrorReason } from '../../../lib/errorReason';
 import { getTimeseriesKey, getTimeseriesName } from '../../../lib/timeseriesProperties';
@@ -29,19 +27,8 @@ const TimeseriesChartDialog = lazy(() =>
 
 export function AssetTimeseries() {
   const { limit, showMore } = useListLimit(TIMESERIES_QUERY_LIMIT);
-  const {
-    items,
-    timeseries,
-    hasMore,
-    error,
-    isError,
-    isFetching,
-    isLoadingMore,
-    isPending,
-    retry,
-  } = useAssetTimeseriesViewModel(limit);
-  const assetIdentifier = useSelectedAsset();
-  const chart = useTimeseriesChartViewModel(timeseries, assetIdentifier);
+  const { items, chart, hasMore, error, isError, isFetching, isLoadingMore, isPending, retry } =
+    useAssetTimeseriesViewModel(limit);
 
   function handleOpenChart(opened: AssetInstanceDetails): void {
     chart.openSeries(getTimeseriesKey(opened), getTimeseriesName(opened));

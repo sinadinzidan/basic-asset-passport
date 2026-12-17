@@ -40,7 +40,7 @@ describe(useThreeDAssetChildrenViewModel.name, () => {
       ASSET_LIST_PAGE_SIZE,
     );
     expect(result.current.canSeeMore).toBe(true);
-    expect(result.current.hasNoChildren).toBe(false);
+    expect(result.current.isChildListEmpty).toBe(false);
   });
 
   it('adds the next page of children on see more', async () => {
@@ -60,7 +60,7 @@ describe(useThreeDAssetChildrenViewModel.name, () => {
 
     const { result } = renderViewModel();
 
-    await waitFor(() => expect(result.current.hasNoChildren).toBe(true));
+    await waitFor(() => expect(result.current.isChildListEmpty).toBe(true));
   });
 
   it('reports a failed read and retries it', async () => {
@@ -70,7 +70,7 @@ describe(useThreeDAssetChildrenViewModel.name, () => {
     const { result } = renderViewModel();
 
     await waitFor(() => expect(result.current.error?.message).toBe('408 Request Timeout'));
-    expect(result.current.hasNoChildren).toBe(false);
+    expect(result.current.isChildListEmpty).toBe(false);
     act(() => result.current.retry());
 
     await waitFor(() => expect(result.current.children).toEqual([PUMP]));

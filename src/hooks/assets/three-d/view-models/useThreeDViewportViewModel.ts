@@ -1,15 +1,47 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { DOCUMENT_CLASS_ATTRIBUTE } from '../../../../constants/threeD';
 import { TwinLoadPhase } from '../../../../enums/twinLoadPhase';
 import { placeAnchoredCallout, readViewerInsets } from '../../../../lib/placeAnchoredCallout';
 import { readSceneBackground } from '../../../../lib/sceneBackground';
 import { toError } from '../../../../lib/toError';
-import { TwinRuntime } from '../../../../lib/twin/twinRuntime';
+import {
+  createTwinRuntime,
+  type TwinRuntime,
+  type TwinRuntimeOptions,
+} from '../../../../lib/twin/twinRuntime';
 import type { TwinNodeSelection, TwinSceneContent } from '../../../../types/scene';
 import type { TwinPick } from '../../../../types/twin';
 import type { HoverResolver } from '../../../../types/twinViewer';
 import { useThreeDClient } from '../useThreeDClient';
+
+type ViewportRuntime = Pick<
+  TwinRuntime,
+  | 'load'
+  | 'setGhosted'
+  | 'selectNode'
+  | 'setCallout'
+  | 'setHoverResolver'
+  | 'setHoverLabel'
+  | 'setBackground'
+  | 'focusSelection'
+  | 'focusModel'
+  | 'dispose'
+>;
+
+type DocumentObserver = Pick<MutationObserver, 'observe' | 'disconnect'>;
+
+const defaultDeps: {
+  createTwinRuntime: (options: TwinRuntimeOptions) => ViewportRuntime;
+  createMutationObserver: (callback: MutationCallback) => DocumentObserver;
+} = {
+  createTwinRuntime,
+  createMutationObserver: (callback) => new MutationObserver(callback),
+};
+
+export type UseThreeDViewportViewModelContextType = typeof defaultDeps;
+export const UseThreeDViewportViewModelContext =
+  createContext<UseThreeDViewportViewModelContextType>(defaultDeps);
 
 type UseThreeDViewportViewModelProps = {
   scene?: TwinSceneContent;
@@ -26,16 +58,21 @@ export function useThreeDViewportViewModel({
   onPick,
   resolveHover,
 }: UseThreeDViewportViewModelProps) {
+  const { createTwinRuntime, createMutationObserver } = useContext(
+    UseThreeDViewportViewModelContext,
+  );
   const client = useThreeDClient();
-  const pickReference = useRef(onPick);
+
   const [containerElement, setContainerElement] = useState<HTMLElement | null>(null);
   const [calloutElement, setCalloutElement] = useState<HTMLElement | null>(null);
   const [hoverLabelElement, setHoverLabelElement] = useState<HTMLElement | null>(null);
-  const [runtime, setRuntime] = useState<TwinRuntime | undefined>(undefined);
+  const [runtime, setRuntime] = useState<ViewportRuntime | undefined>(undefined);
   const [phase, setPhase] = useState(TwinLoadPhase.IDLE);
   const [loadError, setLoadError] = useState<Error | undefined>(undefined);
   const [rendererError, setRendererError] = useState<Error | undefined>(undefined);
   const [loadAttempt, setLoadAttempt] = useState(0);
+
+  const pickReference = useRef(onPick);
 
   const selectedRevisionId = selectedNode?.revisionId;
   const selectedNodeId = selectedNode?.nodeId;
@@ -48,8 +85,8 @@ export function useThreeDViewportViewModel({
     if (!containerElement) return undefined;
 
     let isCancelled = false;
-    let created: TwinRuntime | undefined;
-    let observer: MutationObserver | undefined;
+    let created: ViewportRuntime | undefined;
+    let observer: DocumentObserver | undefined;
 
     client
       .createViewer(containerElement)
@@ -60,7 +97,7 @@ export function useThreeDViewportViewModel({
           return;
         }
 
-        created = new TwinRuntime({
+        created = createTwinRuntime({
           viewer,
           frames: client.frames,
           background: readSceneBackground(containerElement),
@@ -75,7 +112,7 @@ export function useThreeDViewportViewModel({
 
         const runtimeInUse = created;
 
-        observer = new MutationObserver(() =>
+        observer = createMutationObserver(() =>
           runtimeInUse.setBackground(readSceneBackground(containerElement)),
         );
         observer.observe(document.documentElement, {
@@ -93,7 +130,7 @@ export function useThreeDViewportViewModel({
       observer?.disconnect();
       created?.dispose();
     };
-  }, [client, containerElement]);
+  }, [client, containerElement, createTwinRuntime, createMutationObserver]);
 
   useEffect(() => {
     if (runtime && scene) void runtime.load(scene);

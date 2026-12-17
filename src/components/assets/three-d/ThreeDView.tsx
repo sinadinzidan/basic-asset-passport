@@ -34,7 +34,7 @@ import { TwinViewport } from './TwinViewport';
 export function ThreeDView() {
   const viewModel = useThreeDViewModel();
   const { scene, pickedAsset, finding } = viewModel;
-  const hasSceneView = scene !== undefined && !viewModel.hasNoSceneModels;
+  const hasSceneView = scene !== undefined && !viewModel.isSceneModelListEmpty;
   const findCard = finding ? (
     <ThreeDFindAssetCard
       asset={finding.asset}
@@ -46,14 +46,14 @@ export function ThreeDView() {
   ) : undefined;
 
   function handleCloseCallout(): void {
-    viewModel.selectAsset(undefined);
+    viewModel.pickAsset(undefined);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const isInsideViewer =
       event.target instanceof Node && event.currentTarget.contains(event.target);
 
-    if (event.key === ESCAPE_KEY && pickedAsset && isInsideViewer) viewModel.selectAsset(undefined);
+    if (event.key === ESCAPE_KEY && pickedAsset && isInsideViewer) viewModel.pickAsset(undefined);
   }
 
   return (
@@ -90,11 +90,11 @@ export function ThreeDView() {
         />
       ) : null}
 
-      {viewModel.hasNoScenes ? (
+      {viewModel.isSceneListEmpty ? (
         <EmptyStateMessage title={NO_SCENES_TITLE} description={NO_SCENES_DESCRIPTION} />
       ) : null}
 
-      {viewModel.hasNoSceneModels ? (
+      {viewModel.isSceneModelListEmpty ? (
         <EmptyStateMessage
           title={NO_SCENE_MODELS_TITLE}
           description={NO_SCENE_MODELS_DESCRIPTION}
@@ -138,7 +138,7 @@ export function ThreeDView() {
                   selectedNode={viewModel.selectedNode}
                   isGhosted={viewModel.isGhosted}
                   onToggleGhost={viewModel.toggleGhost}
-                  onPick={viewModel.selectNode}
+                  onPick={viewModel.pickNode}
                   resolveHover={viewModel.resolveHover}
                   overlay={findCard}
                   callout={

@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 
-import {
-  TREND_GRANULARITY,
-  TREND_QUERY_STALE_TIME_MS,
-  TREND_WINDOW_MS,
-} from '../../../constants/timeseries';
+import { ASSET_TREND_QUERY_OPTIONS } from '../../../constants/timeseries';
 import { toQueryState } from '../../../lib/queryState';
 import { getTimeseriesKey } from '../../../lib/timeseriesProperties';
-import type { TimeseriesIdentifier, TimeseriesTrend } from '../../../types/timeseries';
+import type {
+  TimeseriesIdentifier,
+  TimeseriesTrends,
+  TimeseriesTrendsQueryOptions,
+} from '../../../types/timeseries';
 
 import { useTimeseriesClient } from './useTimeseriesClient';
 
@@ -18,7 +18,15 @@ type UseTimeseriesTrendsContextType = typeof defaultDeps;
 export const UseTimeseriesTrendsContext =
   createContext<UseTimeseriesTrendsContextType>(defaultDeps);
 
-export function useTimeseriesTrends(identifiers: TimeseriesIdentifier[]) {
+export function useTimeseriesTrends(
+  identifiers: TimeseriesIdentifier[],
+  {
+    windowMs,
+    granularity,
+    staleTimeMs,
+    refetchIntervalMs,
+  }: TimeseriesTrendsQueryOptions = ASSET_TREND_QUERY_OPTIONS,
+) {
   const { now } = useContext(UseTimeseriesTrendsContext);
   const client = useTimeseriesClient();
 
@@ -26,21 +34,22 @@ export function useTimeseriesTrends(identifiers: TimeseriesIdentifier[]) {
     queryKey: [
       'timeseries-trends',
       client.project,
-      TREND_GRANULARITY,
+      granularity,
+      windowMs,
       identifiers.map(getTimeseriesKey).sort(),
     ],
-    queryFn: async (): Promise<Map<string, TimeseriesTrend>> => {
+    queryFn: async (): Promise<TimeseriesTrends> => {
       const to = now();
-      const trends = await client.getTrends(identifiers, {
-        from: to - TREND_WINDOW_MS,
-        to,
-        granularity: TREND_GRANULARITY,
-      });
+      const trends = await client.getTrends(identifiers, { from: to - windowMs, to, granularity });
 
-      return new Map(trends.map((trend) => [getTimeseriesKey(trend), trend]));
+      return {
+        trends: new Map(trends.map((trend) => [getTimeseriesKey(trend), trend])),
+        fetchedAt: to,
+      };
     },
     enabled: identifiers.length > 0,
-    staleTime: TREND_QUERY_STALE_TIME_MS,
+    staleTime: staleTimeMs,
+    refetchInterval: refetchIntervalMs,
   });
 
   return toQueryState(query);

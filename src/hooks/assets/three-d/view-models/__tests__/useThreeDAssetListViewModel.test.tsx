@@ -10,6 +10,7 @@ import { makeQueryClientWrapper } from '../../../../../__mocks__/QueryClientWrap
 import { ASSET_LIST_PAGE_SIZE } from '../../../../../constants/threeD';
 import { getInstanceKey } from '../../../../../lib/instanceKey';
 import type { NavigationState, NavigationStore } from '../../../../../types/navigation';
+import type { SceneAssetKeys } from '../../../../../types/scene';
 import { NavigationStoreContext } from '../../../../general/useNavigationState';
 import { AssetClientContext } from '../../../useAssetClient';
 import { UseAssetFeedContext, type AssetFeedService } from '../../../useAssetFeed';
@@ -18,7 +19,7 @@ import {
   UseSceneAssetBranchesContext,
   type SceneAssetBranchService,
 } from '../../useSceneAssetBranches';
-import { useThreeDAssetListViewModel, type SceneAssetKeys } from '../useThreeDAssetListViewModel';
+import { useThreeDAssetListViewModel } from '../useThreeDAssetListViewModel';
 
 const PUMP = makeAssetListItem({ externalId: 'FLOC-1', name: 'Pump' });
 const VALVE = makeAssetListItem({ externalId: 'FLOC-2', name: 'Valve' });

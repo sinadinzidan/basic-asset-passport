@@ -14,7 +14,6 @@ import {
   formatAssetInSceneMessage,
   formatAssetNotInSceneMessage,
 } from '../../../lib/twin/twinMessage';
-import type { AssetInstanceDetails } from '../../../types/asset';
 import { EmptyStateMessage } from '../../general/EmptyStateMessage';
 import { LoadingNotice } from '../../general/LoadingNotice';
 import { RetryAlert } from '../../general/RetryAlert';
@@ -22,14 +21,10 @@ import { RetryAlert } from '../../general/RetryAlert';
 import { TwinScenePicker } from './TwinScenePicker';
 import { TwinViewport } from './TwinViewport';
 
-type AssetThreeDProps = {
-  asset: AssetInstanceDetails;
-};
-
 function ignorePick(): void {}
 
-export function AssetThreeD({ asset }: AssetThreeDProps) {
-  const viewModel = useAssetThreeDViewModel(asset);
+export function AssetThreeD() {
+  const viewModel = useAssetThreeDViewModel();
   const { scene, sceneAsset } = viewModel;
 
   if (viewModel.scenesError) {
@@ -46,7 +41,7 @@ export function AssetThreeD({ asset }: AssetThreeDProps) {
 
   if (viewModel.isLoadingScenes) return <LoadingNotice message={LOADING_SCENES_MESSAGE} />;
 
-  if (viewModel.hasNoScenes) {
+  if (viewModel.isSceneListEmpty) {
     return <EmptyStateMessage title={NO_SCENES_TITLE} description={NO_SCENES_DESCRIPTION} />;
   }
 
@@ -55,7 +50,7 @@ export function AssetThreeD({ asset }: AssetThreeDProps) {
       <header className="data-card__header">
         <p className="min-w-0 truncate text-sm text-muted-foreground">
           {scene && sceneAsset ? formatAssetInSceneMessage(sceneAsset.name, scene.name) : null}
-          {scene && viewModel.isNotInScene
+          {scene && viewModel.isOutsideScene
             ? formatAssetNotInSceneMessage(viewModel.assetName, scene.name)
             : null}
         </p>
@@ -76,7 +71,7 @@ export function AssetThreeD({ asset }: AssetThreeDProps) {
           />
         </div>
       ) : null}
-      {viewModel.hasNoSceneModels ? (
+      {viewModel.isSceneModelListEmpty ? (
         <div className="p-4">
           <EmptyStateMessage
             title={NO_SCENE_MODELS_TITLE}
@@ -84,7 +79,7 @@ export function AssetThreeD({ asset }: AssetThreeDProps) {
           />
         </div>
       ) : null}
-      {scene && !viewModel.hasNoSceneModels ? (
+      {scene && !viewModel.isSceneModelListEmpty ? (
         <div className="h-[560px]">
           <TwinViewport
             scene={scene}

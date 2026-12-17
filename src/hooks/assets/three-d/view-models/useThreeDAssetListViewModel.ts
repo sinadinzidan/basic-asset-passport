@@ -3,22 +3,14 @@ import { useMemo } from 'react';
 import { ASSET_LIST_PAGE_SIZE } from '../../../../constants/threeD';
 import { buildAssetForest, searchAssetBranches } from '../../../../lib/assetForest';
 import { getInstanceKey } from '../../../../lib/instanceKey';
-import { findScenePlant } from '../../../../lib/plants';
 import type { AssetIdentifier, AssetListItem } from '../../../../types/asset';
+import type { SceneAssetKeys } from '../../../../types/scene';
 import { useListLimit } from '../../../general/useListLimit';
 import { useNavigationState } from '../../../general/useNavigationState';
 import { useAssetFeed } from '../../useAssetFeed';
-import { usePlantNames } from '../../usePlantNames';
 import { useSceneAssetBranches } from '../useSceneAssetBranches';
+import { useScenePlant } from '../useScenePlant';
 
-export type SceneAssetKeys = {
-  sceneKey?: string;
-  assetKeys: string[];
-  labels: string[];
-  isPending: boolean;
-};
-
-const NO_PLANTS: string[] = [];
 const NO_EXPANDED_ASSETS: string[] = [];
 const NO_SCENE_ASSETS: SceneAssetKeys = { assetKeys: [], labels: [], isPending: false };
 
@@ -35,27 +27,23 @@ export function useThreeDAssetListViewModel(
   );
   const { changeSearchQuery, toggleTwinAsset, findAssetInThreeD, changeTwinThreeDOnly } =
     useNavigationState((store) => store.actions);
-  const plants = usePlantNames();
+  const { plantName, isPending: isPlantPending } = useScenePlant(sceneName);
   const { limit, showMore } = useListLimit(ASSET_LIST_PAGE_SIZE);
-
-  const plantName = findScenePlant(sceneName, plants.data ?? NO_PLANTS);
-  const isSearching = searchQuery.length > 0;
-
   const feed = useAssetFeed({
     searchText: searchQuery,
     pageSize: ASSET_LIST_PAGE_SIZE,
     plantName,
-    isReady: !plants.isPending && !isThreeDOnly,
+    isReady: !isPlantPending && !isThreeDOnly,
   });
-
   const branches = useSceneAssetBranches({
     sceneKey: sceneAssets.sceneKey,
     assetKeys: sceneAssets.assetKeys,
     labels: sceneAssets.labels,
     plantName,
-    isEnabled: isThreeDOnly && !sceneAssets.isPending && !plants.isPending,
+    isEnabled: isThreeDOnly && !sceneAssets.isPending && !isPlantPending,
   });
 
+  const isSearching = searchQuery.length > 0;
   const forest = useMemo(() => buildAssetForest(branches.data ?? []), [branches.data]);
   const threeDAssets: AssetListItem[] = isSearching
     ? searchAssetBranches(branches.data ?? [], searchQuery)
@@ -73,7 +61,7 @@ export function useThreeDAssetListViewModel(
     toggleTwinAsset(getInstanceKey(asset));
   }
 
-  const shared = {
+  const commonState = {
     searchQuery,
     isSearching,
     isTree: !isSearching,
@@ -88,23 +76,23 @@ export function useThreeDAssetListViewModel(
 
   if (isThreeDOnly) {
     return {
-      ...shared,
+      ...commonState,
       assets: threeDAssets.slice(0, limit),
       childrenOf: forest.childrenOf,
       isSearchTruncated: false,
       canSeeMore: threeDAssets.length > limit,
       isLoadingMore: false,
       error: branches.error,
-      isError: branches.error !== undefined,
+      isError: branches.isError,
       isFetching: branches.isFetching,
-      isPending: sceneAssets.isPending || plants.isPending || branches.isPending,
+      isPending: sceneAssets.isPending || isPlantPending || branches.isPending,
       seeMore: showMore,
       retry: branches.retry,
     };
   }
 
   return {
-    ...shared,
+    ...commonState,
     assets: feed.items,
     childrenOf: undefined,
     isSearchTruncated: feed.isSearchTruncated,

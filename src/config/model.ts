@@ -56,6 +56,7 @@ export const MODEL = {
     },
     timeseries: {
       assets: 'assets',
+      description: 'description',
       type: 'type',
       unit: 'engunits',
       oweLimitMin: 'oweLimitMin',

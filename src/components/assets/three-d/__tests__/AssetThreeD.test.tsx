@@ -99,12 +99,15 @@ describe(AssetThreeD.name, () => {
   });
 
   function renderTab(asset: AssetInstanceDetails) {
-    return render(<AssetThreeD asset={asset} />, {
+    return render(<AssetThreeD />, {
       wrapper: makeThreeDWrapper({
         client: makeThreeDClient(viewer),
         sceneRepository,
         modelRepository,
-        store: makeNavigationStore(),
+        assetDetailsService: { getAssetDetails: () => Promise.resolve(asset) },
+        store: makeNavigationStore({
+          selectedAsset: { space: asset.space, externalId: asset.externalId },
+        }),
       }),
     });
   }

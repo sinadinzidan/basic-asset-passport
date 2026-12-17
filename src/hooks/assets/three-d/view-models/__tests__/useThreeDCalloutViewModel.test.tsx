@@ -65,7 +65,7 @@ describe(useThreeDCalloutViewModel.name, () => {
     await waitFor(() => expect(result.current.isLookingUp).toBe(false));
     act(() => result.current.openDetails());
 
-    expect(result.current.isInRegister).toBe(false);
+    expect(result.current.canOpenDetails).toBe(false);
     expect(result.current.canShowSeries).toBe(false);
     expect(store.getState().navigationState.selectedAsset).toBeNull();
   });

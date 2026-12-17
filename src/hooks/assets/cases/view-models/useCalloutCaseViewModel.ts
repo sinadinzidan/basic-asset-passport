@@ -2,13 +2,12 @@ import { createContext, useContext } from 'react';
 
 import { CASE_RANGE_DURATION_MS } from '../../../../constants/cases';
 import { CASE_RANGE_PRESET_LABELS, CaseRangePreset } from '../../../../enums/caseRangePreset';
-import { isNewAssetCaseValid } from '../../../../lib/caseInput';
 import { getTimeseriesKey, getTimeseriesName } from '../../../../lib/timeseriesProperties';
 import type { AssetIdentifier, AssetInstanceDetails } from '../../../../types/asset';
 import type { CalloutCaseDraft } from '../../../../types/calloutCaseDraft';
 import type { NewAssetCase } from '../../../../types/case';
 import type { CaseRangeShortcut } from '../../../../types/caseRangeShortcut';
-import { useAddAssetCase } from '../useAddAssetCase';
+import { useSaveAssetCase } from '../useSaveAssetCase';
 
 const defaultDeps = { now: () => Date.now() };
 
@@ -23,7 +22,7 @@ export function useCalloutCaseViewModel(
   series: readonly AssetInstanceDetails[],
 ) {
   const { now } = useContext(UseCalloutCaseViewModelContext);
-  const { addCase, isAdding, error, discardError } = useAddAssetCase(assetIdentifier);
+  const saveCase = useSaveAssetCase(assetIdentifier);
 
   const seriesOptions = series.map((timeseries) => ({
     key: getTimeseriesKey(timeseries),
@@ -72,13 +71,11 @@ export function useCalloutCaseViewModel(
   }
 
   function canSave(draft: CalloutCaseDraft): boolean {
-    return isNewAssetCaseValid(toNewCase(draft)) && !isAdding;
+    return saveCase.canSave(toNewCase(draft));
   }
 
   function save(draft: CalloutCaseDraft, onSaved: () => void): void {
-    if (!canSave(draft)) return;
-
-    void addCase(toNewCase(draft)).then(onSaved, () => undefined);
+    saveCase.save(toNewCase(draft), onSaved);
   }
 
   return {
@@ -87,10 +84,11 @@ export function useCalloutCaseViewModel(
     createDraft,
     getShortcuts,
     hasValidRange,
-    isSaving: isAdding,
-    saveErrorMessage: error?.message ?? null,
+    isSaving: saveCase.isSaving,
+    hasSaveFailed: saveCase.hasSaveFailed,
+    saveErrorReason: saveCase.saveErrorReason,
     canSave,
     save,
-    discardSaveError: discardError,
+    discardSaveError: saveCase.discardSaveError,
   };
 }

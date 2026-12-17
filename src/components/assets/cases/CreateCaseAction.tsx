@@ -38,7 +38,8 @@ export function CreateCaseAction({
     hasSeries,
     rangeLabel,
     isSaving,
-    saveErrorMessage,
+    hasSaveFailed,
+    saveErrorReason,
     canSave,
     save,
     discardSaveError,
@@ -117,9 +118,9 @@ export function CreateCaseAction({
             </div>
           </dl>
           <CaseFields draft={draft} onChange={setDraft} />
-          {saveErrorMessage !== null ? (
+          {hasSaveFailed ? (
             <AppAlert variant={AppAlertVariant.ERROR} title={CASE_SAVE_ERROR_TITLE}>
-              {saveErrorMessage}
+              {saveErrorReason}
             </AppAlert>
           ) : null}
         </form>

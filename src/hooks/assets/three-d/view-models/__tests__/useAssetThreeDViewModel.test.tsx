@@ -24,7 +24,7 @@ const STATION = makeTwinScene({
 describe(useAssetThreeDViewModel.name, () => {
   let sceneRepository: SceneRepository;
   let modelRepository: ThreeDModelRepository;
-  let store: StoreApi<NavigationStore>;
+  let store: StoreApi<NavigationStore> = makeNavigationStore();
 
   beforeEach(() => {
     sceneRepository = { listScenes: vi.fn(() => Promise.resolve([PLATFORM, STATION])) };
@@ -42,7 +42,6 @@ describe(useAssetThreeDViewModel.name, () => {
         }),
       ),
     };
-    store = makeNavigationStore();
   });
 
   it('is loading while the scenes and their assets load', () => {
@@ -55,12 +54,12 @@ describe(useAssetThreeDViewModel.name, () => {
   it('selects the scene node of the asset so the viewer zooms to and highlights it', async () => {
     const { result } = renderViewModel(ASSET);
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => expect(result.current.sceneAsset).toBeDefined());
 
     expect(result.current.scene?.name).toBe('Offshore platform');
     expect(result.current.selectedNode).toEqual({ revisionId: 111, nodeId: 61 });
     expect(result.current.sceneAsset?.name).toBe('Export pump');
-    expect(result.current.isNotInScene).toBe(false);
+    expect(result.current.isOutsideScene).toBe(false);
   });
 
   it('finds the asset by name when it is not the same instance as the scene asset', async () => {
@@ -72,9 +71,9 @@ describe(useAssetThreeDViewModel.name, () => {
       }),
     );
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.selectedNode).toEqual({ revisionId: 111, nodeId: 62 });
+    await waitFor(() =>
+      expect(result.current.selectedNode).toEqual({ revisionId: 111, nodeId: 62 }),
+    );
   });
 
   it('says so when the asset is not in the open scene', async () => {
@@ -82,10 +81,9 @@ describe(useAssetThreeDViewModel.name, () => {
       makeInstanceDetails({ space: 'reg', externalId: 'FLOC-404', properties: [] }),
     );
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => expect(result.current.isOutsideScene).toBe(true));
 
     expect(result.current.selectedNode).toBeUndefined();
-    expect(result.current.isNotInScene).toBe(true);
   });
 
   it('opens another scene and saves it as the 3D view does', async () => {
@@ -121,13 +119,21 @@ describe(useAssetThreeDViewModel.name, () => {
 
     const { result } = renderViewModel(ASSET);
 
-    await waitFor(() => expect(result.current.hasNoScenes).toBe(true));
+    await waitFor(() => expect(result.current.isSceneListEmpty).toBe(true));
   });
 
   function renderViewModel(asset: AssetInstanceDetails) {
-    const wrapper = makeThreeDWrapper({ sceneRepository, modelRepository, store });
+    store = makeNavigationStore({
+      selectedAsset: { space: asset.space, externalId: asset.externalId },
+    });
+    const wrapper = makeThreeDWrapper({
+      sceneRepository,
+      modelRepository,
+      assetDetailsService: { getAssetDetails: () => Promise.resolve(asset) },
+      store,
+    });
 
-    return renderHook(() => useAssetThreeDViewModel(asset), { wrapper });
+    return renderHook(() => useAssetThreeDViewModel(), { wrapper });
   }
 });
 

@@ -154,7 +154,7 @@ describe(useCalloutCaseViewModel.name, () => {
 
     act(() => result.current.save(makeDraft(result.current.createDraft()), onSaved));
 
-    await waitFor(() => expect(result.current.saveErrorMessage).toBe('Forbidden'));
+    await waitFor(() => expect(result.current.saveErrorReason).toBe('Forbidden'));
     expect(onSaved).not.toHaveBeenCalled();
   });
 

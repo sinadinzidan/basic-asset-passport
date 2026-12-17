@@ -25,6 +25,14 @@ export function isNonNumericTimeseries(timeseries: AssetInstanceDetails): boolea
   return type !== undefined && type.toLowerCase() !== NUMERIC_TIMESERIES_TYPE;
 }
 
+export function getNumericTimeseriesIdentifiers(
+  timeseries: readonly AssetInstanceDetails[],
+): TimeseriesIdentifier[] {
+  return timeseries
+    .filter((candidate) => !isNonNumericTimeseries(candidate))
+    .map(({ space, externalId }) => ({ space, externalId }));
+}
+
 export function getTimeseriesUnit(timeseries: AssetInstanceDetails): string | null {
   for (const identifier of TIMESERIES_UNIT_PROPERTIES) {
     const unit = getPropertyValue(timeseries, identifier);

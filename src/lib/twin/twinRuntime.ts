@@ -514,3 +514,7 @@ export class TwinRuntime {
     return width > 0 && height > 0;
   }
 }
+
+export function createTwinRuntime(options: TwinRuntimeOptions): TwinRuntime {
+  return new TwinRuntime(options);
+}

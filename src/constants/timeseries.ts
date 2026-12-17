@@ -1,5 +1,6 @@
 import { MODEL } from '../config/model';
 import type { TimeseriesPreviewKind } from '../enums/timeseriesPreviewKind';
+import type { TimeseriesTrendsQueryOptions } from '../types/timeseries';
 
 import { MS_PER_DAY } from './time';
 
@@ -13,6 +14,11 @@ export const TREND_WINDOW_MS = TREND_WINDOW_DAYS * MS_PER_DAY;
 export const TREND_WINDOW_LABEL = '6 months';
 export const TREND_GRANULARITY = '2d';
 export const TREND_QUERY_STALE_TIME_MS = 60_000;
+export const ASSET_TREND_QUERY_OPTIONS: TimeseriesTrendsQueryOptions = {
+  windowMs: TREND_WINDOW_MS,
+  granularity: TREND_GRANULARITY,
+  staleTimeMs: TREND_QUERY_STALE_TIME_MS,
+};
 
 export const TREND_REQUEST_CHUNK_SIZE = 50;
 export const NUMERIC_TIMESERIES_TYPE = 'numeric';

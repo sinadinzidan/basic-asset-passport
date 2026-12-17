@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 
 import { MODEL } from '../../config/model';
 import { ASSET_QUERY_STALE_TIME_MS } from '../../constants/assets';
+import { AssetQueryKey } from '../../enums/assetQueryKey';
 import { toAssetPagesState } from '../../lib/assetPages';
 import { getInstanceKey } from '../../lib/instanceKey';
 import { createAssetService, type AssetService } from '../../services/assets/asset';
@@ -44,7 +45,7 @@ export function useAssetFeed({
 
   const treeTop = useQuery({
     queryKey: [
-      'asset-tree-top',
+      AssetQueryKey.ASSET_TREE_TOP,
       client.project,
       MODEL.externalId,
       MODEL.space,
@@ -61,7 +62,7 @@ export function useAssetFeed({
 
   const query = useInfiniteQuery({
     queryKey: [
-      'asset-feed',
+      AssetQueryKey.ASSET_FEED,
       client.project,
       MODEL.externalId,
       MODEL.space,

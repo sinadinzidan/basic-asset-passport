@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildFakeTwinViewer } from '../../../../../__mocks__/fakeTwinViewer';
@@ -6,7 +7,11 @@ import { makeThreeDClient, makeTwinScene } from '../../../../../__mocks__/threeD
 import { makeThreeDWrapper } from '../../../../../__mocks__/ThreeDTestWrapper';
 import { TwinLoadPhase } from '../../../../../enums/twinLoadPhase';
 import type { TwinViewerPort } from '../../../../../types/twinViewer';
-import { useThreeDViewportViewModel } from '../useThreeDViewportViewModel';
+import {
+  UseThreeDViewportViewModelContext,
+  type UseThreeDViewportViewModelContextType,
+  useThreeDViewportViewModel,
+} from '../useThreeDViewportViewModel';
 
 describe(useThreeDViewportViewModel.name, () => {
   let viewer: TwinViewerPort;
@@ -114,6 +119,46 @@ describe(useThreeDViewportViewModel.name, () => {
     ).toBe(1);
   });
 
+  it('follows the page theme with the runtime it creates, and stops when the container goes away', async () => {
+    // Arrange
+    const runtime = makeRuntime();
+    const observer = { observe: vi.fn(), disconnect: vi.fn() };
+    let notifyThemeChange: () => void = () => undefined;
+    const deps: UseThreeDViewportViewModelContextType = {
+      createTwinRuntime: vi.fn(() => runtime),
+      createMutationObserver: vi.fn((callback: MutationCallback) => {
+        notifyThemeChange = () => callback([], new MutationObserver(() => undefined));
+
+        return observer;
+      }),
+    };
+    const ThreeDWrapper = makeThreeDWrapper({ client: makeThreeDClient(viewer) });
+    const { result } = renderHook(
+      () => useThreeDViewportViewModel({ isGhosted: false, onPick: vi.fn() }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <ThreeDWrapper>
+            <UseThreeDViewportViewModelContext.Provider value={deps}>
+              {children}
+            </UseThreeDViewportViewModelContext.Provider>
+          </ThreeDWrapper>
+        ),
+      },
+    );
+
+    // Act
+    act(() => result.current.setContainerElement(document.createElement('div')));
+    await waitFor(() => expect(observer.observe).toHaveBeenCalled());
+    notifyThemeChange();
+    act(() => result.current.setContainerElement(null));
+
+    // Assert
+    expect(deps.createTwinRuntime).toHaveBeenCalledWith(expect.objectContaining({ viewer }));
+    expect(runtime.setBackground).toHaveBeenCalled();
+    expect(observer.disconnect).toHaveBeenCalled();
+    expect(runtime.dispose).toHaveBeenCalled();
+  });
+
   function renderViewport(
     props: Partial<Parameters<typeof useThreeDViewportViewModel>[0]> = {},
     client = makeThreeDClient(viewer),
@@ -124,3 +169,18 @@ describe(useThreeDViewportViewModel.name, () => {
     );
   }
 });
+
+function makeRuntime() {
+  return {
+    load: vi.fn(() => Promise.resolve()),
+    setGhosted: vi.fn(),
+    selectNode: vi.fn(() => Promise.resolve()),
+    setCallout: vi.fn(),
+    setHoverResolver: vi.fn(),
+    setHoverLabel: vi.fn(),
+    setBackground: vi.fn(),
+    focusSelection: vi.fn(),
+    focusModel: vi.fn(),
+    dispose: vi.fn(),
+  };
+}
