@@ -8,7 +8,8 @@ import type { AssetDiagram, DiagramBox, DiagramDrawing } from '../types/assetDia
 
 import { MOCK_ASSETS, MOCK_RMDM_VIEW_SPACE, MOCK_VIEW_VERSION } from './mockAssetData';
 
-export const MOCK_DIAGRAM_SPACE = 'mock-diagrams';
+const MOCK_DIAGRAM_SPACE = 'mock-diagrams';
+
 export const MOCK_DIAGRAM_NOT_FOUND_MESSAGE = 'The P&ID was not found.';
 
 const PAGE_WIDTH = 1600;

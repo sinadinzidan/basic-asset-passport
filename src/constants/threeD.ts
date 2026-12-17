@@ -122,4 +122,3 @@ export const READING_JUST_NOW = 'just now';
 export const READING_AGE_MINUTES_UNIT = 'min';
 export const READING_AGE_HOURS_UNIT = 'h';
 export const READING_AGE_DAYS_UNIT = 'd';
-export const READING_VALUE_DECIMALS = 2;

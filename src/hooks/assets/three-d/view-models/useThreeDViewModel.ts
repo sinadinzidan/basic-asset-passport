@@ -159,8 +159,6 @@ export function useThreeDViewModel() {
   };
 }
 
-export type ThreeDViewModel = ReturnType<typeof useThreeDViewModel>;
-
 type FindingState = {
   asset: AssetIdentifier | undefined;
   name: string | undefined;

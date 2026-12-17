@@ -8,9 +8,9 @@ import type {
 import type { QueryPage } from './queryPage';
 import type { FrameScheduler, TwinViewerPort } from './twinViewer';
 
-export type ViewIdentifier = { space: string; externalId: string; version: string };
+type ViewIdentifier = { space: string; externalId: string; version: string };
 
-export type AutoPaged<Item> = { autoPagingToArray(options?: { limit?: number }): Promise<Item[]> };
+type AutoPaged<Item> = { autoPagingToArray(options?: { limit?: number }): Promise<Item[]> };
 
 export type AssetMapping = {
   nodeId: number;

@@ -73,5 +73,3 @@ export function useAssetThreeDViewModel(asset: AssetInstanceDetails) {
       findSceneHoverTarget(context, revisionId, treeIndex),
   };
 }
-
-export type AssetThreeDViewModel = ReturnType<typeof useAssetThreeDViewModel>;

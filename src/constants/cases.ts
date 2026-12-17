@@ -46,7 +46,6 @@ export const CASE_PICKER_FORMAT = 'DD MMM YYYY HH:mm';
 export const CALLOUT_CASE_HINT =
   'Pick the time series and the time range the case is about, then who should look into it.';
 export const CASE_SERIES_LABEL = 'Time series';
-export const CASE_RANGE_LABEL = 'Time range';
 export const CASE_RANGE_PICKER_LABEL = 'Time range (UTC)';
 export const CASE_SERIES_PLACEHOLDER = 'Pick the time series';
 export const CASE_NO_NUMERIC_SERIES_MESSAGE =

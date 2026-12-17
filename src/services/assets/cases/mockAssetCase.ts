@@ -10,7 +10,7 @@ import type { LimitedList } from '../../../types/list';
 
 import type { AssetCaseService } from './assetCase';
 
-export type MockCaseStore = Map<string, AssetCase[]>;
+type MockCaseStore = Map<string, AssetCase[]>;
 
 type MockAssetCaseDeps = {
   generateId: () => string;

@@ -21,9 +21,9 @@ export type NavigationState = {
   twinDiagram?: TwinDiagramSelection;
 };
 
-export type TwinDiagramSelection = AssetIdentifier & { page: number };
+type TwinDiagramSelection = AssetIdentifier & { page: number };
 
-export type TwinPickSelection = { revisionId: number; nodeId: number };
+type TwinPickSelection = { revisionId: number; nodeId: number };
 
 type NavigationActions = {
   changeSearchQuery: (searchQuery: string) => void;

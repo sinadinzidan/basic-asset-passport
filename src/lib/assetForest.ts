@@ -2,7 +2,7 @@ import type { AssetBranchItem, AssetIdentifier, AssetListItem } from '../types/a
 
 import { getInstanceKey } from './instanceKey';
 
-export type AssetForest = {
+type AssetForest = {
   roots: AssetListItem[];
   childrenOf: (asset: AssetIdentifier) => AssetListItem[];
 };

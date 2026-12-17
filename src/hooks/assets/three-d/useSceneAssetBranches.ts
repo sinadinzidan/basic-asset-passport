@@ -30,7 +30,7 @@ type UseSceneAssetBranchesOptions = {
   isEnabled?: boolean;
 };
 
-export type SceneAssetBranchesState = {
+type SceneAssetBranchesState = {
   data: AssetBranchItem[] | undefined;
   error: Error | undefined;
   isPending: boolean;

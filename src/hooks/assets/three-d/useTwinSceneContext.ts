@@ -15,7 +15,7 @@ export type UseTwinSceneContextContextType = typeof defaultDeps;
 export const UseTwinSceneContextContext =
   createContext<UseTwinSceneContextContextType>(defaultDeps);
 
-export type TwinSceneContextState = {
+type TwinSceneContextState = {
   data: TwinSceneContext | undefined;
   error: Error | undefined;
   isPending: boolean;

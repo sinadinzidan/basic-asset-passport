@@ -1,6 +1,6 @@
 import type { TimeseriesPreview } from './timeseries';
 
-export type CalloutSeriesLatest = {
+type CalloutSeriesLatest = {
   value: number;
   age: string;
 };

@@ -6,7 +6,7 @@ export type Size = { width: number; height: number };
 export type ViewerInsets = { left: number; right: number };
 export type Point = { x: number; y: number };
 
-export type CalloutLayout = { card: Point; leaderEnd: Point; placement: CalloutPlacement };
+type CalloutLayout = { card: Point; leaderEnd: Point; placement: CalloutPlacement };
 
 const PLACEMENT_ORDER = [
   CalloutPlacement.ABOVE,

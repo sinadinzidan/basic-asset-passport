@@ -18,7 +18,7 @@ export type TwinScene = {
 
 export type TwinSceneAsset = TwinAsset & { revisionId: number };
 
-export type TwinSceneMapping = TwinAssetMapping & { revisionId: number };
+type TwinSceneMapping = TwinAssetMapping & { revisionId: number };
 
 export type TwinSceneContext = { assets: TwinSceneAsset[]; mappings: TwinSceneMapping[] };
 
