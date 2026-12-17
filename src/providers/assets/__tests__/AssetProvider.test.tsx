@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeOfflineSdkClient } from '../../../__mocks__/cogniteClient';
 import { makeCogniteSdkWrapper } from '../../../__mocks__/CogniteSdkWrapper';
+import { useDocumentFileClient } from '../../../hooks/assets/documents/useDocumentFileClient';
+import { useDocumentPreviewRenderer } from '../../../hooks/assets/documents/useDocumentPreviewRenderer';
 import {
   DocumentViewerContext,
   type DocumentViewerContextType,
-} from '../../../components/assets/documents/documentViewerContext';
-import { useDocumentFileClient } from '../../../hooks/assets/documents/useDocumentFileClient';
-import { useDocumentPreviewRenderer } from '../../../hooks/assets/documents/useDocumentPreviewRenderer';
+} from '../../../hooks/assets/documentViewerContext';
 import { useThreeDClient } from '../../../hooks/assets/three-d/useThreeDClient';
 import { useTimeseriesClient } from '../../../hooks/assets/timeseries/useTimeseriesClient';
 import { useAssetClient } from '../../../hooks/assets/useAssetClient';

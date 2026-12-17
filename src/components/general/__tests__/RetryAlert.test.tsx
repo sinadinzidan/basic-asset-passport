@@ -63,4 +63,11 @@ describe(RetryAlert.name, () => {
 
     expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled();
   });
+
+  it('offers no Retry button when the failure cannot be retried', () => {
+    render(<RetryAlert title="T" description="D" reason="No WebGL." />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Reason: No WebGL.');
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  });
 });

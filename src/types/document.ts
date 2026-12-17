@@ -1,6 +1,8 @@
 import type { DocumentOrigin } from '../enums/documentOrigin';
 import type { DocumentUploadStatus } from '../enums/documentUploadStatus';
 
+import type { AssetIdentifier } from './asset';
+
 export type AssetDocument = {
   space: string;
   externalId: string;
@@ -18,4 +20,9 @@ export type DocumentIdentifier = Pick<AssetDocument, 'space' | 'externalId'>;
 export type DocumentUploadResult = {
   fileName: string;
   errorMessage: string | null;
+};
+
+export type AnnotatedAssetTarget = {
+  asset: AssetIdentifier;
+  anchor: Element;
 };

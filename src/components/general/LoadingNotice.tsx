@@ -6,8 +6,12 @@ import { cn } from '../../lib/utils';
 
 import { HudPanel } from './HudPanel';
 
+const INLINE_LOADER_SIZE = 16;
+const NOTICE_LOADER_SIZE = 20;
+
 type LoadingNoticeProps = {
   message: string;
+  label?: string;
   hint?: string;
   className?: string;
   variant?: LoadingNoticeVariant;
@@ -15,13 +19,28 @@ type LoadingNoticeProps = {
 
 export function LoadingNotice({
   message,
+  label,
   hint,
   className,
   variant = LoadingNoticeVariant.PANEL,
 }: LoadingNoticeProps) {
+  if (variant === LoadingNoticeVariant.INLINE) {
+    return (
+      <div
+        role="status"
+        aria-label={label}
+        className={cn('flex items-center gap-2 text-sm text-muted-foreground', className)}
+      >
+        <Loader aria-hidden size={INLINE_LOADER_SIZE} />
+        {message}
+      </div>
+    );
+  }
+
   const content = (
     <div
       role="status"
+      aria-label={label}
       className={cn(
         'flex min-w-60 flex-col gap-3',
         variant === LoadingNoticeVariant.CARD && 'data-card p-4',
@@ -30,7 +49,7 @@ export function LoadingNotice({
     >
       <div className="flex items-center gap-3">
         <span aria-hidden className="icon-chip size-9">
-          <Loader aria-hidden size={20} />
+          <Loader aria-hidden size={NOTICE_LOADER_SIZE} />
         </span>
         <div className="flex min-w-0 flex-col">
           <span className="text-sm font-medium text-base-foreground">{message}</span>

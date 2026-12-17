@@ -21,7 +21,9 @@ describe(ShowInDiagramAction.name, () => {
 
     const button = screen.getByRole('button', { name: 'Show in P&ID' });
 
-    await waitFor(() => expect(button).toHaveAttribute('title', 'This asset is not on any P&ID.'));
+    await waitFor(() =>
+      expect(button).toHaveAccessibleDescription('This asset is not on any P&ID.'),
+    );
     expect(button).toBeDisabled();
   });
 
@@ -48,7 +50,10 @@ describe(ShowInDiagramAction.name, () => {
   it('takes the given class for its place in a layout', () => {
     renderAction({}, [ASSET], 'col-span-2');
 
-    expect(screen.getByRole('button', { name: 'Show in P&ID' })).toHaveClass('col-span-2');
+    expect(screen.getByRole('button', { name: 'Show in P&ID' }).parentElement).toHaveClass(
+      'w-full',
+      'col-span-2',
+    );
   });
 });
 

@@ -148,7 +148,7 @@ describe(TwinAssetCallout.name, () => {
       const button = screen.getByRole('button', { name: 'Show in P&ID' });
 
       await waitFor(() =>
-        expect(button).toHaveAttribute('title', 'This asset is not on any P&ID.'),
+        expect(button).toHaveAccessibleDescription('This asset is not on any P&ID.'),
       );
       expect(button).toBeDisabled();
     });
@@ -179,12 +179,16 @@ describe(TwinAssetCallout.name, () => {
       });
 
       await screen.findByRole('button', { name: 'Create case' });
-      expect(screen.getByRole('button', { name: 'Show in P&ID' })).not.toHaveClass('col-span-2');
+      expect(screen.getByRole('button', { name: 'Show in P&ID' }).parentElement).not.toHaveClass(
+        'col-span-2',
+      );
       expect(screen.getByRole('button', { name: 'See more details' })).toHaveClass('col-span-2');
       unmount();
 
       renderCallout();
-      expect(screen.getByRole('button', { name: 'Show in P&ID' })).toHaveClass('col-span-2');
+      expect(screen.getByRole('button', { name: 'Show in P&ID' }).parentElement).toHaveClass(
+        'col-span-2',
+      );
     });
   });
 
@@ -213,7 +217,9 @@ describe(TwinAssetCallout.name, () => {
     renderCallout({ lookup: { findPassportAsset } });
 
     expect(
-      await screen.findByText('The Asset view was not found in the Asset_Passport data model.'),
+      await screen.findByText(
+        'Reason: The Asset view was not found in the Asset_Passport data model.',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -276,6 +282,17 @@ describe(TwinAssetCallout.name, () => {
       expect(await screen.findByText('No time series linked')).toBeInTheDocument();
     });
 
+    it('says it is loading the time series', async () => {
+      renderCallout({
+        lookup: { findPassportAsset: vi.fn(() => Promise.resolve(PASSPORT_ASSET)) },
+        timeseriesService: { listAssetTimeseries: () => new Promise(() => undefined) },
+      });
+
+      const section = await screen.findByRole('region', { name: 'Time series' });
+
+      expect(within(section).getByRole('status')).toHaveTextContent('Loading time series…');
+    });
+
     it('says when the time series could not be loaded and retries', async () => {
       const listAssetTimeseries = vi
         .fn()
@@ -292,6 +309,7 @@ describe(TwinAssetCallout.name, () => {
       expect(
         await within(section).findByText('The time series could not be loaded.'),
       ).toBeVisible();
+      expect(within(section).getByText('Reason: boom')).toBeVisible();
 
       await userEvent.click(within(section).getByRole('button', { name: 'Retry' }));
 

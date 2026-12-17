@@ -40,8 +40,7 @@ describe(ThreeDFindAssetCard.name, () => {
     renderCard(FindAssetStatus.NOT_FOUND);
 
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Show in P&ID' })).toHaveAttribute(
-        'title',
+      expect(screen.getByRole('button', { name: 'Show in P&ID' })).toHaveAccessibleDescription(
         'This asset is not on any P&ID.',
       ),
     );

@@ -8,19 +8,27 @@ type RetryAlertProps = {
   title: string;
   description: string;
   reason?: string | null;
-  isRetrying: boolean;
-  onRetry: () => void;
+  isRetrying?: boolean;
+  onRetry?: () => void;
 };
 
-export function RetryAlert({ title, description, reason, isRetrying, onRetry }: RetryAlertProps) {
+export function RetryAlert({
+  title,
+  description,
+  reason,
+  isRetrying = false,
+  onRetry,
+}: RetryAlertProps) {
   return (
     <AppAlert
       variant={AppAlertVariant.ERROR}
       title={title}
       action={
-        <GeneralButton disabled={isRetrying} onClick={onRetry} variant="secondary">
-          {RETRY_LABEL}
-        </GeneralButton>
+        onRetry ? (
+          <GeneralButton disabled={isRetrying} onClick={onRetry} variant="secondary">
+            {RETRY_LABEL}
+          </GeneralButton>
+        ) : undefined
       }
     >
       <p>{description}</p>

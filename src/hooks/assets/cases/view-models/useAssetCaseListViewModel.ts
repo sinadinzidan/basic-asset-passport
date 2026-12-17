@@ -61,8 +61,10 @@ function toCaseListItem(item: AssetCase, nameByKey: ReadonlyMap<string, string>)
       item.rangeStart !== null && item.rangeEnd !== null
         ? formatCaseRange(item.rangeStart, item.rangeEnd)
         : NO_CASE_RANGE_LABEL,
-    seriesNames: item.timeseries.map(
-      (series) => nameByKey.get(getTimeseriesKey(series)) ?? series.externalId,
-    ),
+    series: item.timeseries.map((series) => {
+      const key = getTimeseriesKey(series);
+
+      return { key, name: nameByKey.get(key) ?? series.externalId };
+    }),
   };
 }

@@ -1,12 +1,15 @@
 import { ASSET_LIST_PAGE_SIZE } from '../../../../constants/threeD';
 import type { AssetListItem } from '../../../../types/asset';
+import type { ThreeDAssetChildRowsState } from '../../../../types/threeDAssetTree';
 import { useListLimit } from '../../../general/useListLimit';
 
 const NO_ERROR: Error | undefined = undefined;
 
 function noRetry(): void {}
 
-export function useThreeDLocalChildrenViewModel(children: AssetListItem[]) {
+export function useThreeDLocalChildrenViewModel(
+  children: AssetListItem[],
+): ThreeDAssetChildRowsState {
   const { limit, showMore } = useListLimit(ASSET_LIST_PAGE_SIZE);
 
   return {

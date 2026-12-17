@@ -43,4 +43,25 @@ describe(LoadingNotice.name, () => {
     expect(screen.getByRole('status')).toHaveClass('data-card');
     expect(container.querySelector('.hud-glow')).toBeNull();
   });
+
+  it('is a single muted status row, without a card or panel, in the inline variant', () => {
+    const { container } = render(
+      <LoadingNotice
+        className="px-5"
+        message="Loading rows..."
+        variant={LoadingNoticeVariant.INLINE}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^Loading rows\.\.\.$/);
+    expect(screen.getByRole('status')).toHaveClass('px-5');
+    expect(screen.getByRole('status')).not.toHaveClass('data-card');
+    expect(container.querySelector('.hud-glow')).toBeNull();
+  });
+
+  it('names the status with the given label', () => {
+    render(<LoadingNotice label="Finding the pump" message="Loading things..." />);
+
+    expect(screen.getByRole('status', { name: 'Finding the pump' })).toBeInTheDocument();
+  });
 });

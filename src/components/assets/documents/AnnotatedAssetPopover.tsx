@@ -17,13 +17,9 @@ import { useAnnotatedAssetViewModel } from '../../../hooks/assets/documents/view
 import { getStatusTone } from '../../../lib/assetStatus';
 import { getErrorReason } from '../../../lib/errorReason';
 import type { AssetIdentifier } from '../../../types/asset';
+import type { AnnotatedAssetTarget } from '../../../types/document';
 import { GeneralButton, LoadingNotice, PropertyGrid, RetryAlert, StatusPill } from '../../general';
 import { CriticalityPill } from '../CriticalityPill';
-
-export type AnnotatedAssetTarget = {
-  asset: AssetIdentifier;
-  anchor: Element;
-};
 
 type AnnotatedAssetPopoverProps = {
   target: AnnotatedAssetTarget | null;

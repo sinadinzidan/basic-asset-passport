@@ -9,11 +9,12 @@ import {
   PREVIEW_MIN_ZOOM,
 } from '../../../constants/documents';
 import type { DocumentPreviewProps } from '../../../hooks/assets/documents/useDocumentPreviewRenderer';
+import { DocumentViewerContext } from '../../../hooks/assets/documentViewerContext';
 import { useNavigationState } from '../../../hooks/general/useNavigationState';
+import type { AnnotatedAssetTarget } from '../../../types/document';
 
-import { AnnotatedAssetPopover, type AnnotatedAssetTarget } from './AnnotatedAssetPopover';
+import { AnnotatedAssetPopover } from './AnnotatedAssetPopover';
 import { DocumentPreviewControls } from './DocumentPreviewControls';
-import { DocumentViewerContext } from './documentViewerContext';
 
 const FIRST_PAGE = 1;
 

@@ -21,18 +21,19 @@ export function DiagramBoxOverlay({
   onBoxClick,
 }: DiagramBoxOverlayProps) {
   const selectedReference = useRef<HTMLButtonElement | null>(null);
+
   const pageBoxes = boxes.filter((box) => box.page === page);
   const firstSelectedKey = pageBoxes.find((box) => isSelectedAsset(box.asset))?.key;
-
-  useEffect(() => {
-    selectedReference.current?.scrollIntoView(SCROLL_OPTIONS);
-  }, [firstSelectedKey, page]);
 
   function handleClick(event: MouseEvent<HTMLButtonElement>): void {
     const box = pageBoxes.find((candidate) => candidate.key === event.currentTarget.dataset.key);
 
     if (box) onBoxClick(box, event.currentTarget);
   }
+
+  useEffect(() => {
+    selectedReference.current?.scrollIntoView(SCROLL_OPTIONS);
+  }, [firstSelectedKey, page]);
 
   return (
     <div className="diagram-overlay">

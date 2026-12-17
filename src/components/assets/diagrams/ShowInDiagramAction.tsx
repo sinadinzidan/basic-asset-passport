@@ -3,8 +3,9 @@ import { lazy, Suspense } from 'react';
 
 import { SHOW_IN_DIAGRAM_LABEL } from '../../../constants/diagrams';
 import { useThreeDDiagramViewModel } from '../../../hooks/assets/diagrams/view-models/useThreeDDiagramViewModel';
+import { cn } from '../../../lib/utils';
 import type { AssetIdentifier } from '../../../types/asset';
-import { GeneralButton } from '../../general';
+import { ActionHint, GeneralButton } from '../../general';
 
 const AssetDiagramDialog = lazy(() =>
   import('./AssetDiagramDialog').then((module) => ({ default: module.AssetDiagramDialog })),
@@ -21,37 +22,25 @@ export function ShowInDiagramAction({ assets, assetName, className }: ShowInDiag
 
   return (
     <>
-      <GeneralButton
-        type="button"
-        variant="outline"
-        disabled={!diagram.canShow}
-        aria-busy={diagram.isLookingUp}
-        title={diagram.hint}
-        onClick={diagram.open}
-        className={className ? `w-full ${className}` : 'w-full'}
-      >
-        <IconSchema aria-hidden className="size-4" />
-        {SHOW_IN_DIAGRAM_LABEL}
-      </GeneralButton>
+      <ActionHint hint={diagram.hint} className={cn('w-full', className)}>
+        {(hintId) => (
+          <GeneralButton
+            type="button"
+            variant="outline"
+            disabled={!diagram.canShow}
+            aria-busy={diagram.isLookingUp}
+            aria-describedby={hintId}
+            onClick={diagram.open}
+            className="w-full"
+          >
+            <IconSchema aria-hidden className="size-4" />
+            {SHOW_IN_DIAGRAM_LABEL}
+          </GeneralButton>
+        )}
+      </ActionHint>
       {diagram.isOpen ? (
         <Suspense fallback={null}>
-          <AssetDiagramDialog
-            assetName={assetName}
-            diagrams={diagram.diagrams}
-            activeKey={diagram.activeKey}
-            title={diagram.title}
-            page={diagram.page}
-            drawing={diagram.drawing}
-            isLoadingDrawing={diagram.isLoadingDrawing}
-            drawingError={diagram.drawingError}
-            fileClient={diagram.fileClient}
-            isSelectedAsset={diagram.isSelectedAsset}
-            onRetry={diagram.retryDrawing}
-            onDiagramChange={diagram.changeDiagram}
-            onPageChange={diagram.changePage}
-            onOpenAsset={diagram.openAsset}
-            onClose={diagram.close}
-          />
+          <AssetDiagramDialog assetName={assetName} diagram={diagram} />
         </Suspense>
       ) : null}
     </>

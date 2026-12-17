@@ -1,7 +1,6 @@
 import { useId } from 'react';
 
 import {
-  CALLOUT_MINIMUM_TREND_POINTS,
   CALLOUT_NO_VALUE,
   CALLOUT_SERIES_NO_DATA,
   CALLOUT_SERIES_NOT_NUMERIC,
@@ -9,7 +8,7 @@ import {
   CALLOUT_SPARKLINE_SIZE,
 } from '../../../constants/threeD';
 import { TimeseriesPreviewKind } from '../../../enums/timeseriesPreviewKind';
-import { buildSparkline, formatTrendValue } from '../../../lib/timeseriesTrend';
+import { formatTrendValue } from '../../../lib/timeseriesTrend';
 import { formatOpenChartLabel } from '../../../lib/twin/twinMessage';
 import type { CalloutSeriesItem } from '../../../types/threeDCallout';
 
@@ -27,16 +26,16 @@ const NOTE_BY_PREVIEW_KIND: Partial<Record<TimeseriesPreviewKind, string>> = {
 };
 
 export function TwinCalloutSeriesRow({ item, onOpenChart }: TwinCalloutSeriesRowProps) {
-  const { name, description, unit, preview, latest, canOpenChart } = item;
   const gradientId = useId();
+
+  const { key, name, description, unit, preview, sparkline, latest, canOpenChart } = item;
   const lineGradientId = `${gradientId}-line`;
   const areaGradientId = `${gradientId}-area`;
-  const sparkline =
-    preview.kind === TimeseriesPreviewKind.READY &&
-    preview.points.length >= CALLOUT_MINIMUM_TREND_POINTS
-      ? buildSparkline(preview.points, CALLOUT_SPARKLINE_SIZE)
-      : null;
   const note = NOTE_BY_PREVIEW_KIND[preview.kind];
+
+  function handleOpenChart(): void {
+    onOpenChart(key);
+  }
 
   const content = (
     <>
@@ -108,7 +107,7 @@ export function TwinCalloutSeriesRow({ item, onOpenChart }: TwinCalloutSeriesRow
         <button
           type="button"
           aria-label={formatOpenChartLabel(name)}
-          onClick={() => onOpenChart(item.key)}
+          onClick={handleOpenChart}
           className={`${ROW_CLASS} asset-row pointer-events-auto w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:-outline-offset-2`}
         >
           {content}

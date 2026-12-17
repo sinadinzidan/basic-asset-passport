@@ -14,6 +14,8 @@ import {
   getTimeseriesUnit,
   isNonNumericTimeseries,
 } from '../../../../lib/timeseriesProperties';
+import { toCalloutSparkline } from '../../../../lib/twin/calloutSparkline';
+import { toDiagramLookupAssets } from '../../../../lib/twin/toDiagramLookupAssets';
 import { formatReadingAgeMessage } from '../../../../lib/twin/twinMessage';
 import type { AssetInstanceDetails } from '../../../../types/asset';
 import type { TwinSceneAsset } from '../../../../types/scene';
@@ -31,6 +33,8 @@ const FACT_PROPERTY_IDENTIFIERS = [MODEL.properties.asset.plantName];
 
 type TrendsState = Pick<ReturnType<typeof useTimeseriesTrends>, 'data' | 'isError' | 'isPending'>;
 
+export type ThreeDCalloutViewModel = ReturnType<typeof useThreeDCalloutViewModel>;
+
 export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
   const selectAsset = useNavigationState((store) => store.actions.selectAsset);
   const lookup = usePassportAsset(asset);
@@ -45,6 +49,11 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
   const allSeries = series.data?.items ?? NO_TIMESERIES;
   const numericSeries = allSeries.filter((timeseries) => !isNonNumericTimeseries(timeseries));
   const items = allSeries.map((timeseries) => toSeriesItem(timeseries, trends));
+  const isLoadingDetails = lookup.isPending || (lookup.data !== undefined && details.isPending);
+  const facts = lookup.data
+    ? getAssetFacts(lookup.data, details.data, FACT_PROPERTY_IDENTIFIERS)
+    : [];
+  const isLoadingSeries = lookup.isPending || (lookup.data !== undefined && series.isPending);
 
   function openChart(seriesKey: string): void {
     const item = items.find((candidate) => candidate.key === seriesKey);
@@ -63,8 +72,9 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
       CALLOUT_FALLBACK_DESCRIPTION,
     status: getPropertyValue(details.data, MODEL.properties.asset.status),
     criticality: getPropertyValue(details.data, MODEL.properties.asset.criticality),
-    facts: lookup.data ? getAssetFacts(lookup.data, details.data, FACT_PROPERTY_IDENTIFIERS) : [],
-    isLoadingDetails: lookup.isPending || (lookup.data !== undefined && details.isPending),
+    facts,
+    isFactListShown: facts.length > 0 && !isLoadingDetails && !details.isError,
+    isLoadingDetails,
     hasDetailsFailed: details.isError,
     detailsReason: getErrorReason(details.error),
     isRetryingDetails: details.isFetching,
@@ -72,21 +82,26 @@ export function useThreeDCalloutViewModel(asset: TwinSceneAsset) {
     isLookingUp: lookup.isPending,
     hasLookupFailed: lookup.isError,
     lookupReason: getErrorReason(lookup.error),
+    isRetryingLookup: lookup.isFetching,
     retryLookup: lookup.retry,
+    isNotInRegister: !lookup.isPending && !lookup.isError && lookup.data === undefined,
     canOpenDetails: lookup.data !== undefined,
     openDetails,
     items,
     hasMoreSeries: series.data?.hasMore ?? false,
     canShowSeries: lookup.isPending || lookup.data !== undefined,
-    isLoadingSeries: lookup.isPending || (lookup.data !== undefined && series.isPending),
+    isLoadingSeries,
     hasSeriesFailed: series.isError,
     seriesReason: getErrorReason(series.error),
+    isRetryingSeries: series.isFetching,
     retrySeries: series.retry,
+    isSeriesListEmpty: !series.isError && !isLoadingSeries && items.length === 0,
     openChart,
     chart,
     chartSeries: allSeries,
     caseSeries: numericSeries,
     caseAsset: lookup.data,
+    diagramLookupAssets: toDiagramLookupAssets(asset, lookup.data),
   };
 }
 
@@ -100,19 +115,28 @@ function toSeriesItem(timeseries: AssetInstanceDetails, trends: TrendsState): Ca
     canOpenChart: !isNonNumericTimeseries(timeseries),
   };
 
+  const recentTrend = readSeriesTrend(timeseries, trends);
+
+  return { ...base, ...recentTrend, sparkline: toCalloutSparkline(recentTrend.preview) };
+}
+
+function readSeriesTrend(
+  timeseries: AssetInstanceDetails,
+  trends: TrendsState,
+): Pick<CalloutSeriesItem, 'preview' | 'latest'> {
   if (isNonNumericTimeseries(timeseries)) {
-    return { ...base, preview: { kind: TimeseriesPreviewKind.NON_NUMERIC }, latest: undefined };
+    return { preview: { kind: TimeseriesPreviewKind.NON_NUMERIC }, latest: undefined };
   }
 
   if (trends.isError) {
-    return { ...base, preview: { kind: TimeseriesPreviewKind.UNAVAILABLE }, latest: undefined };
+    return { preview: { kind: TimeseriesPreviewKind.UNAVAILABLE }, latest: undefined };
   }
 
   if (trends.isPending || trends.data === undefined) {
-    return { ...base, preview: { kind: TimeseriesPreviewKind.LOADING }, latest: undefined };
+    return { preview: { kind: TimeseriesPreviewKind.LOADING }, latest: undefined };
   }
 
-  return { ...base, ...readRecentTrend(timeseries, trends.data) };
+  return readRecentTrend(timeseries, trends.data);
 }
 
 function readRecentTrend(

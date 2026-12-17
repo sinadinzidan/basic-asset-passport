@@ -302,6 +302,46 @@ describe(useThreeDAssetListViewModel.name, () => {
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
   });
 
+  it('says the register is empty when it has no assets', async () => {
+    vi.mocked(service.listRootAssets).mockResolvedValue(makeAssetPage([]));
+    const { result } = renderViewModel();
+
+    await waitFor(() => expect(result.current.isAssetListEmpty).toBe(true));
+
+    expect(result.current.emptyMessage).toBe('There are no assets in the register.');
+  });
+
+  it('names the search when nothing matches it', async () => {
+    vi.mocked(service.searchAssets).mockResolvedValue(makeAssetPage([]));
+    const { result } = renderViewModel({ searchQuery: 'pump' });
+
+    await waitFor(() => expect(result.current.isAssetListEmpty).toBe(true));
+
+    expect(result.current.emptyMessage).toContain('pump');
+  });
+
+  it('says no asset is linked to 3D when the 3D tree is empty', async () => {
+    vi.mocked(branches.listAssetBranches).mockResolvedValue([]);
+    const { result } = renderViewModel({ isTwinThreeDOnly: true }, undefined, SCENE_ASSETS);
+
+    await waitFor(() => expect(result.current.isAssetListEmpty).toBe(true));
+
+    expect(result.current.emptyMessage).toBe(
+      'No register asset is linked to the 3D model of this scene.',
+    );
+  });
+
+  it('is not empty while it loads or after a failed read', async () => {
+    vi.mocked(service.listRootAssets).mockRejectedValue(new Error('408 Request Timeout'));
+    const { result } = renderViewModel();
+
+    expect(result.current.isAssetListEmpty).toBe(false);
+
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+
+    expect(result.current.isAssetListEmpty).toBe(false);
+  });
+
   function renderViewModel(
     navigationState: Partial<NavigationState> = {},
     sceneName?: string,

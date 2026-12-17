@@ -338,6 +338,29 @@ describe(useThreeDViewModel.name, () => {
     expect(result.current.selectedNode).toBeUndefined();
   });
 
+  it('closes the callout of the picked asset', async () => {
+    const { result } = renderViewModel();
+
+    await waitFor(() => expect(result.current.assetCount).toBe(6));
+    act(() => result.current.pickAsset(result.current.assets[0]));
+
+    act(() => result.current.closeCallout());
+
+    expect(result.current.pickedAsset).toBeUndefined();
+    expect(store.getState().navigationState.twinNodeId).toBeUndefined();
+  });
+
+  it('leaves the shared state alone when there is no callout to close', async () => {
+    const { result } = renderViewModel();
+
+    await waitFor(() => expect(result.current.assetCount).toBe(6));
+    const before = store.getState().navigationState;
+
+    act(() => result.current.closeCallout());
+
+    expect(store.getState().navigationState).toBe(before);
+  });
+
   it('ignores a saved pick that is not a contextualized asset', async () => {
     const { result } = renderViewModel({
       twinRevisionId: PLATFORM_MODEL.revisionId,
@@ -387,6 +410,8 @@ describe(useThreeDViewModel.name, () => {
         status: FindAssetStatus.FINDING,
       });
       expect(result.current.selectedRegisterAsset).toEqual(shown);
+      expect(result.current.hasSceneView).toBe(false);
+      expect(result.current.isFindCardShownAbove).toBe(true);
       expect(store.getState().navigationState.threeDAsset).toEqual(shown);
     });
 
@@ -455,6 +480,8 @@ describe(useThreeDViewModel.name, () => {
         }),
       );
       expect(result.current.selectedNode).toBeUndefined();
+      expect(result.current.hasSceneView).toBe(true);
+      expect(result.current.isFindCardShownAbove).toBe(false);
       expect(store.getState().navigationState.threeDAsset).toEqual(shown);
     });
 

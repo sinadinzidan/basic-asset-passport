@@ -1,8 +1,8 @@
 import type { CaseRangePreset } from '../enums/caseRangePreset';
 
-export type CaseRangeShortcut = {
+import type { CaseRange } from './caseRange';
+
+export type CaseRangeShortcut = CaseRange & {
   id: CaseRangePreset;
   label: string;
-  rangeStart: number;
-  rangeEnd: number;
 };

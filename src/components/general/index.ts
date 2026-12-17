@@ -1,7 +1,7 @@
+export { ActionHint } from './ActionHint';
 export { AppAlert } from './AppAlert';
 export { AppLogo } from './AppLogo';
 export { AppTopbar } from './AppTopbar';
-export { CalloutAnchor } from './CalloutAnchor';
 export { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 export { CursorPagination } from './CursorPagination';
 export { EmptyStateMessage } from './EmptyStateMessage';
@@ -16,6 +16,7 @@ export { MockModeNotice } from './MockModeNotice';
 export { NeonStage } from './NeonStage';
 export { PageHeader } from './PageHeader';
 export { PageShell } from './PageShell';
+export { PropertyCell } from './PropertyCell';
 export { PropertyGrid } from './PropertyGrid';
 export { RetryAlert } from './RetryAlert';
 export { ShowMoreButton } from './ShowMoreButton';

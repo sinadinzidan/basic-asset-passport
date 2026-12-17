@@ -5,34 +5,26 @@ import {
   ASSET_DETAILS_ERROR_DESCRIPTION,
   ASSET_DETAILS_ERROR_TITLE,
 } from '../../../constants/assets';
-import { RETRY_LABEL } from '../../../constants/labels';
 import {
   CALLOUT_DETAILS_LABEL,
   CALLOUT_DETAILS_LOADING_MESSAGE,
-  CALLOUT_LOOKUP_ERROR_MESSAGE,
-  CALLOUT_LOOKUP_LOADING_MESSAGE,
-  CALLOUT_NOT_IN_REGISTER_MESSAGE,
   CLOSE_CALLOUT_LABEL,
-  SEE_MORE_DETAILS_LABEL,
 } from '../../../constants/threeD';
 import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
 import { useThreeDCalloutViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDCalloutViewModel';
 import { getStatusTone } from '../../../lib/assetStatus';
-import { toDiagramLookupAssets } from '../../../lib/twin/toDiagramLookupAssets';
 import type { TwinSceneAsset } from '../../../types/scene';
 import {
-  GeneralButton,
   IconActionButton,
   LoadingNotice,
   PropertyGrid,
   RetryAlert,
   StatusPill,
 } from '../../general';
-import { CreateCalloutCaseAction } from '../cases/CreateCalloutCaseAction';
-import { CreateCaseAction } from '../cases/CreateCaseAction';
+import { CreateCaseAction } from '../cases';
 import { CriticalityPill } from '../CriticalityPill';
-import { ShowInDiagramAction } from '../diagrams/ShowInDiagramAction';
 
+import { TwinCalloutActions } from './TwinCalloutActions';
 import { TwinCalloutSeries } from './TwinCalloutSeries';
 
 const TimeseriesChartDialog = lazy(() =>
@@ -47,35 +39,34 @@ type TwinAssetCalloutProps = {
 };
 
 export function TwinAssetCallout({ asset, onClose }: TwinAssetCalloutProps) {
+  const callout = useThreeDCalloutViewModel(asset);
+
   const {
     title,
     subtitle,
     status,
     criticality,
     facts,
+    isFactListShown,
     isLoadingDetails,
     hasDetailsFailed,
     detailsReason,
     isRetryingDetails,
     retryDetails,
-    isLookingUp,
-    hasLookupFailed,
-    lookupReason,
-    retryLookup,
-    canOpenDetails,
-    openDetails,
     items,
     hasMoreSeries,
     canShowSeries,
     isLoadingSeries,
+    isSeriesListEmpty,
     hasSeriesFailed,
+    seriesReason,
+    isRetryingSeries,
     retrySeries,
     openChart,
     chart,
     chartSeries,
-    caseSeries,
     caseAsset,
-  } = useThreeDCalloutViewModel(asset);
+  } = callout;
 
   return (
     <div
@@ -140,63 +131,22 @@ export function TwinAssetCallout({ asset, onClose }: TwinAssetCalloutProps) {
               {criticality ? <CriticalityPill criticality={criticality} /> : null}
             </div>
           ) : null}
-          {facts.length > 0 && !isLoadingDetails && !hasDetailsFailed ? (
-            <PropertyGrid properties={facts} isCompact />
-          ) : null}
+          {isFactListShown ? <PropertyGrid properties={facts} isCompact /> : null}
           {canShowSeries ? (
             <TwinCalloutSeries
               items={items}
               hasMore={hasMoreSeries}
               isLoading={isLoadingSeries}
+              isEmpty={isSeriesListEmpty}
               hasFailed={hasSeriesFailed}
+              reason={seriesReason}
+              isRetrying={isRetryingSeries}
               onRetry={retrySeries}
               onOpenChart={openChart}
             />
           ) : null}
         </div>
-        <footer className="pointer-events-auto flex shrink-0 flex-col gap-2 border-t border-default px-4 py-3">
-          {isLookingUp ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              {CALLOUT_LOOKUP_LOADING_MESSAGE}
-            </p>
-          ) : null}
-          {hasLookupFailed ? (
-            <div className="flex items-center justify-between gap-2 text-sm text-critical-foreground-strong">
-              <p className="min-w-0">
-                {CALLOUT_LOOKUP_ERROR_MESSAGE}
-                {lookupReason ? <span className="block break-words">{lookupReason}</span> : null}
-              </p>
-              <GeneralButton type="button" variant="outline" size="sm" onClick={retryLookup}>
-                {RETRY_LABEL}
-              </GeneralButton>
-            </div>
-          ) : null}
-          {!isLookingUp && !hasLookupFailed && !canOpenDetails ? (
-            <p className="text-sm text-muted-foreground">{CALLOUT_NOT_IN_REGISTER_MESSAGE}</p>
-          ) : null}
-          <div className="grid grid-cols-2 gap-2">
-            <ShowInDiagramAction
-              assets={toDiagramLookupAssets(asset, caseAsset)}
-              assetName={title}
-              className={caseAsset ? undefined : 'col-span-2'}
-            />
-            {caseAsset ? (
-              <CreateCalloutCaseAction
-                assetIdentifier={caseAsset}
-                series={caseSeries}
-                className="w-full"
-              />
-            ) : null}
-            <GeneralButton
-              type="button"
-              disabled={!canOpenDetails}
-              onClick={openDetails}
-              className="col-span-2 w-full"
-            >
-              {SEE_MORE_DETAILS_LABEL}
-            </GeneralButton>
-          </div>
-        </footer>
+        <TwinCalloutActions callout={callout} />
       </article>
       {chart.isOpen ? (
         <Suspense fallback={null}>

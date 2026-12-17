@@ -38,6 +38,7 @@ export function TwinScenePicker({
   hasError = false,
 }: TwinScenePickerProps) {
   const triggerId = useId();
+
   const placeholder = getPlaceholder(isLoading, hasError);
   const isDisabled = isLoading || hasError || scenes.length === 0;
 

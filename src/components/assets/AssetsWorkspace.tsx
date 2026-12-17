@@ -1,13 +1,11 @@
-import { AssetsView, DEFAULT_ASSETS_VIEW } from '../../enums/assetsView';
-import { useNavigationState } from '../../hooks/general/useNavigationState';
+import { AssetsView } from '../../enums/assetsView';
+import { useAssetsView } from '../../hooks/assets/useAssetsView';
 
 import { AssetTable } from './AssetTable';
-import { ThreeDView } from './three-d/ThreeDView';
+import { ThreeDView } from './three-d';
 
 export function AssetsWorkspace() {
-  const assetsView = useNavigationState(
-    (store) => store.navigationState.assetsView ?? DEFAULT_ASSETS_VIEW,
-  );
+  const assetsView = useAssetsView();
 
   return assetsView === AssetsView.LIST ? <AssetTable /> : <ThreeDView />;
 }

@@ -11,13 +11,16 @@ import type {
   CogniteFileViewerProps as CogniteFileViewerProperties,
   DocumentAnnotation,
 } from '../../../../cognite-file-viewer/types';
+import {
+  DocumentViewerContext,
+  type DocumentViewerContextType,
+} from '../../../../hooks/assets/documentViewerContext';
 import { AssetClientContext } from '../../../../hooks/assets/useAssetClient';
 import { UseAssetDetailsContext } from '../../../../hooks/assets/useAssetDetails';
 import { useNavigationState } from '../../../../hooks/general/useNavigationState';
 import { NavigationProvider } from '../../../../providers/general/NavigationProvider';
 import type { AssetDetailsService } from '../../../../services/assets/assetDetails';
 import { DocumentPreview } from '../DocumentPreview';
-import { DocumentViewerContext, type DocumentViewerContextType } from '../documentViewerContext';
 
 const document = { space: 'sp-asset-passport-data', externalId: 'doc-1' };
 

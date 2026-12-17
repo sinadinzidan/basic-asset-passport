@@ -87,7 +87,9 @@ describe(useAssetCaseListViewModel.name, () => {
   it('describes each case with its status, assignee, range and series names', async () => {
     const { result } = renderHook(() => useAssetCaseListViewModel(), { wrapper });
 
-    await waitFor(() => expect(result.current.cases[0]?.seriesNames[0]).toBe('Discharge pressure'));
+    await waitFor(() =>
+      expect(result.current.cases[0]?.series[0]?.name).toBe('Discharge pressure'),
+    );
     expect(result.current.cases).toEqual([
       {
         key: 'sp-asset-passport-data:case-1',
@@ -97,7 +99,10 @@ describe(useAssetCaseListViewModel.name, () => {
         assignee: 'Kim Lee',
         createdLabel: 'Sam Operator · 13 Nov 2026',
         rangeLabel: '1 Nov 2026, 00:00 UTC – 2 Nov 2026, 00:00 UTC',
-        seriesNames: ['Discharge pressure', 'PI.GONE'],
+        series: [
+          { key: 'ts-space:PI.1', name: 'Discharge pressure' },
+          { key: 'ts-space:PI.GONE', name: 'PI.GONE' },
+        ],
       },
     ]);
   });

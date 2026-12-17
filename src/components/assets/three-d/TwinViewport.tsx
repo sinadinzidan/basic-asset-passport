@@ -1,7 +1,7 @@
+import { Toolbar } from '@cognite/aura/components/toolbar';
 import { IconFocusCentered, IconGhost2, IconHome } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 
-import { REASON_LABEL } from '../../../constants/labels';
 import {
   CAD_ONLY_DESCRIPTION,
   CAD_ONLY_TITLE,
@@ -15,27 +15,22 @@ import {
   XRAY_LABEL,
   ZOOM_TO_PICK_LABEL,
 } from '../../../constants/threeD';
-import { AppAlertVariant } from '../../../enums/appAlertVariant';
 import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
 import { TwinLoadPhase } from '../../../enums/twinLoadPhase';
 import { useThreeDViewportViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDViewportViewModel';
-import { getErrorReason } from '../../../lib/errorReason';
 import type { TwinNodeSelection, TwinSceneContent } from '../../../types/scene';
 import type { TwinPick } from '../../../types/twin';
 import type { HoverResolver } from '../../../types/twinViewer';
-import { AppAlert } from '../../general/AppAlert';
-import { CalloutAnchor } from '../../general/CalloutAnchor';
-import { EmptyStateMessage } from '../../general/EmptyStateMessage';
-import { IconActionButton } from '../../general/IconActionButton';
-import { LoadingNotice } from '../../general/LoadingNotice';
-import { RetryAlert } from '../../general/RetryAlert';
+import { EmptyStateMessage, IconActionButton, LoadingNotice, RetryAlert } from '../../general';
+
+import { CalloutAnchor } from './CalloutAnchor';
 
 type TwinViewportProps = {
   scene?: TwinSceneContent;
   selectedNode?: TwinNodeSelection;
   isGhosted: boolean;
   onToggleGhost: () => void;
-  onPick: (pick: TwinPick | undefined) => void;
+  onPick?: (pick: TwinPick | undefined) => void;
   callout?: ReactNode;
   overlay?: ReactNode;
   resolveHover?: HoverResolver;
@@ -62,8 +57,11 @@ export function TwinViewport({
     setHoverLabelElement,
     phase,
     isReady,
-    loadError,
+    isCalloutAnchored,
+    isCalloutDocked,
+    loadReason,
     rendererError,
+    rendererReason,
     retryLoad,
     focusSelection,
     focusModel,
@@ -71,17 +69,10 @@ export function TwinViewport({
     scene,
     selectedNode,
     isGhosted,
+    hasCallout: callout !== undefined,
     onPick,
     resolveHover,
   });
-  const hasCalloutToShow = callout !== undefined && selectedNode !== undefined;
-  const hasCallout = isReady && hasCalloutToShow;
-  const isCalloutDocked =
-    hasCalloutToShow &&
-    (rendererError !== undefined ||
-      phase === TwinLoadPhase.FAILED ||
-      phase === TwinLoadPhase.UNSUPPORTED);
-  const rendererReason = getErrorReason(rendererError);
 
   return (
     <div
@@ -92,7 +83,7 @@ export function TwinViewport({
         <div ref={setContainerElement} data-twin-canvas className="size-full" />
       </div>
 
-      {hasCallout ? (
+      {isCalloutAnchored ? (
         <div
           ref={setCalloutElement}
           data-twin-callout
@@ -122,14 +113,11 @@ export function TwinViewport({
 
       {rendererError ? (
         <div className={OVERLAY_CLASSES}>
-          <AppAlert variant={AppAlertVariant.ERROR} title={RENDERER_FAILED_TITLE}>
-            <p>{RENDERER_FAILED_DESCRIPTION}</p>
-            {rendererReason ? (
-              <p className="mt-1 break-words text-muted-foreground">
-                {REASON_LABEL}: {rendererReason}
-              </p>
-            ) : null}
-          </AppAlert>
+          <RetryAlert
+            title={RENDERER_FAILED_TITLE}
+            description={RENDERER_FAILED_DESCRIPTION}
+            reason={rendererReason}
+          />
         </div>
       ) : null}
 
@@ -150,20 +138,14 @@ export function TwinViewport({
           <RetryAlert
             title={SCENE_LOAD_FAILED_TITLE}
             description={CONNECTION_HINT}
-            reason={getErrorReason(loadError)}
-            isRetrying={false}
+            reason={loadReason}
             onRetry={retryLoad}
           />
         </div>
       ) : null}
 
       {isReady ? (
-        <div
-          role="toolbar"
-          aria-label={TOOLBAR_LABEL}
-          aria-orientation="horizontal"
-          className="three-d-tools"
-        >
+        <Toolbar aria-label={TOOLBAR_LABEL} floating={false} className="three-d-tools">
           <IconActionButton
             label={ZOOM_TO_PICK_LABEL}
             icon={<IconFocusCentered aria-hidden className="size-4" />}
@@ -181,7 +163,7 @@ export function TwinViewport({
             isPressed={isGhosted}
             onClick={onToggleGhost}
           />
-        </div>
+        </Toolbar>
       ) : null}
       {overlay ? (
         <div

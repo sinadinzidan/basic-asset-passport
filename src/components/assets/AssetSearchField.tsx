@@ -1,12 +1,13 @@
 import { Search } from '@cognite/aura/components/search';
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
 
-import { ASSET_SEARCH_DEBOUNCE_MS } from '../../constants/assets';
+import {
+  ASSET_SEARCH_DEBOUNCE_MS,
+  ASSET_SEARCH_LABEL,
+  ASSET_SEARCH_PLACEHOLDER,
+} from '../../constants/assets';
 import { ENTER_KEY } from '../../constants/keyboard';
 import { useDebouncedCallback } from '../../hooks/general/useDebouncedCallback';
-
-const DEFAULT_LABEL = 'Search assets';
-const DEFAULT_PLACEHOLDER = 'Search name, description or plant';
 
 type AssetSearchFieldProps = {
   value: string;
@@ -18,8 +19,8 @@ type AssetSearchFieldProps = {
 export function AssetSearchField({
   value,
   onChange,
-  label = DEFAULT_LABEL,
-  placeholder = DEFAULT_PLACEHOLDER,
+  label = ASSET_SEARCH_LABEL,
+  placeholder = ASSET_SEARCH_PLACEHOLDER,
 }: AssetSearchFieldProps) {
   const apply = useDebouncedCallback(onChange, ASSET_SEARCH_DEBOUNCE_MS);
 

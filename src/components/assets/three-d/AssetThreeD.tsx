@@ -14,14 +14,10 @@ import {
   formatAssetInSceneMessage,
   formatAssetNotInSceneMessage,
 } from '../../../lib/twin/twinMessage';
-import { EmptyStateMessage } from '../../general/EmptyStateMessage';
-import { LoadingNotice } from '../../general/LoadingNotice';
-import { RetryAlert } from '../../general/RetryAlert';
+import { EmptyStateMessage, LoadingNotice, RetryAlert } from '../../general';
 
 import { TwinScenePicker } from './TwinScenePicker';
 import { TwinViewport } from './TwinViewport';
-
-function ignorePick(): void {}
 
 export function AssetThreeD() {
   const viewModel = useAssetThreeDViewModel();
@@ -86,7 +82,6 @@ export function AssetThreeD() {
             selectedNode={viewModel.selectedNode}
             isGhosted={viewModel.isGhosted}
             onToggleGhost={viewModel.toggleGhost}
-            onPick={ignorePick}
             resolveHover={viewModel.resolveHover}
           />
         </div>

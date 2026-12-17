@@ -13,6 +13,8 @@ import {
   useThreeDViewportViewModel,
 } from '../useThreeDViewportViewModel';
 
+const PICKED_NODE = { revisionId: 1, nodeId: 2 };
+
 describe(useThreeDViewportViewModel.name, () => {
   let viewer: TwinViewerPort;
 
@@ -58,6 +60,7 @@ describe(useThreeDViewportViewModel.name, () => {
     act(() => result.current.setContainerElement(document.createElement('div')));
     await waitFor(() => expect(result.current.phase).toBe(TwinLoadPhase.FAILED));
     expect(result.current.loadError?.message).toBe('403');
+    expect(result.current.loadReason).toBe('403');
 
     act(() => result.current.retryLoad());
 
@@ -73,6 +76,56 @@ describe(useThreeDViewportViewModel.name, () => {
     act(() => result.current.setContainerElement(document.createElement('div')));
 
     await waitFor(() => expect(result.current.rendererError?.message).toBe('no webgl'));
+    expect(result.current.rendererReason).toBe('no webgl');
+  });
+
+  it('anchors the callout of the picked asset once the scene is ready', async () => {
+    const { result } = renderViewport({
+      scene: makeTwinScene(),
+      hasCallout: true,
+      selectedNode: PICKED_NODE,
+    });
+
+    expect(result.current.isCalloutAnchored).toBe(false);
+
+    act(() => result.current.setContainerElement(document.createElement('div')));
+
+    await waitFor(() => expect(result.current.isCalloutAnchored).toBe(true));
+    expect(result.current.isCalloutDocked).toBe(false);
+  });
+
+  it('shows no callout without a picked asset', async () => {
+    const { result } = renderViewport({ scene: makeTwinScene(), hasCallout: true });
+
+    act(() => result.current.setContainerElement(document.createElement('div')));
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.isCalloutAnchored).toBe(false);
+    expect(result.current.isCalloutDocked).toBe(false);
+  });
+
+  it('docks the callout beside the viewer when the renderer cannot start', async () => {
+    const client = makeThreeDClient(viewer, {
+      createViewer: vi.fn(() => Promise.reject(new Error('no webgl'))),
+    });
+    const { result } = renderViewport({ hasCallout: true, selectedNode: PICKED_NODE }, client);
+
+    act(() => result.current.setContainerElement(document.createElement('div')));
+
+    await waitFor(() => expect(result.current.isCalloutDocked).toBe(true));
+    expect(result.current.isCalloutAnchored).toBe(false);
+  });
+
+  it('works without a pick handler', async () => {
+    const scene = makeTwinScene();
+    const { result } = renderHook(
+      () => useThreeDViewportViewModel({ scene, isGhosted: false, hasCallout: false }),
+      { wrapper: makeThreeDWrapper({ client: makeThreeDClient(viewer) }) },
+    );
+
+    act(() => result.current.setContainerElement(document.createElement('div')));
+
+    await waitFor(() => expect(result.current.isReady).toBe(true));
   });
 
   it('disposes the viewer when the container goes away', async () => {
@@ -134,7 +187,7 @@ describe(useThreeDViewportViewModel.name, () => {
     };
     const ThreeDWrapper = makeThreeDWrapper({ client: makeThreeDClient(viewer) });
     const { result } = renderHook(
-      () => useThreeDViewportViewModel({ isGhosted: false, onPick: vi.fn() }),
+      () => useThreeDViewportViewModel({ isGhosted: false, hasCallout: false, onPick: vi.fn() }),
       {
         wrapper: ({ children }: { children: ReactNode }) => (
           <ThreeDWrapper>
@@ -164,7 +217,13 @@ describe(useThreeDViewportViewModel.name, () => {
     client = makeThreeDClient(viewer),
   ) {
     return renderHook(
-      () => useThreeDViewportViewModel({ isGhosted: false, onPick: vi.fn(), ...props }),
+      () =>
+        useThreeDViewportViewModel({
+          isGhosted: false,
+          hasCallout: false,
+          onPick: vi.fn(),
+          ...props,
+        }),
       { wrapper: makeThreeDWrapper({ client }) },
     );
   }

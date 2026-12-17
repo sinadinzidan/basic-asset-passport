@@ -6,6 +6,13 @@ export type TimeseriesIdentifier = Pick<AssetInstanceDetails, 'space' | 'externa
 
 export type TimeseriesPoint = { timestamp: number; value: number };
 
+export type SparklineGeometry = {
+  linePath: string;
+  areaPath: string;
+  lastPoint: { x: number; y: number };
+  gridLines: number[];
+};
+
 export type TimeseriesTrend = TimeseriesIdentifier & {
   points: TimeseriesPoint[];
   hasFailed?: boolean;

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { DOCUMENT_CLASS_ATTRIBUTE } from '../../../../constants/threeD';
 import { TwinLoadPhase } from '../../../../enums/twinLoadPhase';
+import { getErrorReason } from '../../../../lib/errorReason';
 import { placeAnchoredCallout, readViewerInsets } from '../../../../lib/placeAnchoredCallout';
 import { readSceneBackground } from '../../../../lib/sceneBackground';
 import { toError } from '../../../../lib/toError';
@@ -47,7 +48,8 @@ type UseThreeDViewportViewModelProps = {
   scene?: TwinSceneContent;
   selectedNode?: TwinNodeSelection;
   isGhosted: boolean;
-  onPick: (pick: TwinPick | undefined) => void;
+  hasCallout: boolean;
+  onPick?: (pick: TwinPick | undefined) => void;
   resolveHover?: HoverResolver;
 };
 
@@ -55,6 +57,7 @@ export function useThreeDViewportViewModel({
   scene,
   selectedNode,
   isGhosted,
+  hasCallout,
   onPick,
   resolveHover,
 }: UseThreeDViewportViewModelProps) {
@@ -76,6 +79,12 @@ export function useThreeDViewportViewModel({
 
   const selectedRevisionId = selectedNode?.revisionId;
   const selectedNodeId = selectedNode?.nodeId;
+  const isReady = phase === TwinLoadPhase.READY;
+  const hasCalloutToShow = hasCallout && selectedNode !== undefined;
+  const hasViewerFailed =
+    rendererError !== undefined ||
+    phase === TwinLoadPhase.FAILED ||
+    phase === TwinLoadPhase.UNSUPPORTED;
 
   useEffect(() => {
     pickReference.current = onPick;
@@ -101,7 +110,7 @@ export function useThreeDViewportViewModel({
           viewer,
           frames: client.frames,
           background: readSceneBackground(containerElement),
-          onPick: (pick) => pickReference.current(pick),
+          onPick: (pick) => pickReference.current?.(pick),
           onPhase: (nextPhase, error) => {
             setPhase(nextPhase);
             setLoadError(error);
@@ -165,9 +174,13 @@ export function useThreeDViewportViewModel({
     setCalloutElement,
     setHoverLabelElement,
     phase,
-    isReady: phase === TwinLoadPhase.READY,
+    isReady,
+    isCalloutAnchored: isReady && hasCalloutToShow,
+    isCalloutDocked: hasCalloutToShow && hasViewerFailed,
     loadError,
+    loadReason: getErrorReason(loadError),
     rendererError,
+    rendererReason: getErrorReason(rendererError),
     retryLoad: () => setLoadAttempt((attempt) => attempt + 1),
     focusSelection: () => runtime?.focusSelection(),
     focusModel: () => runtime?.focusModel(),

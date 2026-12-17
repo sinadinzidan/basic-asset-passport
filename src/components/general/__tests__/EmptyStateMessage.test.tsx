@@ -18,4 +18,18 @@ describe(EmptyStateMessage.name, () => {
       'data-card',
     );
   });
+
+  it('leaves the description out when none is given', () => {
+    render(<EmptyStateMessage title="Nothing here" />);
+
+    expect(screen.getByText('Nothing here')).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="empty-state-description"]')).toBeNull();
+  });
+
+  it('is a single muted line without the card in the compact variant', () => {
+    render(<EmptyStateMessage title="Nothing here" className="px-5" isCompact />);
+
+    expect(screen.getByText('Nothing here')).toHaveClass('px-5');
+    expect(screen.getByText('Nothing here').closest('[data-slot="empty-state"]')).toBeNull();
+  });
 });

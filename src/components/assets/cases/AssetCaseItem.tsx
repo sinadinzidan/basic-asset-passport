@@ -1,13 +1,13 @@
 import { IconClipboardList } from '@tabler/icons-react';
 
 import type { CaseListItem } from '../../../types/caseListItem';
-import { StatusPill } from '../../general';
+import { PropertyCell, StatusPill } from '../../general';
+
+import { CaseSeriesNames } from './CaseSeriesNames';
 
 type AssetCaseItemProps = {
   item: CaseListItem;
 };
-
-const VALUE_CLASS = 'mt-1 min-w-0 break-words text-sm font-medium text-base-foreground';
 
 export function AssetCaseItem({ item }: AssetCaseItemProps) {
   return (
@@ -27,24 +27,11 @@ export function AssetCaseItem({ item }: AssetCaseItemProps) {
         </div>
       </header>
       <dl className="property-grid">
-        <div className="property-cell">
-          <dt className="property-label">Assigned to</dt>
-          <dd className={VALUE_CLASS}>{item.assignee}</dd>
-        </div>
-        <div className="property-cell">
-          <dt className="property-label">Time range</dt>
-          <dd className={VALUE_CLASS}>{item.rangeLabel}</dd>
-        </div>
-        <div className="property-cell col-span-full">
-          <dt className="property-label">Time series</dt>
-          <dd className={VALUE_CLASS}>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1">
-              {item.seriesNames.map((name, index) => (
-                <li key={`${name}-${index}`}>{name}</li>
-              ))}
-            </ul>
-          </dd>
-        </div>
+        <PropertyCell label="Assigned to">{item.assignee}</PropertyCell>
+        <PropertyCell label="Time range">{item.rangeLabel}</PropertyCell>
+        <PropertyCell label="Time series" isFullWidth>
+          <CaseSeriesNames series={item.series} />
+        </PropertyCell>
       </dl>
       {item.description ? (
         <p className="whitespace-pre-wrap break-words border-t border-default p-4">

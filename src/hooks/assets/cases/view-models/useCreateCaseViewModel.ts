@@ -45,7 +45,10 @@ export function useCreateCaseViewModel(
   }
 
   return {
-    seriesNames: shownSeries.map(getTimeseriesName),
+    series: shownSeries.map((timeseries) => ({
+      key: getTimeseriesKey(timeseries),
+      name: getTimeseriesName(timeseries),
+    })),
     hasSeries: shownSeries.length > 0,
     rangeLabel: formatCaseRange(rangeStart, rangeEnd),
     isSaving: saveCase.isSaving,

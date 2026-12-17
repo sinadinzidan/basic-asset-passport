@@ -124,6 +124,9 @@ describe(CreateCaseAction.name, () => {
     );
 
     expect(screen.getByRole('button', { name: 'Create case' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create case' })).toHaveAccessibleDescription(
+      'Show at least one series in the chart to create a case.',
+    );
   });
 
   function renderAction() {

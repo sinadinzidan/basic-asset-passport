@@ -11,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@cognite/aura/components/select';
-import type { CogniteClient } from '@cognite/sdk';
 import { IconSchema, IconX } from '@tabler/icons-react';
 import { useContext, useState } from 'react';
 
@@ -29,16 +28,13 @@ import {
   PREVIEW_MAX_ZOOM,
   PREVIEW_MIN_ZOOM,
 } from '../../../constants/documents';
-import { getErrorReason } from '../../../lib/errorReason';
-import type { AssetIdentifier } from '../../../types/asset';
-import type { AssetDiagram, DiagramBox, DiagramDrawing } from '../../../types/assetDiagram';
+import { useDiagramContext } from '../../../hooks/assets/diagrams/useDiagramContext';
+import type { ThreeDDiagramViewModel } from '../../../hooks/assets/diagrams/view-models/useThreeDDiagramViewModel';
+import { DocumentViewerContext } from '../../../hooks/assets/documentViewerContext';
+import type { DiagramBox } from '../../../types/assetDiagram';
+import type { AnnotatedAssetTarget } from '../../../types/document';
 import { IconActionButton, LoadingNotice, RetryAlert } from '../../general';
-import {
-  AnnotatedAssetPopover,
-  type AnnotatedAssetTarget,
-} from '../documents/AnnotatedAssetPopover';
-import { DocumentPreviewControls } from '../documents/DocumentPreviewControls';
-import { DocumentViewerContext } from '../documents/documentViewerContext';
+import { AnnotatedAssetPopover, DocumentPreviewControls } from '../documents';
 
 import { DiagramBoxOverlay } from './DiagramBoxOverlay';
 
@@ -46,46 +42,54 @@ const SINGLE_PAGE_COUNT = 1;
 
 type AssetDiagramDialogProps = {
   assetName: string;
-  diagrams: readonly AssetDiagram[];
-  activeKey: string | undefined;
-  title: string;
-  page: number;
-  drawing: DiagramDrawing | undefined;
-  isLoadingDrawing: boolean;
-  drawingError: Error | null;
-  fileClient?: CogniteClient;
-  isSelectedAsset: (asset: AssetIdentifier) => boolean;
-  onRetry: () => void;
-  onDiagramChange: (key: string) => void;
-  onPageChange: (page: number) => void;
-  onOpenAsset: (asset: AssetIdentifier) => void;
-  onClose: () => void;
+  diagram: Pick<
+    ThreeDDiagramViewModel,
+    | 'diagrams'
+    | 'activeKey'
+    | 'title'
+    | 'page'
+    | 'drawing'
+    | 'isLoadingDrawing'
+    | 'drawingError'
+    | 'drawingReason'
+    | 'isRetryingDrawing'
+    | 'retryDrawing'
+    | 'isSelectedAsset'
+    | 'changeDiagram'
+    | 'changePage'
+    | 'openAsset'
+    | 'close'
+  >;
 };
 
-export function AssetDiagramDialog({
-  assetName,
-  diagrams,
-  activeKey,
-  title,
-  page,
-  drawing,
-  isLoadingDrawing,
-  drawingError,
-  fileClient,
-  isSelectedAsset,
-  onRetry,
-  onDiagramChange,
-  onPageChange,
-  onOpenAsset,
-  onClose,
-}: AssetDiagramDialogProps) {
+export function AssetDiagramDialog({ assetName, diagram }: AssetDiagramDialogProps) {
   const { CogniteFileViewer } = useContext(DocumentViewerContext);
+  const { fileClient } = useDiagramContext();
+
   const [zoom, setZoom] = useState(PREVIEW_DEFAULT_ZOOM);
   const [pageCount, setPageCount] = useState(SINGLE_PAGE_COUNT);
   const [linkedTarget, setLinkedTarget] = useState<AnnotatedAssetTarget | null>(null);
 
+  const {
+    diagrams,
+    activeKey,
+    title,
+    page,
+    drawing,
+    isLoadingDrawing,
+    drawingError,
+    drawingReason,
+    isRetryingDrawing,
+    retryDrawing,
+    isSelectedAsset,
+    changeDiagram,
+    changePage,
+    openAsset,
+    close,
+  } = diagram;
+
   function handleOpenChange(isNextOpen: boolean): void {
-    if (!isNextOpen) onClose();
+    if (!isNextOpen) close();
   }
 
   function handleDiagramChange(key: string | null): void {
@@ -94,12 +98,12 @@ export function AssetDiagramDialog({
     setLinkedTarget(null);
     setZoom(PREVIEW_DEFAULT_ZOOM);
     setPageCount(SINGLE_PAGE_COUNT);
-    onDiagramChange(key);
+    changeDiagram(key);
   }
 
   function handlePageChange(nextPage: number): void {
     setLinkedTarget(null);
-    onPageChange(nextPage);
+    changePage(nextPage);
   }
 
   function handleZoomChange(nextZoom: number): void {
@@ -170,7 +174,7 @@ export function AssetDiagramDialog({
             <IconActionButton
               label={CLOSE_DIAGRAM_LABEL}
               icon={<IconX aria-hidden className="size-4" />}
-              onClick={onClose}
+              onClick={close}
             />
           </div>
         </header>
@@ -179,14 +183,12 @@ export function AssetDiagramDialog({
             <RetryAlert
               title={DIAGRAM_LOAD_ERROR_TITLE}
               description={DIAGRAM_LOAD_ERROR_DESCRIPTION}
-              reason={getErrorReason(drawingError)}
-              isRetrying={isLoadingDrawing}
-              onRetry={onRetry}
+              reason={drawingReason}
+              isRetrying={isRetryingDrawing}
+              onRetry={retryDrawing}
             />
           ) : null}
-          {!drawingError && (isLoadingDrawing || !drawing) ? (
-            <LoadingNotice message={DIAGRAM_LOADING_MESSAGE} />
-          ) : null}
+          {isLoadingDrawing ? <LoadingNotice message={DIAGRAM_LOADING_MESSAGE} /> : null}
           {!drawingError && drawing ? (
             <CogniteFileViewer
               key={activeKey}
@@ -222,7 +224,7 @@ export function AssetDiagramDialog({
         <AnnotatedAssetPopover
           target={linkedTarget}
           onClose={handlePopoverClose}
-          onOpenAsset={onOpenAsset}
+          onOpenAsset={openAsset}
         />
       </DialogContent>
     </Dialog>

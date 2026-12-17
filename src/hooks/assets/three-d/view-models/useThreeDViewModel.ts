@@ -58,6 +58,14 @@ export function useThreeDViewModel() {
       : undefined;
   const matchedRevisionId = pendingMatch?.revisionId;
   const matchedNodeId = pendingMatch?.nodeId;
+  const hasSceneView = sceneState.scene !== undefined && !sceneState.isSceneModelListEmpty;
+  const finding = getFinding({
+    asset: threeDAsset,
+    name: pendingAssetName,
+    isReady: isPendingAssetReady,
+    isFound: pendingMatch !== undefined,
+    hasFailed: hasSceneFailed,
+  });
 
   function pickAsset(asset: TwinSceneAsset | undefined): void {
     changeTwinPick(asset ? { revisionId: asset.revisionId, nodeId: asset.nodeId } : null);
@@ -65,6 +73,10 @@ export function useThreeDViewModel() {
 
   function pickNode(pick: TwinPick | undefined): void {
     pickAsset(pick === undefined ? undefined : findSceneAsset(context, pick));
+  }
+
+  function closeCallout(): void {
+    if (pickedAsset) pickAsset(undefined);
   }
 
   function closeFinding(): void {
@@ -91,6 +103,7 @@ export function useThreeDViewModel() {
     scene: sceneState.scene,
     selectScene: sceneState.selectScene,
     isSceneModelListEmpty: sceneState.isSceneModelListEmpty,
+    hasSceneView,
     pickedModel,
     isGhosted: sceneState.isGhosted,
     toggleGhost: sceneState.toggleGhost,
@@ -106,14 +119,10 @@ export function useThreeDViewModel() {
     isRetryingAssets: sceneState.isRetryingAssets,
     pickAsset,
     pickedAsset,
+    closeCallout,
     selectedRegisterAsset: threeDAsset ?? pickedPassportAsset.data,
-    finding: getFinding({
-      asset: threeDAsset,
-      name: pendingAssetName,
-      isReady: isPendingAssetReady,
-      isFound: pendingMatch !== undefined,
-      hasFailed: hasSceneFailed,
-    }),
+    finding,
+    isFindCardShownAbove: finding !== undefined && !hasSceneView,
     closeFinding,
     openFindingAsset,
   };

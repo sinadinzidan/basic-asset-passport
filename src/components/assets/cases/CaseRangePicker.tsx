@@ -1,6 +1,6 @@
-import { DateTimeRangePicker, type ShortcutItem } from '@cognite/aura/components/date-time-pickers';
+import { DateTimeRangePicker } from '@cognite/aura/components/date-time-pickers';
 import { Label } from '@cognite/aura/components/label';
-import dayjs, { type Dayjs } from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import { useId } from 'react';
 
 import {
@@ -8,13 +8,9 @@ import {
   CASE_RANGE_INVALID_MESSAGE,
   CASE_RANGE_PICKER_LABEL,
 } from '../../../constants/cases';
-import { parseUtcInputValue, toUtcInputValue } from '../../../lib/caseRangeInput';
+import { fromPickerDate, toPickerDate, toPickerShortcuts } from '../../../lib/caseRangeInput';
+import type { CaseRange } from '../../../types/caseRange';
 import type { CaseRangeShortcut } from '../../../types/caseRangeShortcut';
-
-const UTC_INPUT_FORMAT = 'YYYY-MM-DDTHH:mm';
-
-type CaseRange = { rangeStart: number; rangeEnd: number };
-type PickerRange = [Dayjs | null, Dayjs | null];
 
 type CaseRangePickerProps = {
   value: CaseRange;
@@ -26,18 +22,9 @@ type CaseRangePickerProps = {
 export function CaseRangePicker({ value, isValid, shortcuts, onChange }: CaseRangePickerProps) {
   const labelId = useId();
 
-  const pickerShortcuts: ShortcutItem[] = shortcuts.map((shortcut) => ({
-    id: shortcut.id,
-    label: shortcut.label,
-    getValue: (): PickerRange => [
-      toPickerDate(shortcut.rangeStart),
-      toPickerDate(shortcut.rangeEnd),
-    ],
-  }));
-
-  function handleChange(next: PickerRange): void {
-    const rangeStart = fromPickerDate(next[0]);
-    const rangeEnd = fromPickerDate(next[1]);
+  function handleChange([start, end]: [Dayjs | null, Dayjs | null]): void {
+    const rangeStart = fromPickerDate(start);
+    const rangeEnd = fromPickerDate(end);
 
     if (rangeStart !== null && rangeEnd !== null) onChange({ rangeStart, rangeEnd });
   }
@@ -54,7 +41,7 @@ export function CaseRangePicker({ value, isValid, shortcuts, onChange }: CaseRan
             onChange={handleChange}
             format={CASE_PICKER_FORMAT}
             timeFormat="24h"
-            shortcuts={pickerShortcuts}
+            shortcuts={toPickerShortcuts(shortcuts)}
             defaultDate={toPickerDate(value.rangeEnd)}
           />
         </div>
@@ -66,12 +53,4 @@ export function CaseRangePicker({ value, isValid, shortcuts, onChange }: CaseRan
       )}
     </div>
   );
-}
-
-function toPickerDate(timestampMs: number): Dayjs {
-  return dayjs(toUtcInputValue(timestampMs));
-}
-
-function fromPickerDate(date: Dayjs | null): number | null {
-  return date ? parseUtcInputValue(date.format(UTC_INPUT_FORMAT)) : null;
 }

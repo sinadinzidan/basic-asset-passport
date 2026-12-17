@@ -43,6 +43,26 @@ describe(useThreeDCalloutViewModel.name, () => {
     expect(result.current.canOpenDetails).toBe(false);
     expect(result.current.canShowSeries).toBe(true);
     expect(result.current.isLoadingSeries).toBe(true);
+    expect(result.current.isNotInRegister).toBe(false);
+    expect(result.current.isFactListShown).toBe(false);
+    expect(result.current.isSeriesListEmpty).toBe(false);
+  });
+
+  it('looks the asset up in P&IDs by its scene identity and its register identity', async () => {
+    const { result } = renderViewModel();
+
+    await waitFor(() => expect(result.current.caseAsset).toEqual(PASSPORT_ASSET));
+
+    expect(result.current.diagramLookupAssets).toEqual([
+      { space: 'asset-instance-space', externalId: 'FLOC-100' },
+      PASSPORT_ASSET,
+    ]);
+  });
+
+  it('says when the asset has no time series', async () => {
+    const { result } = renderViewModel();
+
+    await waitFor(() => expect(result.current.isSeriesListEmpty).toBe(true));
   });
 
   it('opens the asset page of the asset found in the register', async () => {
@@ -67,6 +87,7 @@ describe(useThreeDCalloutViewModel.name, () => {
 
     expect(result.current.canOpenDetails).toBe(false);
     expect(result.current.canShowSeries).toBe(false);
+    expect(result.current.isNotInRegister).toBe(true);
     expect(store.getState().navigationState.selectedAsset).toBeNull();
   });
 
@@ -78,6 +99,8 @@ describe(useThreeDCalloutViewModel.name, () => {
     const { result } = renderViewModel({ passportAssetLookup: { findPassportAsset } });
 
     await waitFor(() => expect(result.current.hasLookupFailed).toBe(true));
+    expect(result.current.lookupReason).toBe('403 Forbidden');
+    expect(result.current.isNotInRegister).toBe(false);
     act(() => result.current.retryLookup());
 
     await waitFor(() => expect(result.current.canOpenDetails).toBe(true));
@@ -99,6 +122,7 @@ describe(useThreeDCalloutViewModel.name, () => {
         { identifier: 'externalId', label: 'Functional location', value: 'A-1' },
         { identifier: 'plantName', label: 'Plant', value: 'North Plant' },
       ]);
+      expect(result.current.isFactListShown).toBe(true);
     });
 
     it('shows the scene name and no facts while the asset is looked up', () => {
@@ -134,6 +158,7 @@ describe(useThreeDCalloutViewModel.name, () => {
 
       await waitFor(() => expect(result.current.hasDetailsFailed).toBe(true));
       expect(result.current.detailsReason).toBe('403 Forbidden');
+      expect(result.current.isFactListShown).toBe(false);
       act(() => result.current.retryDetails());
 
       await waitFor(() => expect(result.current.title).toBe('Cooling Water Pump 21'));
@@ -168,6 +193,7 @@ describe(useThreeDCalloutViewModel.name, () => {
       description: undefined,
       unit: 'bar',
       preview: { kind: TimeseriesPreviewKind.READY, points },
+      sparkline: expect.objectContaining({ linePath: expect.stringMatching(/^M/) }),
       latest: { value: 7.5, age: '30 min ago' },
       canOpenChart: true,
     });
@@ -183,6 +209,7 @@ describe(useThreeDCalloutViewModel.name, () => {
       expect(result.current.items[0]?.preview.kind).toBe(TimeseriesPreviewKind.EMPTY),
     );
     expect(result.current.items[0]?.latest).toBeUndefined();
+    expect(result.current.items[0]?.sparkline).toBeNull();
   });
 
   it('marks a text series as not numeric and never asks for its trend', async () => {
@@ -263,6 +290,8 @@ describe(useThreeDCalloutViewModel.name, () => {
     const { result } = renderViewModel({ timeseriesService: { listAssetTimeseries } });
 
     await waitFor(() => expect(result.current.hasSeriesFailed).toBe(true));
+    expect(result.current.seriesReason).toBe('boom');
+    expect(result.current.isSeriesListEmpty).toBe(false);
     act(() => result.current.retrySeries());
 
     await waitFor(() => expect(result.current.items).toHaveLength(1));

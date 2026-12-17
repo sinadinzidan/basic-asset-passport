@@ -1,6 +1,3 @@
-import { Skeleton } from '@cognite/aura/components/skeleton';
-
-import { RETRY_LABEL } from '../../../constants/labels';
 import {
   CALLOUT_SERIES_EMPTY_MESSAGE,
   CALLOUT_SERIES_ERROR_MESSAGE,
@@ -8,9 +5,11 @@ import {
   CALLOUT_SERIES_LABEL,
   CALLOUT_SERIES_LOADING_MESSAGE,
   CALLOUT_SERIES_MORE_MESSAGE,
+  CONNECTION_HINT,
 } from '../../../constants/threeD';
+import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
 import type { CalloutSeriesItem } from '../../../types/threeDCallout';
-import { GeneralButton } from '../../general/GeneralButton';
+import { EmptyStateMessage, LoadingNotice, RetryAlert } from '../../general';
 
 import { TwinCalloutSeriesRow } from './TwinCalloutSeriesRow';
 
@@ -18,18 +17,22 @@ type TwinCalloutSeriesProps = {
   items: CalloutSeriesItem[];
   hasMore: boolean;
   isLoading: boolean;
+  isEmpty: boolean;
   hasFailed: boolean;
+  reason: string | null;
+  isRetrying: boolean;
   onRetry: () => void;
   onOpenChart: (seriesKey: string) => void;
 };
-
-const NOTE_CLASS = 'px-4 py-2 text-sm text-muted-foreground';
 
 export function TwinCalloutSeries({
   items,
   hasMore,
   isLoading,
+  isEmpty,
   hasFailed,
+  reason,
+  isRetrying,
   onRetry,
   onOpenChart,
 }: TwinCalloutSeriesProps) {
@@ -40,27 +43,25 @@ export function TwinCalloutSeries({
         <span className="text-sm text-muted-foreground">{CALLOUT_SERIES_HINT}</span>
       </div>
       {hasFailed ? (
-        <div className={`${NOTE_CLASS} flex items-center justify-between gap-2`}>
-          <span className="text-critical-foreground-strong">{CALLOUT_SERIES_ERROR_MESSAGE}</span>
-          <GeneralButton
-            type="button"
-            variant="outline"
-            size="sm"
-            className="pointer-events-auto"
-            onClick={onRetry}
-          >
-            {RETRY_LABEL}
-          </GeneralButton>
+        <div className="px-4 py-2">
+          <RetryAlert
+            title={CALLOUT_SERIES_ERROR_MESSAGE}
+            description={CONNECTION_HINT}
+            reason={reason}
+            isRetrying={isRetrying}
+            onRetry={onRetry}
+          />
         </div>
       ) : null}
       {isLoading ? (
-        <div role="status" className="flex flex-col gap-2 px-4 py-2">
-          <span className="sr-only">{CALLOUT_SERIES_LOADING_MESSAGE}</span>
-          <Skeleton className="h-10 w-full" />
-        </div>
+        <LoadingNotice
+          message={CALLOUT_SERIES_LOADING_MESSAGE}
+          variant={LoadingNoticeVariant.INLINE}
+          className="px-4 py-2"
+        />
       ) : null}
-      {!hasFailed && !isLoading && items.length === 0 ? (
-        <p className={NOTE_CLASS}>{CALLOUT_SERIES_EMPTY_MESSAGE}</p>
+      {isEmpty ? (
+        <EmptyStateMessage title={CALLOUT_SERIES_EMPTY_MESSAGE} className="px-4 py-2" isCompact />
       ) : null}
       {items.length > 0 ? (
         <ul className="divide-y divide-default">
@@ -70,7 +71,9 @@ export function TwinCalloutSeries({
         </ul>
       ) : null}
       {hasMore ? (
-        <p className={`${NOTE_CLASS} border-t border-default`}>{CALLOUT_SERIES_MORE_MESSAGE}</p>
+        <p className="border-t border-default px-4 py-2 text-sm text-muted-foreground">
+          {CALLOUT_SERIES_MORE_MESSAGE}
+        </p>
       ) : null}
     </section>
   );

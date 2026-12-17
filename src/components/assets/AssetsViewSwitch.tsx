@@ -5,18 +5,12 @@ import {
 } from '@cognite/aura/components/segmented-control';
 
 import { ASSETS_VIEW_SWITCH_LABEL } from '../../constants/assets';
-import {
-  ASSETS_VIEW_LABELS,
-  AssetsView,
-  DEFAULT_ASSETS_VIEW,
-  isAssetsView,
-} from '../../enums/assetsView';
+import { ASSETS_VIEW_LABELS, AssetsView, isAssetsView } from '../../enums/assetsView';
+import { useAssetsView } from '../../hooks/assets/useAssetsView';
 import { useNavigationState } from '../../hooks/general/useNavigationState';
 
 export function AssetsViewSwitch() {
-  const assetsView = useNavigationState(
-    (store) => store.navigationState.assetsView ?? DEFAULT_ASSETS_VIEW,
-  );
+  const assetsView = useAssetsView();
   const changeAssetsView = useNavigationState((store) => store.actions.changeAssetsView);
 
   function handleValueChange(value: unknown): void {

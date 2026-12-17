@@ -62,7 +62,7 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   chevrons. An expanded row says "Loading child assets…", "No child assets", or that the child
   assets could not be loaded with the reason and Retry. "See more" at the end of each level reads
   only the next 50 of that level and adds them below; when that read fails, the loaded assets
-  stay with the reason and Retry, which reads that page again. If the Asset view has no `parent`
+  stay with the reason and Retry (for the top level under the list, always in view), which reads that page again. If the Asset view has no `parent`
   property, every asset is top level and no row has children. For speed, CDF should have a B-tree
   index on `parent` (and on `plantName`). It shares the List view's "Search assets" search (it
   runs once typing pauses or on Enter and shows the first 100 matches as a flat list without
@@ -507,6 +507,12 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
 
 ## Shared state and look
 
+- A disabled action that says why ("Show in P&ID", "Create case") shows the reason as a
+  tooltip on hover and gives it to screen readers as the button's description. In the 3D
+  callout, the register lookup, the details and the time series each show the shared loading
+  notice, and a failure shows the shared alert with the reason and Retry ("The asset could not
+  be looked up in the register.", "The time series could not be loaded."). A viewer that cannot
+  start shows "3D view unavailable" with the reason and no Retry.
 - The selected asset, the active tab, the register's search, the
   register's page and whether the assistant's panel is open are host-synced: they are restored
   from the Fusion `initialState` and pushed with `syncInternalState` on every

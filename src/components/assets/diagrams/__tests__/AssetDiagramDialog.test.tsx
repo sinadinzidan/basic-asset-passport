@@ -4,10 +4,13 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
+import { makeMockClient } from '../../../../__mocks__/cogniteClient';
+import { makeMockDiagramRepository } from '../../../../__mocks__/mockAssetDiagrams';
 import type { CogniteFileViewer } from '../../../../cognite-file-viewer';
 import type { CogniteFileViewerProps } from '../../../../cognite-file-viewer/types';
+import { DiagramContext } from '../../../../hooks/assets/diagrams/useDiagramContext';
+import { DocumentViewerContext } from '../../../../hooks/assets/documentViewerContext';
 import type { AssetDiagram, DiagramDrawing } from '../../../../types/assetDiagram';
-import { DocumentViewerContext } from '../../documents/documentViewerContext';
 import { AssetDiagramDialog } from '../AssetDiagramDialog';
 
 const PICKED = { space: 'assets', externalId: 'FLOC-1' };
@@ -30,7 +33,7 @@ const DRAWING: DiagramDrawing = {
   ],
 };
 
-type DialogProps = ComponentProps<typeof AssetDiagramDialog>;
+type DialogState = ComponentProps<typeof AssetDiagramDialog>['diagram'];
 
 describe(AssetDiagramDialog.name, () => {
   let viewer: Mock<typeof CogniteFileViewer>;
@@ -59,6 +62,14 @@ describe(AssetDiagramDialog.name, () => {
     });
   });
 
+  it('reads the P&ID file with the client of the diagram context', () => {
+    const fileClient = makeMockClient();
+
+    renderDialog({}, fileClient);
+
+    expect(viewerProperties().client).toBe(fileClient);
+  });
+
   it('offers no P&ID picker when the asset is on one P&ID', () => {
     renderDialog();
 
@@ -67,26 +78,26 @@ describe(AssetDiagramDialog.name, () => {
 
   it('switches to another P&ID the asset is on', async () => {
     const user = userEvent.setup();
-    const onDiagramChange = vi.fn();
+    const changeDiagram = vi.fn();
 
-    renderDialog({ diagrams: [OVERVIEW, DETAIL], onDiagramChange });
+    renderDialog({ diagrams: [OVERVIEW, DETAIL], changeDiagram });
 
     await user.click(screen.getByRole('combobox', { name: 'P&ID' }));
     await user.click(screen.getByRole('option', { name: 'P&ID 2' }));
 
-    expect(onDiagramChange).toHaveBeenCalledWith(DETAIL.key);
+    expect(changeDiagram).toHaveBeenCalledWith(DETAIL.key);
   });
 
   it('turns the page from the controls once the document says how many pages it has', async () => {
     const user = userEvent.setup();
-    const onPageChange = vi.fn();
+    const changePage = vi.fn();
 
-    renderDialog({ onPageChange });
+    renderDialog({ changePage });
 
     act(() => viewerProperties().onDocumentLoad?.({ numPages: 3 }));
     await user.click(screen.getByRole('button', { name: 'Next page' }));
 
-    expect(onPageChange).toHaveBeenCalledWith(2);
+    expect(changePage).toHaveBeenCalledWith(2);
   });
 
   it('says the P&ID is loading', () => {
@@ -98,31 +109,36 @@ describe(AssetDiagramDialog.name, () => {
 
   it('reports a P&ID that could not be loaded and retries it', async () => {
     const user = userEvent.setup();
-    const onRetry = vi.fn();
+    const retryDrawing = vi.fn();
 
-    renderDialog({ drawing: undefined, drawingError: new Error('Not found'), onRetry });
+    renderDialog({
+      drawing: undefined,
+      isLoadingDrawing: false,
+      drawingError: new Error('Not found'),
+      drawingReason: 'Not found',
+      retryDrawing,
+    });
 
     expect(screen.getByText('The P&ID could not be loaded')).toBeInTheDocument();
     expect(screen.getByText(/Not found/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(onRetry).toHaveBeenCalled();
+    expect(retryDrawing).toHaveBeenCalled();
   });
 
   it('closes from its close button', async () => {
     const user = userEvent.setup();
-    const onClose = vi.fn();
+    const close = vi.fn();
 
-    renderDialog({ onClose });
+    renderDialog({ close });
 
     await user.click(screen.getByRole('button', { name: 'Close P&ID' }));
 
-    expect(onClose).toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
   });
 
-  function renderDialog(overrides: Partial<DialogProps> = {}) {
-    const props: DialogProps = {
-      assetName: 'Cooling Water Pump 1',
+  function renderDialog(overrides: Partial<DialogState> = {}, fileClient = makeMockClient()) {
+    const diagram: DialogState = {
       diagrams: [OVERVIEW],
       activeKey: OVERVIEW.key,
       title: OVERVIEW.name,
@@ -130,20 +146,24 @@ describe(AssetDiagramDialog.name, () => {
       drawing: DRAWING,
       isLoadingDrawing: false,
       drawingError: null,
+      drawingReason: null,
+      isRetryingDrawing: false,
       isSelectedAsset: (asset) => asset.externalId === PICKED.externalId,
-      onRetry: vi.fn(),
-      onDiagramChange: vi.fn(),
-      onPageChange: vi.fn(),
-      onOpenAsset: vi.fn(),
-      onClose: vi.fn(),
+      retryDrawing: vi.fn(),
+      changeDiagram: vi.fn(),
+      changePage: vi.fn(),
+      openAsset: vi.fn(),
+      close: vi.fn(),
       ...overrides,
     };
 
     return render(
       <TooltipProvider>
-        <DocumentViewerContext.Provider value={{ CogniteFileViewer: viewer }}>
-          <AssetDiagramDialog {...props} />
-        </DocumentViewerContext.Provider>
+        <DiagramContext.Provider value={{ repository: makeMockDiagramRepository(), fileClient }}>
+          <DocumentViewerContext.Provider value={{ CogniteFileViewer: viewer }}>
+            <AssetDiagramDialog assetName="Cooling Water Pump 1" diagram={diagram} />
+          </DocumentViewerContext.Provider>
+        </DiagramContext.Provider>
       </TooltipProvider>,
     );
   }

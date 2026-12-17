@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import { CogniteFileViewer } from '../../../cognite-file-viewer';
+import { CogniteFileViewer } from '../../cognite-file-viewer';
 
 const defaultDeps = { CogniteFileViewer };
 

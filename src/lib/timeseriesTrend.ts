@@ -1,4 +1,4 @@
-import type { TimeseriesPoint } from '../types/timeseries';
+import type { SparklineGeometry, TimeseriesPoint } from '../types/timeseries';
 
 const PADDING_SIDES = 2;
 
@@ -11,13 +11,6 @@ type TrendSummary = {
   minimum: number;
   maximum: number;
   average: number;
-};
-
-type SparklineGeometry = {
-  linePath: string;
-  areaPath: string;
-  lastPoint: { x: number; y: number };
-  gridLines: number[];
 };
 
 type SparklineSize = { width: number; height: number; padding: number };

@@ -6,18 +6,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@cognite/aura/components/select';
+import { useId } from 'react';
 
 import { CASE_SERIES_LABEL, CASE_SERIES_PLACEHOLDER } from '../../../constants/cases';
-
-type CaseSeriesOption = { key: string; name: string };
+import type { CaseSeries } from '../../../types/caseSeries';
 
 type CaseSeriesPickerProps = {
-  options: readonly CaseSeriesOption[];
+  options: readonly CaseSeries[];
   selectedKeys: readonly string[];
   onChange: (selectedKeys: string[]) => void;
 };
 
 export function CaseSeriesPicker({ options, selectedKeys, onChange }: CaseSeriesPickerProps) {
+  const triggerId = useId();
+
   function handleValueChange(next: string[]): void {
     onChange(options.map((option) => option.key).filter((key) => next.includes(key)));
   }
@@ -32,12 +34,12 @@ export function CaseSeriesPicker({ options, selectedKeys, onChange }: CaseSeries
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor="case-series" required>
+      <Label htmlFor={triggerId} required>
         {CASE_SERIES_LABEL}
       </Label>
       <div className="hud-field-box">
         <Select multiple value={[...selectedKeys]} onValueChange={handleValueChange}>
-          <SelectTrigger id="case-series">
+          <SelectTrigger id={triggerId}>
             <SelectValue placeholder={CASE_SERIES_PLACEHOLDER}>{describeSelection}</SelectValue>
           </SelectTrigger>
           <SelectContent>

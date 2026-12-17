@@ -1,4 +1,4 @@
-import type { TimeseriesPreview } from './timeseries';
+import type { SparklineGeometry, TimeseriesPreview } from './timeseries';
 
 type CalloutSeriesLatest = {
   value: number;
@@ -11,6 +11,7 @@ export type CalloutSeriesItem = {
   description: string | undefined;
   unit: string | null;
   preview: TimeseriesPreview;
+  sparkline: SparklineGeometry | null;
   latest: CalloutSeriesLatest | undefined;
   canOpenChart: boolean;
 };

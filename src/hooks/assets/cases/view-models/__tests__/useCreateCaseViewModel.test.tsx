@@ -42,7 +42,10 @@ describe(useCreateCaseViewModel.name, () => {
   it('names the shown series of the chart and its visible range', () => {
     const { result } = renderViewModel(['ts-space:PI.1', 'ts-space:PI.2']);
 
-    expect(result.current.seriesNames).toEqual(['Discharge pressure', 'Flow']);
+    expect(result.current.series).toEqual([
+      { key: 'ts-space:PI.1', name: 'Discharge pressure' },
+      { key: 'ts-space:PI.2', name: 'Flow' },
+    ]);
     expect(result.current.hasSeries).toBe(true);
     expect(result.current.rangeLabel).toBe('1 Nov 2026, 00:00 UTC – 2 Nov 2026, 00:00 UTC');
   });
@@ -52,7 +55,7 @@ describe(useCreateCaseViewModel.name, () => {
       hidden: 'ts-space:PI.2',
     });
 
-    expect(result.current.seriesNames).toEqual(['Discharge pressure']);
+    expect(result.current.series).toEqual([{ key: 'ts-space:PI.1', name: 'Discharge pressure' }]);
   });
 
   it('resolves a relative range against the chart time', () => {

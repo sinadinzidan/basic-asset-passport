@@ -32,6 +32,10 @@ export const CASE_SAVE_ERROR_TITLE = 'The case could not be saved';
 export const CASE_INVALID_MESSAGE = `A case needs a title of up to ${CASE_TITLE_MAX_LENGTH} characters, an assignee, at least one time series and a time range that ends after it starts.`;
 export const CASE_NO_SERIES_MESSAGE = 'Show at least one series in the chart to create a case.';
 export const CASE_CREATED_MESSAGE = 'Case created.';
+export const CASE_SAVING_LABEL = 'Saving...';
+export const CASE_TITLE_PLACEHOLDER = 'Say what needs looking into';
+export const CASE_ASSIGNEE_PLACEHOLDER = 'Name of the person who takes the case';
+export const CASE_DESCRIPTION_PLACEHOLDER = 'Describe what you see in the data';
 
 const DAYS_PER_WEEK = 7;
 const DAYS_PER_MONTH = 30;
@@ -43,6 +47,7 @@ export const CASE_RANGE_DURATION_MS: Record<CaseRangePreset, number> = {
 };
 
 export const CASE_PICKER_FORMAT = 'DD MMM YYYY HH:mm';
+export const CASE_UTC_INPUT_FORMAT = 'YYYY-MM-DDTHH:mm';
 export const CASE_TIME_LOCALE = 'en-GB';
 export const CASE_TIME_ZONE = 'UTC';
 export const CASE_TIME_ZONE_SUFFIX = ' UTC';

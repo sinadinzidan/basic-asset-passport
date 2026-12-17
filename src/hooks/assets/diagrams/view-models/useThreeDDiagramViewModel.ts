@@ -4,18 +4,19 @@ import {
   DIAGRAM_LOOKUP_FAILED_HINT,
   DIAGRAM_NONE_HINT,
 } from '../../../../constants/diagrams';
+import { getErrorReason } from '../../../../lib/errorReason';
 import { getInstanceKey } from '../../../../lib/instanceKey';
 import type { AssetIdentifier } from '../../../../types/asset';
 import type { AssetDiagram } from '../../../../types/assetDiagram';
 import { useNavigationState } from '../../../general/useNavigationState';
 import { useAssetDiagrams } from '../useAssetDiagrams';
-import { useDiagramContext } from '../useDiagramContext';
 import { useDiagramDrawing } from '../useDiagramDrawing';
 
 const NO_DIAGRAMS: AssetDiagram[] = [];
 
+export type ThreeDDiagramViewModel = ReturnType<typeof useThreeDDiagramViewModel>;
+
 export function useThreeDDiagramViewModel(assets: AssetIdentifier[]) {
-  const { fileClient } = useDiagramContext();
   const twinDiagram = useNavigationState((store) => store.navigationState.twinDiagram);
   const changeTwinDiagram = useNavigationState((store) => store.actions.changeTwinDiagram);
   const openAsset = useNavigationState((store) => store.actions.selectAsset);
@@ -64,10 +65,11 @@ export function useThreeDDiagramViewModel(assets: AssetIdentifier[]) {
     title: activeDiagram?.name ?? twinDiagram?.externalId ?? '',
     page: twinDiagram?.page ?? DIAGRAM_FIRST_PAGE,
     drawing: drawing.data,
-    isLoadingDrawing: drawing.isPending,
+    isLoadingDrawing: !drawing.isError && (drawing.isPending || drawing.data === undefined),
     drawingError: drawing.isError ? drawing.error : null,
+    drawingReason: getErrorReason(drawing.error),
+    isRetryingDrawing: drawing.isFetching,
     retryDrawing: drawing.retry,
-    fileClient,
     changeDiagram,
     changePage,
     close,

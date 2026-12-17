@@ -1,8 +1,13 @@
 import { useMemo } from 'react';
 
-import { ASSET_LIST_PAGE_SIZE } from '../../../../constants/threeD';
+import {
+  ASSET_LIST_EMPTY_MESSAGE,
+  ASSET_LIST_PAGE_SIZE,
+  THREE_D_ONLY_EMPTY_MESSAGE,
+} from '../../../../constants/threeD';
 import { buildAssetForest, searchAssetBranches } from '../../../../lib/assetForest';
 import { getInstanceKey } from '../../../../lib/instanceKey';
+import { formatNoAssetMatchMessage } from '../../../../lib/twin/twinMessage';
 import type { AssetIdentifier, AssetListItem } from '../../../../types/asset';
 import type { SceneAssetKeys } from '../../../../types/scene';
 import { useListLimit } from '../../../general/useListLimit';
@@ -67,6 +72,7 @@ export function useThreeDAssetListViewModel(
     isTree: !isSearching,
     isPlantShown: plantName === undefined,
     isThreeDOnly,
+    emptyMessage: readEmptyMessage({ isSearching, isThreeDOnly, searchQuery }),
     changeThreeDOnly: changeTwinThreeDOnly,
     changeSearchQuery,
     findAsset,
@@ -75,9 +81,12 @@ export function useThreeDAssetListViewModel(
   };
 
   if (isThreeDOnly) {
+    const isPending = sceneAssets.isPending || isPlantPending || branches.isPending;
+
     return {
       ...commonState,
       assets: threeDAssets.slice(0, limit),
+      isAssetListEmpty: !isPending && !branches.error && threeDAssets.length === 0,
       childrenOf: forest.childrenOf,
       isSearchTruncated: false,
       canSeeMore: threeDAssets.length > limit,
@@ -85,7 +94,7 @@ export function useThreeDAssetListViewModel(
       error: branches.error,
       isError: branches.isError,
       isFetching: branches.isFetching,
-      isPending: sceneAssets.isPending || isPlantPending || branches.isPending,
+      isPending,
       seeMore: showMore,
       retry: branches.retry,
     };
@@ -94,6 +103,7 @@ export function useThreeDAssetListViewModel(
   return {
     ...commonState,
     assets: feed.items,
+    isAssetListEmpty: !feed.isPending && !feed.error && feed.items.length === 0,
     childrenOf: undefined,
     isSearchTruncated: feed.isSearchTruncated,
     canSeeMore: feed.canSeeMore,
@@ -105,4 +115,12 @@ export function useThreeDAssetListViewModel(
     seeMore: feed.seeMore,
     retry: feed.retry,
   };
+}
+
+type EmptyMessageOptions = { isSearching: boolean; isThreeDOnly: boolean; searchQuery: string };
+
+function readEmptyMessage({ isSearching, isThreeDOnly, searchQuery }: EmptyMessageOptions): string {
+  if (isSearching) return formatNoAssetMatchMessage(searchQuery);
+
+  return isThreeDOnly ? THREE_D_ONLY_EMPTY_MESSAGE : ASSET_LIST_EMPTY_MESSAGE;
 }

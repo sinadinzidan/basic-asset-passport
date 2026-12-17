@@ -9,6 +9,8 @@ export const ASSET_LABEL_SCAN_MAX_PAGES = 100;
 export const ASSET_SEARCH_LIMIT = 100;
 
 export const ASSET_SEARCH_DEBOUNCE_MS = 300;
+export const ASSET_SEARCH_LABEL = 'Search assets';
+export const ASSET_SEARCH_PLACEHOLDER = 'Search name, description or plant';
 export const ASSET_QUERY_STALE_TIME_MS = 30_000;
 export const COUNT_QUERY_STALE_TIME_MS = 30_000;
 export const COUNT_QUERY_KEY_PART = 'count';

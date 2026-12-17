@@ -1,3 +1,5 @@
+import type { CaseSeries } from './caseSeries';
+
 export type CaseListItem = {
   key: string;
   title: string;
@@ -6,5 +8,5 @@ export type CaseListItem = {
   assignee: string;
   createdLabel: string;
   rangeLabel: string;
-  seriesNames: string[];
+  series: CaseSeries[];
 };

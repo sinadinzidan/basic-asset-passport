@@ -64,8 +64,8 @@ export const RENDERER_FAILED_DESCRIPTION =
 export const CONNECTION_HINT =
   'Check your connection and your access to this CDF project, then try again.';
 
-export const ASSET_SEARCH_PLACEHOLDER = 'Search assets';
-export const ASSET_SEARCH_LABEL = 'Search assets in the register';
+export const REGISTER_SEARCH_PLACEHOLDER = 'Search assets';
+export const REGISTER_SEARCH_LABEL = 'Search assets in the register';
 export const ASSETS_PANEL_TITLE = 'Assets';
 export const ASSETS_PANEL_DESCRIPTION = 'Select an asset from the register to find it in 3D.';
 export const ASSET_LIST_LOADING_MESSAGE = 'Loading assets…';

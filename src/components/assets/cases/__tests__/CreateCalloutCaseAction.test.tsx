@@ -119,6 +119,9 @@ describe(CreateCalloutCaseAction.name, () => {
     });
 
     expect(screen.getByRole('button', { name: 'Create case' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create case' })).toHaveAccessibleDescription(
+      'This asset has no numeric time series to raise a case on.',
+    );
   });
 
   async function openForm(user = userEvent.setup()) {

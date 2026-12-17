@@ -17,12 +17,14 @@ import { HudShape } from '../../../enums/hudShape';
 import { useThreeDViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDViewModel';
 import { getErrorReason } from '../../../lib/errorReason';
 import { formatSceneSummaryMessage } from '../../../lib/twin/twinMessage';
-import { EmptyStateMessage } from '../../general/EmptyStateMessage';
-import { HudPanel } from '../../general/HudPanel';
-import { LoadingNotice } from '../../general/LoadingNotice';
-import { PageHeader } from '../../general/PageHeader';
-import { PageShell } from '../../general/PageShell';
-import { RetryAlert } from '../../general/RetryAlert';
+import {
+  EmptyStateMessage,
+  HudPanel,
+  LoadingNotice,
+  PageHeader,
+  PageShell,
+  RetryAlert,
+} from '../../general';
 import { AssetsViewSwitch } from '../AssetsViewSwitch';
 
 import { ThreeDAssetList } from './ThreeDAssetList';
@@ -33,8 +35,8 @@ import { TwinViewport } from './TwinViewport';
 
 export function ThreeDView() {
   const viewModel = useThreeDViewModel();
+
   const { scene, pickedAsset, finding } = viewModel;
-  const hasSceneView = scene !== undefined && !viewModel.isSceneModelListEmpty;
   const findCard = finding ? (
     <ThreeDFindAssetCard
       asset={finding.asset}
@@ -45,15 +47,11 @@ export function ThreeDView() {
     />
   ) : undefined;
 
-  function handleCloseCallout(): void {
-    viewModel.pickAsset(undefined);
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const isInsideViewer =
       event.target instanceof Node && event.currentTarget.contains(event.target);
 
-    if (event.key === ESCAPE_KEY && pickedAsset && isInsideViewer) viewModel.pickAsset(undefined);
+    if (event.key === ESCAPE_KEY && isInsideViewer) viewModel.closeCallout();
   }
 
   return (
@@ -76,7 +74,7 @@ export function ThreeDView() {
         }
       />
 
-      {findCard && !hasSceneView ? findCard : null}
+      {viewModel.isFindCardShownAbove ? findCard : null}
 
       {viewModel.isLoadingScenes ? <LoadingNotice message={LOADING_SCENES_MESSAGE} /> : null}
 
@@ -111,7 +109,7 @@ export function ThreeDView() {
         />
       ) : null}
 
-      {scene && hasSceneView ? (
+      {scene && viewModel.hasSceneView ? (
         <div className="grid min-h-[560px] gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
           <HudPanel shape={HudShape.SCREEN} className="min-w-0" bodyClassName="hud-flush">
             <div className="flex h-full max-h-[70vh] min-h-0 flex-col">
@@ -143,7 +141,7 @@ export function ThreeDView() {
                   overlay={findCard}
                   callout={
                     pickedAsset ? (
-                      <TwinAssetCallout asset={pickedAsset} onClose={handleCloseCallout} />
+                      <TwinAssetCallout asset={pickedAsset} onClose={viewModel.closeCallout} />
                     ) : undefined
                   }
                 />

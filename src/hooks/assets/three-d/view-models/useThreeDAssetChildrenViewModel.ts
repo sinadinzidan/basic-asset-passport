@@ -1,8 +1,12 @@
 import { ASSET_LIST_PAGE_SIZE } from '../../../../constants/threeD';
 import type { AssetIdentifier } from '../../../../types/asset';
+import type { ThreeDAssetChildRowsState } from '../../../../types/threeDAssetTree';
 import { useChildAssets } from '../../useChildAssets';
 
-export function useThreeDAssetChildrenViewModel({ space, externalId }: AssetIdentifier) {
+export function useThreeDAssetChildrenViewModel({
+  space,
+  externalId,
+}: AssetIdentifier): ThreeDAssetChildRowsState {
   const children = useChildAssets({ space, externalId }, ASSET_LIST_PAGE_SIZE);
 
   return {

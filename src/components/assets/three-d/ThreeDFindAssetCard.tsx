@@ -10,7 +10,7 @@ import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
 import { formatFindingAssetMessage, formatNotInSceneMessage } from '../../../lib/twin/twinMessage';
 import type { AssetIdentifier } from '../../../types/asset';
 import { GeneralButton, LoadingNotice } from '../../general';
-import { ShowInDiagramAction } from '../diagrams/ShowInDiagramAction';
+import { ShowInDiagramAction } from '../diagrams';
 
 type ThreeDFindAssetCardProps = {
   asset: AssetIdentifier;
@@ -29,8 +29,9 @@ export function ThreeDFindAssetCard({
 }: ThreeDFindAssetCardProps) {
   if (status === FindAssetStatus.FINDING) {
     return (
-      <div role="status" aria-label={FIND_ASSET_LABEL} className="pointer-events-auto">
+      <div className="pointer-events-auto">
         <LoadingNotice
+          label={FIND_ASSET_LABEL}
           message={formatFindingAssetMessage(name)}
           variant={LoadingNoticeVariant.CARD}
         />
