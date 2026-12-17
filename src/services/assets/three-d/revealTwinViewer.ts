@@ -53,7 +53,7 @@ class RevealTwinModel implements TwinModelPort {
     return this.cadModel.getBoundingBoxByTreeIndex(treeIndex);
   }
 
-  async getSubtreeRange(treeIndex: number): Promise<{ from: number; count: number }> {
+  async getSubtreeRange(treeIndex: number): Promise<TreeIndexRange> {
     const range = await this.cadModel.getSubtreeTreeIndices(treeIndex);
 
     return { from: range.from, count: range.count };
@@ -104,6 +104,11 @@ class RevealTwinModel implements TwinModelPort {
 }
 
 const shouldSkipStrayGeometry = true;
+const CLICK_EVENT = 'click';
+const CAMERA_CHANGE_EVENT = 'cameraChange';
+const POINTER_MOVE_EVENT = 'pointermove';
+const POINTER_LEAVE_EVENT = 'pointerleave';
+const POINTER_CURSOR = 'pointer';
 
 const HOVER_APPEARANCE: NodeAppearance = {
   color: new Color(TWIN.HOVER_TINT),
@@ -151,9 +156,9 @@ class RevealTwinViewer implements TwinViewerPort {
   onClick(handler: (offsetX: number, offsetY: number) => void): () => void {
     const listener = (event: PointerEventData) => handler(event.offsetX, event.offsetY);
 
-    this.viewer.on('click', listener);
+    this.viewer.on(CLICK_EVENT, listener);
 
-    return () => this.viewer.off('click', listener);
+    return () => this.viewer.off(CLICK_EVENT, listener);
   }
 
   async pick(offsetX: number, offsetY: number): Promise<ViewerPick | undefined> {
@@ -208,32 +213,32 @@ class RevealTwinViewer implements TwinViewerPort {
         return;
       }
 
-      const rect = this.container.getBoundingClientRect();
+      const bounds = this.container.getBoundingClientRect();
 
-      handler({ offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top });
+      handler({ offsetX: event.clientX - bounds.left, offsetY: event.clientY - bounds.top });
     };
 
     const handleLeave = () => handler(undefined);
 
-    this.container.addEventListener('pointermove', handleMove);
-    this.container.addEventListener('pointerleave', handleLeave);
+    this.container.addEventListener(POINTER_MOVE_EVENT, handleMove);
+    this.container.addEventListener(POINTER_LEAVE_EVENT, handleLeave);
 
     return () => {
-      this.container.removeEventListener('pointermove', handleMove);
-      this.container.removeEventListener('pointerleave', handleLeave);
+      this.container.removeEventListener(POINTER_MOVE_EVENT, handleMove);
+      this.container.removeEventListener(POINTER_LEAVE_EVENT, handleLeave);
     };
   }
 
   setPointerCursor(isPointer: boolean): void {
-    this.container.style.cursor = isPointer ? 'pointer' : '';
+    this.container.style.cursor = isPointer ? POINTER_CURSOR : '';
   }
 
   onCameraChange(handler: () => void): () => void {
     const listener = () => handler();
 
-    this.viewer.on('cameraChange', listener);
+    this.viewer.on(CAMERA_CHANGE_EVENT, listener);
 
-    return () => this.viewer.off('cameraChange', listener);
+    return () => this.viewer.off(CAMERA_CHANGE_EVENT, listener);
   }
 
   projectToScreen(point: Vector3): ScreenPoint | undefined {

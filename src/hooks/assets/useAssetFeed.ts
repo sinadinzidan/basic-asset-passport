@@ -77,7 +77,12 @@ export function useAssetFeed({
         ? ({ pageParam }: { pageParam: string | undefined }): Promise<AssetPage> =>
             search
               ? assetService.searchAssets(search, plantName)
-              : assetService.listRootAssets(pageParam, pageSize, plantName, top)
+              : assetService.listRootAssets({
+                  cursor: pageParam,
+                  pageSize,
+                  plantName,
+                  treeTop: top,
+                })
         : skipToken,
     initialPageParam: undefined,
     getNextPageParam: (lastPage: AssetPage) => lastPage.nextCursor ?? undefined,

@@ -1,17 +1,13 @@
-import { FACT_LIST_SEPARATOR, TAGS_FACT_KEY } from '../../constants/threeD';
 import type { TwinSceneAsset } from '../../types/scene';
+import { compactTag } from '../compactTag';
 import { getInstanceKey } from '../instanceKey';
 
-import { compactTag } from './twinRules';
+import { readSceneAssetTags } from './readSceneAssetTags';
 
 type AssetReference = { space: string; externalId: string; name?: string | null };
 
 function readSceneAssetNames(asset: TwinSceneAsset): string[] {
-  const tags = asset.metadata
-    .filter((fact) => fact.key === TAGS_FACT_KEY)
-    .flatMap((fact) => fact.value.split(FACT_LIST_SEPARATOR));
-
-  return [asset.name, ...tags].map(compactTag).filter((name) => name !== '');
+  return [asset.name, ...readSceneAssetTags(asset)].map(compactTag).filter((name) => name !== '');
 }
 
 function pickLargest(assets: TwinSceneAsset[]): TwinSceneAsset | undefined {

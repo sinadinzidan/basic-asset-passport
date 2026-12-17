@@ -188,7 +188,11 @@ describe(ThreeDAssetList.name, () => {
     // Assert
     expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
     expect(screen.getByRole('button', { name: /^Cooling Water Pump 1/ })).toBeVisible();
-    expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined, null);
+    expect(listRootAssets).toHaveBeenLastCalledWith({
+      cursor: 'cursor-2',
+      pageSize: 50,
+      treeTop: null,
+    });
     expect(screen.queryByRole('button', { name: 'See more' })).not.toBeInTheDocument();
   });
 
@@ -208,7 +212,11 @@ describe(ThreeDAssetList.name, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByRole('button', { name: /^FLOC-2/ })).toBeVisible();
-    expect(listRootAssets).toHaveBeenLastCalledWith('cursor-2', 50, undefined, null);
+    expect(listRootAssets).toHaveBeenLastCalledWith({
+      cursor: 'cursor-2',
+      pageSize: 50,
+      treeTop: null,
+    });
   });
 
   it('lists only the assets of the plant named like the scene, without repeating the plant', async () => {
@@ -224,7 +232,11 @@ describe(ThreeDAssetList.name, () => {
     expect(screen.queryByText('Plant')).not.toBeInTheDocument();
     expect(within(row).queryByText('North Plant')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Plant' })).not.toBeInTheDocument();
-    expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, 'Ruwais', null);
+    expect(listRootAssets).toHaveBeenCalledWith({
+      pageSize: 50,
+      plantName: 'Ruwais',
+      treeTop: null,
+    });
   });
 
   it('lists every asset when no plant is named like the scene', async () => {
@@ -238,7 +250,7 @@ describe(ThreeDAssetList.name, () => {
 
     expect(within(row).getByText('North Plant')).toBeInTheDocument();
     expect(screen.queryByText('All plants')).not.toBeInTheDocument();
-    expect(listRootAssets).toHaveBeenCalledWith(undefined, 50, undefined, null);
+    expect(listRootAssets).toHaveBeenCalledWith({ pageSize: 50, treeTop: null });
   });
 
   it('waits for the plants before it lists the assets', () => {

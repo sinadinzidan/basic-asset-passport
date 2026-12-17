@@ -1,5 +1,5 @@
 import type { TwinAsset, TwinAssetMapping } from '../../../types/twin';
-import { buildTwinAssets, compactTag, findAssetForTreeIndex } from '../twinRules';
+import { buildTwinAssets, findAssetForTreeIndex } from '../twinRules';
 
 describe(buildTwinAssets.name, () => {
   it('gives each contextualized asset its largest mapped subtree and its details', () => {
@@ -60,12 +60,6 @@ describe(findAssetForTreeIndex.name, () => {
   it('finds nothing outside every mapping or without a part', () => {
     expect(findAssetForTreeIndex([skid, pump], mappings, 150)).toBeUndefined();
     expect(findAssetForTreeIndex([skid, pump], mappings, undefined)).toBeUndefined();
-  });
-});
-
-describe(compactTag.name, () => {
-  it('upper-cases the text and drops separators', () => {
-    expect(compactTag('p-101/a b')).toBe('P101AB');
   });
 });
 

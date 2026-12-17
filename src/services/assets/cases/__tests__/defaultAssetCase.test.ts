@@ -2,7 +2,7 @@ import type { CogniteClient } from '@cognite/sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeOfflineSdkClient } from '../../../../__mocks__/cogniteClient';
-import { createDefaultAssetCaseService, readProfileName } from '../defaultAssetCase';
+import { createDefaultAssetCaseService } from '../defaultAssetCase';
 
 const assetIdentifier = { space: 'asset-space', externalId: 'FLOC-DEFAULT' };
 const RANGE_START = Date.parse('2026-11-01T00:00:00.000Z');
@@ -42,47 +42,24 @@ describe(createDefaultAssetCaseService.name, () => {
     expect(upsert).not.toHaveBeenCalled();
     expect(query).not.toHaveBeenCalled();
   });
-});
 
-describe(readProfileName.name, () => {
-  let client: CogniteClient;
+  it('saves a case without an author when the profile cannot be read', async () => {
+    // Arrange
+    vi.mocked(client.profiles.me).mockRejectedValue(new Error('No profile'));
+    const otherAsset = { space: 'asset-space', externalId: 'FLOC-NO-AUTHOR' };
 
-  beforeEach(() => {
-    client = makeOfflineSdkClient();
-  });
-
-  it('reads the display name', async () => {
-    vi.spyOn(client.profiles, 'me').mockResolvedValue({
-      userIdentifier: 'user-1',
-      displayName: ' Sam Operator ',
-      lastUpdatedTime: 0,
+    // Act
+    await createDefaultAssetCaseService(client).createAssetCase(otherAsset, {
+      title: 'Pressure drop',
+      description: '',
+      assignee: 'Kim Lee',
+      timeseries: [{ space: 'ts-space', externalId: 'PI.2' }],
+      rangeStart: RANGE_START,
+      rangeEnd: RANGE_END,
     });
+    const list = await createDefaultAssetCaseService(client).listAssetCases(otherAsset);
 
-    expect(await readProfileName(client)).toBe('Sam Operator');
-  });
-
-  it('falls back to the email when there is no display name', async () => {
-    vi.spyOn(client.profiles, 'me').mockResolvedValue({
-      userIdentifier: 'user-1',
-      email: 'sam@example.test',
-      lastUpdatedTime: 0,
-    });
-
-    expect(await readProfileName(client)).toBe('sam@example.test');
-  });
-
-  it('is empty when the profile has no name', async () => {
-    vi.spyOn(client.profiles, 'me').mockResolvedValue({
-      userIdentifier: 'user-1',
-      lastUpdatedTime: 0,
-    });
-
-    expect(await readProfileName(client)).toBeNull();
-  });
-
-  it('is empty when the profile cannot be read', async () => {
-    vi.spyOn(client.profiles, 'me').mockRejectedValue(new Error('No profile'));
-
-    expect(await readProfileName(client)).toBeNull();
+    // Assert
+    expect(list.items[0]?.author).toBeNull();
   });
 });

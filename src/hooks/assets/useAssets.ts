@@ -38,7 +38,9 @@ export function useAssets(cursor?: string, searchText: string = '') {
       searchQuery,
     ],
     queryFn: () =>
-      searchQuery ? assetService.searchAssets(searchQuery) : assetService.listAssets(pageCursor),
+      searchQuery
+        ? assetService.searchAssets(searchQuery)
+        : assetService.listAssets({ cursor: pageCursor }),
     staleTime: ASSET_QUERY_STALE_TIME_MS,
   });
 

@@ -2,6 +2,7 @@ import type { AssetsView } from '../enums/assetsView';
 import type { AssetTab } from '../enums/assetTab';
 
 import type { AssetIdentifier, TimeseriesChartOptions } from './asset';
+import type { TwinNodeSelection } from './scene';
 
 export type NavigationState = {
   selectedAsset: AssetIdentifier | null;
@@ -23,8 +24,6 @@ export type NavigationState = {
 
 type TwinDiagramSelection = AssetIdentifier & { page: number };
 
-type TwinPickSelection = { revisionId: number; nodeId: number };
-
 type NavigationActions = {
   changeSearchQuery: (searchQuery: string) => void;
   goToNextAssetTablePage: (nextCursor: string) => void;
@@ -37,13 +36,13 @@ type NavigationActions = {
   changeAssistantOpen: (isOpen: boolean) => void;
   changeAssetsView: (assetsView: AssetsView) => void;
   changeTwinScene: (twinScene: string) => void;
-  changeTwinPick: (pick: TwinPickSelection | null) => void;
+  changeTwinPick: (pick: TwinNodeSelection | null) => void;
   toggleTwinAsset: (instanceKey: string) => void;
   changeTwinGhost: (isGhost: boolean) => void;
   changeTwinThreeDOnly: (isThreeDOnly: boolean) => void;
   showAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
   findAssetInThreeD: (assetIdentifier: AssetIdentifier) => void;
-  resolveThreeDAsset: (pick: TwinPickSelection | null) => void;
+  resolveThreeDAsset: (pick: TwinNodeSelection | null) => void;
   changeTwinDiagram: (twinDiagram: TwinDiagramSelection | null) => void;
 };
 

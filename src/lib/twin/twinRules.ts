@@ -1,16 +1,4 @@
-import type { TwinAsset, TwinAssetMapping } from '../../types/twin';
-
-const NON_ALPHANUMERIC = /[^\dA-Z]/g;
-
-export const compactTag = (text: string): string =>
-  text.toUpperCase().replace(NON_ALPHANUMERIC, '');
-
-export type TwinAssetRecord = {
-  key: string;
-  name: string;
-  description?: string;
-  metadata?: Record<string, string>;
-};
+import type { TwinAsset, TwinAssetMapping, TwinAssetRecord } from '../../types/twin';
 
 export const buildTwinAssets = (
   mappings: TwinAssetMapping[],

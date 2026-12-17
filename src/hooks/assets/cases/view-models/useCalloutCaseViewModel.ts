@@ -38,7 +38,7 @@ export function useCalloutCaseViewModel(
       description: '',
       assignee: '',
       seriesKeys: seriesOptions.map(({ key }) => key),
-      rangeStart: end - CASE_RANGE_DURATION_MS.LAST_DAY,
+      rangeStart: end - CASE_RANGE_DURATION_MS[CaseRangePreset.LAST_DAY],
       rangeEnd: end,
     };
   }

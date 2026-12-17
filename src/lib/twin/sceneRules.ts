@@ -10,15 +10,17 @@ import type {
   TwinSceneCamera,
   TwinSceneContext,
   TwinSceneModel,
+  TwinTreeIndexLocation,
 } from '../../types/scene';
 import type { TwinHoverTarget } from '../../types/twin';
+import { compareNames } from '../compareNames';
 
 import { findAssetForTreeIndex } from './twinRules';
 
 type SceneProperties = z.infer<typeof ScenePropertiesSchema>;
 type SceneRevisionProperties = z.infer<typeof SceneRevisionPropertiesSchema>;
 
-export const readSceneModelId = (externalId: string): number | undefined => {
+const readSceneModelId = (externalId: string): number | undefined => {
   const digits = externalId.startsWith(SCENE_MODEL.coreModelExternalIdPrefix)
     ? externalId.slice(SCENE_MODEL.coreModelExternalIdPrefix.length)
     : externalId;
@@ -91,9 +93,7 @@ export const toSceneCamera = (properties: SceneProperties): TwinSceneCamera | un
 };
 
 export const sortScenesByName = (scenes: TwinScene[]): TwinScene[] =>
-  [...scenes].sort((first, second) =>
-    first.name.localeCompare(second.name, undefined, { sensitivity: 'base' }),
-  );
+  [...scenes].sort((first, second) => compareNames(first.name, second.name));
 
 export const chooseScene = (
   scenes: TwinScene[],
@@ -107,8 +107,7 @@ const isInRevision =
 
 export const findSceneAsset = (
   { assets, mappings }: TwinSceneContext,
-  revisionId: number,
-  treeIndex: number,
+  { revisionId, treeIndex }: TwinTreeIndexLocation,
 ): TwinSceneAsset | undefined =>
   findAssetForTreeIndex(
     assets.filter(isInRevision(revisionId)),
@@ -118,20 +117,23 @@ export const findSceneAsset = (
 
 export const findSceneHoverTarget = (
   context: TwinSceneContext,
-  revisionId: number,
-  treeIndex: number,
+  location: TwinTreeIndexLocation,
 ): TwinHoverTarget | undefined => {
-  const asset = findSceneAsset(context, revisionId, treeIndex);
+  const asset = findSceneAsset(context, location);
 
   return asset
-    ? { revisionId, from: asset.treeIndex, count: asset.subtreeSize, label: asset.name }
+    ? {
+        revisionId: location.revisionId,
+        from: asset.treeIndex,
+        count: asset.subtreeSize,
+        label: asset.name,
+      }
     : undefined;
 };
 
 export const findSelectedAsset = (
   assets: TwinSceneAsset[],
-  revisionId: number | undefined,
-  nodeId: number | undefined,
+  { revisionId, nodeId }: Partial<TwinNodeSelection>,
 ): TwinSceneAsset | undefined =>
   nodeId === undefined
     ? undefined
@@ -144,6 +146,3 @@ export const toNodeSelection = (
   asset: TwinSceneAsset | undefined,
 ): TwinNodeSelection | undefined =>
   asset ? { revisionId: asset.revisionId, nodeId: asset.nodeId } : undefined;
-
-export const getSceneAssetKey = (asset: TwinSceneAsset): string =>
-  `${asset.revisionId}:${asset.assetKey}`;

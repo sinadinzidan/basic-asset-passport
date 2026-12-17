@@ -10,6 +10,13 @@ export type TwinAssetMapping = {
   subtreeSize: number;
 };
 
+export type TwinAssetRecord = {
+  key: string;
+  name: string;
+  description?: string;
+  metadata?: Record<string, string>;
+};
+
 export type TwinAssetFact = {
   key: string;
   value: string;

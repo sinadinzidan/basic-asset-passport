@@ -2,6 +2,7 @@ import type { CogniteClient } from '@cognite/sdk';
 
 import { AVERAGE_AGGREGATE, FULFILLED_PROMISE_STATUS } from '../../../constants/cdfApi';
 import { TREND_REQUEST_CHUNK_SIZE } from '../../../constants/timeseries';
+import { inBatches } from '../../../lib/inBatches';
 import {
   AverageDatapointSchema,
   DatapointsItemSchema,
@@ -30,11 +31,7 @@ class CdfTimeseriesContext implements TimeseriesContextType {
     window: TimeseriesTrendWindow,
     options: TimeseriesTrendOptions = {},
   ): Promise<TimeseriesTrend[]> => {
-    const chunks: TimeseriesIdentifier[][] = [];
-
-    for (let start = 0; start < identifiers.length; start += TREND_REQUEST_CHUNK_SIZE) {
-      chunks.push(identifiers.slice(start, start + TREND_REQUEST_CHUNK_SIZE));
-    }
+    const chunks = inBatches(identifiers, TREND_REQUEST_CHUNK_SIZE);
 
     if (options.isStrict) {
       const trends = await Promise.all(chunks.map((chunk) => this.requestChunk(chunk, window)));

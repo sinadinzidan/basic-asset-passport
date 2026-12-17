@@ -1,9 +1,8 @@
-import { compactTag } from './twin/twinRules';
+import { compactTag } from './compactTag';
+import { compareNames } from './compareNames';
 
 export const sortPlantNames = (plantNames: readonly string[]): string[] =>
-  [...plantNames].sort((first, second) =>
-    first.localeCompare(second, undefined, { sensitivity: 'base' }),
-  );
+  [...plantNames].sort(compareNames);
 
 export function findScenePlant(
   sceneName: string | undefined,

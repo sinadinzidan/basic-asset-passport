@@ -34,25 +34,61 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     assetsView === AssetsView.THREE_D && twinRevisionId !== undefined && twinNodeId !== undefined;
 
   const isFindingAsset =
-    (assetsView ?? DEFAULT_ASSETS_VIEW) === AssetsView.THREE_D && !selectedAsset && threeDAsset;
+    (assetsView ?? DEFAULT_ASSETS_VIEW) === AssetsView.THREE_D &&
+    !selectedAsset &&
+    threeDAsset !== undefined;
 
-  return {
+  return compactNavigationState({
     selectedAsset,
     activeAssetTab,
+    searchQuery,
+    timeseriesChart: selectedAsset || hasThreeDPick ? timeseriesChart : undefined,
+    assetTableCursors: searchQuery ? undefined : assetTableCursors,
+    isAssistantOpen: parsed.data.isAssistantOpen,
+    assetsView,
+    twinScene,
+    twinRevisionId,
+    twinNodeId,
+    twinExpandedAssets,
+    isTwinGhost: parsed.data.isTwinGhost,
+    isTwinThreeDOnly: parsed.data.isTwinThreeDOnly,
+    threeDAsset: isFindingAsset ? threeDAsset : undefined,
+    twinDiagram: (hasThreeDPick || isFindingAsset) && !selectedAsset ? twinDiagram : undefined,
+  });
+}
+
+export function compactNavigationState({
+  timeseriesChart,
+  searchQuery,
+  assetTableCursors,
+  isAssistantOpen,
+  assetsView,
+  twinScene,
+  twinRevisionId,
+  twinNodeId,
+  twinExpandedAssets,
+  isTwinGhost,
+  isTwinThreeDOnly,
+  threeDAsset,
+  twinDiagram,
+  ...rest
+}: NavigationState): NavigationState {
+  return {
+    ...rest,
     ...(searchQuery ? { searchQuery } : {}),
-    ...(timeseriesChart && (selectedAsset || hasThreeDPick) ? { timeseriesChart } : {}),
-    ...(!searchQuery && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
-    ...(parsed.data.isAssistantOpen ? { isAssistantOpen: true } : {}),
+    ...(timeseriesChart ? { timeseriesChart } : {}),
+    ...(assetTableCursors && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
+    ...(isAssistantOpen ? { isAssistantOpen } : {}),
     ...(assetsView === AssetsView.THREE_D ? { assetsView } : {}),
     ...(twinScene ? { twinScene } : {}),
     ...(twinRevisionId !== undefined && twinNodeId !== undefined
       ? { twinRevisionId, twinNodeId }
       : {}),
-    ...(twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
-    ...(parsed.data.isTwinGhost ? { isTwinGhost: true } : {}),
-    ...(parsed.data.isTwinThreeDOnly ? { isTwinThreeDOnly: true } : {}),
-    ...(isFindingAsset ? { threeDAsset } : {}),
-    ...(twinDiagram && (hasThreeDPick || isFindingAsset) && !selectedAsset ? { twinDiagram } : {}),
+    ...(twinExpandedAssets && twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
+    ...(isTwinGhost ? { isTwinGhost } : {}),
+    ...(isTwinThreeDOnly ? { isTwinThreeDOnly } : {}),
+    ...(threeDAsset ? { threeDAsset } : {}),
+    ...(twinDiagram ? { twinDiagram } : {}),
   };
 }
 

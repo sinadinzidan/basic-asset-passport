@@ -1,3 +1,5 @@
+import type { ViewerInsets } from '../types/twinViewer';
+
 import { MS_PER_HOUR } from './time';
 
 export const TWIN = {
@@ -16,6 +18,7 @@ export const TWIN = {
 
 export const SCENE = {
   PAGE_LIMIT: 100,
+  MAX_PAGES: 20,
   MODEL_PAGE_LIMIT: 10000,
   UNIT_SCALE: 1,
   CAMERA_LOOK_DISTANCE: 50,
@@ -28,6 +31,8 @@ export const CALLOUT_LAYOUT = {
   STEM_LENGTH: 28,
 } as const;
 
+export const NO_VIEWER_INSETS: ViewerInsets = { left: 0, right: 0 };
+
 export const THREE_D_QUERY_STALE_TIME_MS = Infinity;
 export const SCENE_LIST_STALE_TIME_MS = 60_000;
 export const LOADING_INDICATOR_OPACITY = 0.6;
@@ -38,6 +43,7 @@ export const THREE_D_PAGE_DESCRIPTION =
 export const SCENE_PICKER_LABEL = 'Scene';
 export const LOADING_SCENES_MESSAGE = 'Loading scenes…';
 export const SCENES_UNAVAILABLE_MESSAGE = 'Scenes unavailable';
+export const NO_SCENE_MODEL_LOADED_MESSAGE = 'No model of the scene could be loaded.';
 export const NO_SCENES_PLACEHOLDER = 'No scenes';
 export const SCENES_ERROR_TITLE = 'The scenes could not be listed.';
 export const NO_SCENES_TITLE = 'No scenes found';

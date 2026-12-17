@@ -1,18 +1,14 @@
-import { FACT_LIST_SEPARATOR, TAGS_FACT_KEY } from '../../constants/threeD';
 import type { PassportAssetReference } from '../../types/passportAsset';
 import type { TwinSceneAsset } from '../../types/scene';
+import { parseInstanceKey } from '../instanceKey';
 
-const INSTANCE_KEY_SEPARATOR = ':';
+import { readSceneAssetTags } from './readSceneAssetTags';
 
 export function toPassportAssetReference(asset: TwinSceneAsset): PassportAssetReference {
-  const separatorIndex = asset.assetKey.indexOf(INSTANCE_KEY_SEPARATOR);
-
-  return {
-    space: asset.assetKey.slice(0, separatorIndex),
-    externalId: asset.assetKey.slice(separatorIndex + INSTANCE_KEY_SEPARATOR.length),
-    name: asset.name,
-    tags: asset.metadata
-      .filter((fact) => fact.key === TAGS_FACT_KEY)
-      .flatMap((fact) => fact.value.split(FACT_LIST_SEPARATOR)),
+  const { space, externalId } = parseInstanceKey(asset.assetKey) ?? {
+    space: '',
+    externalId: asset.assetKey,
   };
+
+  return { space, externalId, name: asset.name, tags: readSceneAssetTags(asset) };
 }

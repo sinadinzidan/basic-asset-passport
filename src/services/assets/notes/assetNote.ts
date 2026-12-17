@@ -3,6 +3,8 @@ import { INSTANCE_TYPE_NODE } from '../../../constants/cdfApi';
 import { NOTE_EXTERNAL_ID_PREFIX, NOTE_QUERY_LIMIT } from '../../../constants/notes';
 import { getRequestLimit, toLimitedList } from '../../../lib/limitedList';
 import { normalizeNewAssetNote } from '../../../lib/noteInput';
+import { readProfileAuthor } from '../../../lib/readProfileAuthor';
+import { readTimeMs } from '../../../lib/readTimeMs';
 import { NotePropertiesSchema } from '../../../schemas/note';
 import type { AssetIdentifier } from '../../../types/asset';
 import type { AssetContextType } from '../../../types/assetContext';
@@ -87,7 +89,7 @@ class CdfAssetNoteService implements AssetNoteService {
   ): Promise<void> => {
     const note = normalizeNewAssetNote(input);
     const noteView = await findAssetPassportView(this.client, MODEL.views.note);
-    const author = await readAuthor(this.client);
+    const author = await readProfileAuthor(this.client);
 
     await upsertNote(
       this.client,
@@ -98,7 +100,10 @@ class CdfAssetNoteService implements AssetNoteService {
       },
       {
         ...note,
-        ...(author ?? {}),
+        ...(author && {
+          [MODEL.properties.note.author]: author.name,
+          [MODEL.properties.note.authorId]: author.userIdentifier,
+        }),
         [MODEL.properties.note.createdAt]: new Date(this.deps.now()).toISOString(),
         [MODEL.properties.assetRelation]: {
           space: assetIdentifier.space,
@@ -144,12 +149,6 @@ function toAssetNote(node: NodeInstance, view: ViewIdentity): AssetNote {
   };
 }
 
-function readTimeMs(timestamp: string | null): number | null {
-  const timeMs = timestamp === null ? Number.NaN : Date.parse(timestamp);
-
-  return Number.isNaN(timeMs) ? null : timeMs;
-}
-
 async function upsertNote(
   client: AssetContextType,
   noteView: ViewIdentity,
@@ -169,17 +168,4 @@ async function upsertNote(
     autoCreateStartNodes: false,
     autoCreateEndNodes: false,
   });
-}
-
-async function readAuthor(
-  client: AssetContextType,
-): Promise<{ author: string; authorId: string } | null> {
-  try {
-    const profile = await client.profiles.me();
-    const name = profile.displayName?.trim() || profile.email?.trim();
-
-    return name ? { author: name, authorId: profile.userIdentifier } : null;
-  } catch {
-    return null;
-  }
 }

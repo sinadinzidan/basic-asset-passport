@@ -6,8 +6,6 @@ import {
   findSceneAsset,
   findSceneHoverTarget,
   findSelectedAsset,
-  getSceneAssetKey,
-  readSceneModelId,
   sortScenesByName,
   toSceneCamera,
   toSceneModel,
@@ -27,6 +25,7 @@ const LINK = {
   scaleZ: 1,
 };
 const STILL_CAMERA = {
+  name: null,
   cameraTranslationX: 0,
   cameraTranslationY: 0,
   cameraTranslationZ: 0,
@@ -34,22 +33,6 @@ const STILL_CAMERA = {
   cameraEulerRotationY: 0,
   cameraEulerRotationZ: 0,
 };
-
-describe(readSceneModelId.name, () => {
-  it('reads a classic model id', () => {
-    expect(readSceneModelId('4001')).toBe(4001);
-  });
-
-  it('reads the model id of a core data model 3D model', () => {
-    expect(readSceneModelId('cog_3d_model_4002')).toBe(4002);
-  });
-
-  it('reads no id from anything else', () => {
-    expect(readSceneModelId('pump-model')).toBeUndefined();
-    expect(readSceneModelId('cog_3d_model_')).toBeUndefined();
-    expect(readSceneModelId('')).toBeUndefined();
-  });
-});
 
 describe(toSceneModel.name, () => {
   it('places the revision as the scene does, reading a zero scale as one', () => {
@@ -64,8 +47,14 @@ describe(toSceneModel.name, () => {
     });
   });
 
+  it('reads the model id of a core data model 3D model', () => {
+    expect(toSceneModel('cog_3d_model_4002', LINK)?.modelId).toBe(4002);
+  });
+
   it('leaves out a model with no id', () => {
     expect(toSceneModel('pump-model', LINK)).toBeUndefined();
+    expect(toSceneModel('cog_3d_model_', LINK)).toBeUndefined();
+    expect(toSceneModel('', LINK)).toBeUndefined();
   });
 });
 
@@ -123,18 +112,20 @@ function buildScene(externalId: string, name: string): TwinScene {
 
 describe(findSceneAsset.name, () => {
   it('finds the smallest asset owning the part, in the model that was clicked only', () => {
-    expect(findSceneAsset(CONTEXT, PROCESS, 115)?.name).toBe('P-201A');
-    expect(findSceneAsset(CONTEXT, UTILITIES, 115)?.name).toBe('Cooling skid');
+    expect(findSceneAsset(CONTEXT, { revisionId: PROCESS, treeIndex: 115 })?.name).toBe('P-201A');
+    expect(findSceneAsset(CONTEXT, { revisionId: UTILITIES, treeIndex: 115 })?.name).toBe(
+      'Cooling skid',
+    );
   });
 
   it('finds nothing for a part outside every asset of that model', () => {
-    expect(findSceneAsset(CONTEXT, UTILITIES, 300)).toBeUndefined();
+    expect(findSceneAsset(CONTEXT, { revisionId: UTILITIES, treeIndex: 300 })).toBeUndefined();
   });
 });
 
 describe(findSceneHoverTarget.name, () => {
   it('lights up the whole asset owning the part, in its own model', () => {
-    expect(findSceneHoverTarget(CONTEXT, PROCESS, 115)).toEqual({
+    expect(findSceneHoverTarget(CONTEXT, { revisionId: PROCESS, treeIndex: 115 })).toEqual({
       revisionId: PROCESS,
       from: 110,
       count: 10,
@@ -143,22 +134,26 @@ describe(findSceneHoverTarget.name, () => {
   });
 
   it('finds nothing for a part outside every asset', () => {
-    expect(findSceneHoverTarget(CONTEXT, PROCESS, 200)).toBeUndefined();
+    expect(findSceneHoverTarget(CONTEXT, { revisionId: PROCESS, treeIndex: 200 })).toBeUndefined();
   });
 });
 
 describe(findSelectedAsset.name, () => {
   it('finds the picked node in the picked model, as two models can share node ids', () => {
-    expect(findSelectedAsset(CONTEXT.assets, UTILITIES, 61)?.name).toBe('Cooling skid');
-    expect(findSelectedAsset(CONTEXT.assets, PROCESS, 61)?.name).toBe('P-201A');
+    expect(findSelectedAsset(CONTEXT.assets, { revisionId: UTILITIES, nodeId: 61 })?.name).toBe(
+      'Cooling skid',
+    );
+    expect(findSelectedAsset(CONTEXT.assets, { revisionId: PROCESS, nodeId: 61 })?.name).toBe(
+      'P-201A',
+    );
   });
 
   it('takes the first model with the node when a link names no model', () => {
-    expect(findSelectedAsset(CONTEXT.assets, undefined, 61)?.name).toBe('P-201A');
+    expect(findSelectedAsset(CONTEXT.assets, { nodeId: 61 })?.name).toBe('P-201A');
   });
 
   it('finds nothing without a node', () => {
-    expect(findSelectedAsset(CONTEXT.assets, PROCESS, undefined)).toBeUndefined();
+    expect(findSelectedAsset(CONTEXT.assets, { revisionId: PROCESS })).toBeUndefined();
   });
 });
 
@@ -166,14 +161,6 @@ describe(toNodeSelection.name, () => {
   it('names the model and node of an asset, and nothing without one', () => {
     expect(toNodeSelection(CONTEXT.assets[0])).toEqual({ revisionId: PROCESS, nodeId: 60 });
     expect(toNodeSelection(undefined)).toBeUndefined();
-  });
-});
-
-describe(getSceneAssetKey.name, () => {
-  it('tells the same asset apart in two models', () => {
-    const asset = CONTEXT.assets[1];
-
-    expect(getSceneAssetKey(asset)).not.toBe(getSceneAssetKey({ ...asset, revisionId: UTILITIES }));
   });
 });
 

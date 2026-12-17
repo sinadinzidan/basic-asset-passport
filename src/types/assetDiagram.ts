@@ -1,4 +1,7 @@
+import type { CogniteClient } from '@cognite/sdk';
+
 import type { FileSource } from '../cognite-file-viewer/types';
+import type { AssetDiagramRepository } from '../services/assets/diagrams/assetDiagramRepository';
 
 import type { AssetIdentifier } from './asset';
 
@@ -28,4 +31,9 @@ export type DiagramPages = {
 export type DiagramDrawing = {
   source: FileSource;
   boxes: DiagramBox[];
+};
+
+export type DiagramContextType = {
+  repository: AssetDiagramRepository;
+  fileClient?: CogniteClient;
 };

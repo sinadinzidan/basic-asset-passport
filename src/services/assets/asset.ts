@@ -15,21 +15,30 @@ import {
   ASSET_SEARCH_LIMIT,
   ASSET_SEARCH_PROPERTIES,
   ASSET_TREE_MAX_DEPTH,
-  SINGLE_ASSET_LIMIT,
 } from '../../constants/assets';
-import {
-  COUNT_PROPERTY,
-  INSTANCE_TYPE_NODE,
-  NODE_EXTERNAL_ID_PROPERTY,
-  NODE_SPACE_PROPERTY,
-} from '../../constants/cdfApi';
+import { COUNT_PROPERTY, INSTANCE_TYPE_NODE, SINGLE_ROW_LIMIT } from '../../constants/cdfApi';
+import { compactTag } from '../../lib/compactTag';
+import { inBatches } from '../../lib/inBatches';
 import { getInstanceKey } from '../../lib/instanceKey';
 import { getRequestLimit, toLimitedList } from '../../lib/limitedList';
-import { compactTag } from '../../lib/twin/twinRules';
-import { AssetIdentifierSchema, AssetListPropertiesSchema } from '../../schemas/asset';
-import type { AssetBranchItem, AssetIdentifier, AssetListItem, AssetPage } from '../../types/asset';
+import {
+  AssetChildCountGroupSchema,
+  AssetIdentifierSchema,
+  AssetListPropertiesSchema,
+  AssetPlantGroupSchema,
+} from '../../schemas/asset';
+import { listOfKnown } from '../../schemas/list';
+import type {
+  AssetBranchItem,
+  AssetIdentifier,
+  AssetListItem,
+  AssetPage,
+  AssetPageOptions,
+  RootAssetPageOptions,
+} from '../../types/asset';
 import type { AssetContextType } from '../../types/assetContext';
 
+import { matchAssetRelation, matchNode, toAssetReference } from './assetFilter';
 import {
   findAssetPassportView,
   getNodeViewProperties,
@@ -40,14 +49,9 @@ import {
 } from './viewHelpers';
 
 export interface AssetService {
-  listAssets(cursor?: string, pageSize?: number, plantName?: string): Promise<AssetPage>;
+  listAssets(options?: AssetPageOptions): Promise<AssetPage>;
   findTreeTop(plantName?: string): Promise<AssetIdentifier | null>;
-  listRootAssets(
-    cursor?: string,
-    pageSize?: number,
-    plantName?: string,
-    treeTop?: AssetIdentifier | null,
-  ): Promise<AssetPage>;
+  listRootAssets(options?: RootAssetPageOptions): Promise<AssetPage>;
   listChildAssets(parent: AssetIdentifier, cursor?: string, pageSize?: number): Promise<AssetPage>;
   searchAssets(searchText: string, plantName?: string): Promise<AssetPage>;
   listPlantNames(): Promise<string[]>;
@@ -61,11 +65,11 @@ export interface AssetService {
 class CdfAssetService implements AssetService {
   constructor(private readonly client: AssetContextType) {}
 
-  listAssets = async (
-    cursor?: string,
-    pageSize: number = ASSET_QUERY_LIMIT,
-    plantName?: string,
-  ): Promise<AssetPage> => {
+  listAssets = async ({
+    cursor,
+    pageSize = ASSET_QUERY_LIMIT,
+    plantName,
+  }: AssetPageOptions = {}): Promise<AssetPage> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
 
     return this.queryAssetPage(assetView, plantFilters(assetView, plantName), cursor, pageSize);
@@ -98,12 +102,12 @@ class CdfAssetService implements AssetService {
     return current ? readParent(current, assetView) : null;
   };
 
-  listRootAssets = async (
-    cursor?: string,
-    pageSize: number = ASSET_QUERY_LIMIT,
-    plantName?: string,
-    treeTop: AssetIdentifier | null = null,
-  ): Promise<AssetPage> => {
+  listRootAssets = async ({
+    cursor,
+    pageSize = ASSET_QUERY_LIMIT,
+    plantName,
+    treeTop = null,
+  }: RootAssetPageOptions = {}): Promise<AssetPage> => {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
 
     const rootFilters: FilterDefinition[] = hasParentProperty(assetView)
@@ -145,7 +149,7 @@ class CdfAssetService implements AssetService {
       filter: {
         in: {
           property: toParentPath(assetView),
-          values: items.map(({ space, externalId }) => ({ space, externalId })),
+          values: items.map(toAssetReference),
         },
       },
       limit: items.length,
@@ -198,9 +202,7 @@ class CdfAssetService implements AssetService {
     const viewReference = toViewReference(assetView);
     const items: AssetBranchItem[] = [];
 
-    for (let start = 0; start < assets.length; start += ASSET_REFERENCE_BATCH_SIZE) {
-      const batch = assets.slice(start, start + ASSET_REFERENCE_BATCH_SIZE);
-
+    for (const batch of inBatches(assets, ASSET_REFERENCE_BATCH_SIZE)) {
       const response = await this.client.instances.query({
         with: {
           assets: {
@@ -208,12 +210,7 @@ class CdfAssetService implements AssetService {
               filter: {
                 and: [
                   { hasData: [viewReference] },
-                  {
-                    instanceReferences: batch.map(({ space, externalId }) => ({
-                      space,
-                      externalId,
-                    })),
-                  },
+                  { instanceReferences: batch.map(toAssetReference) },
                 ],
               },
             },
@@ -286,7 +283,7 @@ class CdfAssetService implements AssetService {
       with: {
         assets: {
           nodes: { filter: { and: [{ hasData: [viewReference] }, ...filters] } },
-          limit: SINGLE_ASSET_LIMIT,
+          limit: SINGLE_ROW_LIMIT,
         },
       },
       select: {
@@ -412,19 +409,7 @@ function matchNoParent(assetView: ViewDefinition): FilterDefinition {
 }
 
 function matchParent(assetView: ViewDefinition, parent: AssetIdentifier): FilterDefinition {
-  return {
-    equals: {
-      property: toParentPath(assetView),
-      value: { space: parent.space, externalId: parent.externalId },
-    },
-  };
-}
-
-function matchNode({ space, externalId }: AssetIdentifier): FilterDefinition[] {
-  return [
-    { equals: { property: [INSTANCE_TYPE_NODE, NODE_SPACE_PROPERTY], value: space } },
-    { equals: { property: [INSTANCE_TYPE_NODE, NODE_EXTERNAL_ID_PROPERTY], value: externalId } },
-  ];
+  return matchAssetRelation(assetView, parent, MODEL.properties.asset.parent);
 }
 
 function readParent(node: NodeInstance, assetView: ViewDefinition): AssetIdentifier | null {
@@ -432,19 +417,17 @@ function readParent(node: NodeInstance, assetView: ViewDefinition): AssetIdentif
     getNodeViewProperties(node, assetView)?.[MODEL.properties.asset.parent],
   );
 
-  return parent.success ? { space: parent.data.space, externalId: parent.data.externalId } : null;
+  return parent.success ? toAssetReference(parent.data) : null;
 }
 
 function readChildCounts(response: AggregationResponse): Map<string, number> {
   return new Map(
-    response.items.flatMap((item) => {
-      const parent = AssetIdentifierSchema.safeParse(item.group?.[MODEL.properties.asset.parent]);
-      const count = item.aggregates[0];
-
-      return parent.success && count && 'value' in count && typeof count.value === 'number'
-        ? [[getInstanceKey(parent.data), count.value] as const]
-        : [];
-    }),
+    listOfKnown(AssetChildCountGroupSchema)
+      .parse(response.items)
+      .map(({ group, aggregates: [count] }) => [
+        getInstanceKey(group[MODEL.properties.asset.parent]),
+        count.value,
+      ]),
   );
 }
 
@@ -462,9 +445,7 @@ function matchPlant(assetView: ViewDefinition, plantName: string): FilterDefinit
 }
 
 function readPlantNames(response: AggregationResponse): string[] {
-  return response.items.flatMap((item) => {
-    const plantName = item.group?.[MODEL.properties.asset.plantName];
-
-    return typeof plantName === 'string' && plantName.trim() ? [plantName] : [];
-  });
+  return listOfKnown(AssetPlantGroupSchema)
+    .parse(response.items)
+    .map(({ group }) => group[MODEL.properties.asset.plantName]);
 }

@@ -67,7 +67,7 @@ describe('listAssets', () => {
       .spyOn(client.instances, 'query')
       .mockResolvedValue(makeQueryResponse({ assets: [] }));
 
-    await createAssetService(client).listAssets('page-2');
+    await createAssetService(client).listAssets({ cursor: 'page-2' });
 
     expect(query).toHaveBeenCalledWith(expect.objectContaining({ cursors: { assets: 'page-2' } }));
   });
@@ -78,7 +78,7 @@ describe('listAssets', () => {
       .spyOn(client.instances, 'query')
       .mockResolvedValue(makeQueryResponse({ assets: [] }));
 
-    await createAssetService(client).listAssets(undefined, 50);
+    await createAssetService(client).listAssets({ pageSize: 50 });
 
     expect(query.mock.calls[0]?.[0].with.assets).toEqual(expect.objectContaining({ limit: 50 }));
   });
@@ -89,7 +89,7 @@ describe('listAssets', () => {
       .spyOn(client.instances, 'query')
       .mockResolvedValue(makeQueryResponse({ assets: [] }));
 
-    await createAssetService(client).listAssets(undefined, 50, 'Ruwais');
+    await createAssetService(client).listAssets({ pageSize: 50, plantName: 'Ruwais' });
 
     expect(query.mock.calls[0]?.[0].with.assets).toEqual(
       expect.objectContaining({
@@ -200,7 +200,7 @@ describe('listRootAssets', () => {
       .mockResolvedValue(makeQueryResponse({ assets: [] }));
 
     // Act
-    await createAssetService(client).listRootAssets('page-2', 50);
+    await createAssetService(client).listRootAssets({ cursor: 'page-2', pageSize: 50 });
 
     // Assert
     const request = query.mock.calls[0]?.[0];
@@ -222,7 +222,7 @@ describe('listRootAssets', () => {
       .spyOn(client.instances, 'query')
       .mockResolvedValue(makeQueryResponse({ assets: [] }));
 
-    await createAssetService(client).listRootAssets(undefined, 50, 'Ruwais');
+    await createAssetService(client).listRootAssets({ pageSize: 50, plantName: 'Ruwais' });
 
     expect(query.mock.calls[0]?.[0].with.assets).toEqual(
       expect.objectContaining({
@@ -245,7 +245,7 @@ describe('listRootAssets', () => {
       .spyOn(client.instances, 'query')
       .mockResolvedValue(makeQueryResponse({ assets: [] }));
 
-    await createAssetService(client).listRootAssets(undefined, 50, undefined, PUMP_PARENT);
+    await createAssetService(client).listRootAssets({ pageSize: 50, treeTop: PUMP_PARENT });
 
     expect(query.mock.calls[0]?.[0].with.assets).toEqual({
       nodes: {

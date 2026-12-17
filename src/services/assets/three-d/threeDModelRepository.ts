@@ -2,22 +2,36 @@ import type { ContainerReference, NodeOrEdge, QueryRequest, ViewReference } from
 
 import { CDM } from '../../../config/cdm';
 import {
+  CONTAINER_SOURCE_TYPE,
+  INSTANCE_TYPE_NODE,
+  SINGLE_ROW_LIMIT,
+} from '../../../constants/cdfApi';
+import {
   ALIASES_FACT_KEY,
   FACT_LIST_SEPARATOR,
   TAGS_FACT_KEY,
   TWIN,
 } from '../../../constants/threeD';
+import { inBatches } from '../../../lib/inBatches';
 import { getInstanceKey } from '../../../lib/instanceKey';
-import { buildTwinAssets, type TwinAssetRecord } from '../../../lib/twin/twinRules';
+import { nextPageCursor, toCursors } from '../../../lib/queryCursors';
+import { buildTwinAssets } from '../../../lib/twin/twinRules';
+import { AssetIdentifierSchema } from '../../../schemas/asset';
 import {
   CadNodePropertiesSchema,
   DescribablePropertiesSchema,
-  InstanceReferenceSchema,
   LinkedAssetPropertiesSchema,
   type DescribableProperties,
 } from '../../../schemas/twin';
 import type { AssetMapping, ThreeDClient } from '../../../types/threeDContext';
-import type { TwinAssetMapping, TwinContext, TwinModelReference } from '../../../types/twin';
+import type {
+  TwinAssetMapping,
+  TwinAssetRecord,
+  TwinContext,
+  TwinModelReference,
+} from '../../../types/twin';
+import { toAssetReference } from '../assetFilter';
+import { getNodeViewProperties, toViewPropertyPath, toViewReference } from '../viewHelpers';
 
 export interface ThreeDModelRepository {
   loadContext(reference: TwinModelReference): Promise<TwinContext>;
@@ -36,15 +50,11 @@ type MappedLink = {
 
 type RevisionLinks = { cadNodes: NodeOrEdge[]; assets: NodeOrEdge[] };
 
-const cdmView = (externalId: string): ViewReference => ({
-  type: 'view',
-  space: CDM.space,
-  externalId,
-  version: CDM.version,
-});
+const cdmView = (externalId: string): ViewReference =>
+  toViewReference({ space: CDM.space, externalId, version: CDM.version });
 
 const cdm3DContainer = (externalId: string): ContainerReference => ({
-  type: 'container',
+  type: CONTAINER_SOURCE_TYPE,
   space: CDM.containerSpace,
   externalId,
 });
@@ -59,15 +69,6 @@ const CAD_NODE_PROPERTIES = Object.values(CDM.properties.cadNode);
 
 const ASSET_PROPERTIES = Object.values(CDM.properties.asset);
 
-const viewProperty = (view: ViewReference, property: string): string[] => [
-  view.space,
-  `${view.externalId}/${view.version}`,
-  property,
-];
-
-const readView = (instance: NodeOrEdge, view: ViewReference): unknown =>
-  instance.properties?.[view.space]?.[`${view.externalId}/${view.version}`];
-
 const buildLinkQuery = (
   revision: InstanceReference,
   cursors: Record<string, string> | undefined,
@@ -80,7 +81,7 @@ const buildLinkQuery = (
             { hasData: [CAD_NODE_CONTAINER] },
             {
               containsAny: {
-                property: viewProperty(CAD_NODE_VIEW, CDM.properties.cadNode.revisions),
+                property: toViewPropertyPath(CAD_NODE_VIEW, CDM.properties.cadNode.revisions),
                 values: [revision],
               },
             },
@@ -115,26 +116,11 @@ const buildLinkQuery = (
   cursors,
 });
 
-const toCursors = (
-  cursors: Partial<Record<string, string>>,
-): Record<string, string> | undefined => {
-  const entries = Object.entries(cursors).filter(
-    (entry): entry is [string, string] => entry[1] !== undefined,
-  );
-
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
-};
-
-const nextPageCursor = (
-  items: NodeOrEdge[] | undefined,
-  cursor: string | undefined,
-): string | undefined => ((items?.length ?? 0) < TWIN.QUERY_PAGE_LIMIT ? undefined : cursor);
-
 const toCadNodeLink = (
   instance: NodeOrEdge,
   revision: InstanceReference,
 ): CadNodeLink | undefined => {
-  const parsed = CadNodePropertiesSchema.safeParse(readView(instance, CAD_NODE_VIEW));
+  const parsed = CadNodePropertiesSchema.safeParse(getNodeViewProperties(instance, CAD_NODE_VIEW));
 
   if (!parsed.success) {
     return undefined;
@@ -185,7 +171,7 @@ const toAssetRecord = (
 const toDataModelAsset = (
   instance: NodeOrEdge,
 ): { record: TwinAssetRecord; objectKey: string } | undefined => {
-  const parsed = LinkedAssetPropertiesSchema.safeParse(readView(instance, ASSET_VIEW));
+  const parsed = LinkedAssetPropertiesSchema.safeParse(getNodeViewProperties(instance, ASSET_VIEW));
 
   return parsed.success
     ? {
@@ -201,7 +187,7 @@ const toMappedLink = ({
   subtreeSize,
   assetInstanceId,
 }: AssetMapping): MappedLink | undefined => {
-  const asset = InstanceReferenceSchema.safeParse(assetInstanceId);
+  const asset = AssetIdentifierSchema.safeParse(assetInstanceId);
 
   return asset.success && treeIndex !== undefined && subtreeSize !== undefined
     ? { nodeId, treeIndex, subtreeSize, asset: asset.data }
@@ -210,11 +196,6 @@ const toMappedLink = ({
 
 const isDmsOnlyError = (error: unknown): boolean =>
   error instanceof Error && TWIN.DMS_ONLY_ERROR.test(error.message);
-
-const inBatches = <Item>(items: Item[], size: number): Item[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_entry, index) =>
-    items.slice(index * size, (index + 1) * size),
-  );
 
 const linkAssets = (
   { cadNodes, assets }: RevisionLinks,
@@ -337,13 +318,16 @@ class CdfThreeDModelRepository implements ThreeDModelRepository {
 
     for (const batch of inBatches(assets, TWIN.INSTANCE_RETRIEVE_LIMIT)) {
       const { items } = await this.client.instances.retrieve({
-        items: batch.map(({ space, externalId }) => ({ instanceType: 'node', space, externalId })),
+        items: batch.map((asset) => ({
+          instanceType: INSTANCE_TYPE_NODE,
+          ...toAssetReference(asset),
+        })),
         sources: [{ source: DESCRIBABLE_VIEW }],
       });
 
       for (const instance of items) {
         const properties = DescribablePropertiesSchema.safeParse(
-          readView(instance, DESCRIBABLE_VIEW),
+          getNodeViewProperties(instance, DESCRIBABLE_VIEW),
         );
 
         if (properties.success) {
@@ -357,19 +341,19 @@ class CdfThreeDModelRepository implements ThreeDModelRepository {
 
   private async findRevision(revisionId: number): Promise<InstanceReference | undefined> {
     const { items } = await this.client.instances.list({
-      instanceType: 'node',
+      instanceType: INSTANCE_TYPE_NODE,
       filter: {
         equals: {
           property: [...CDM.instanceExternalIdProperty],
           value: `${CDM.revisionExternalIdPrefix}${revisionId}`,
         },
       },
-      limit: 1,
+      limit: SINGLE_ROW_LIMIT,
     });
 
     const [revision] = items;
 
-    return revision ? { space: revision.space, externalId: revision.externalId } : undefined;
+    return revision ? toAssetReference(revision) : undefined;
   }
 
   private async readLinks(revision: InstanceReference): Promise<RevisionLinks> {
@@ -406,7 +390,11 @@ class CdfThreeDModelRepository implements ThreeDModelRepository {
 
     const cadNodes = page.items.cadNodes ?? [];
     const assets = [...(page.items.assets ?? [])];
-    let assetCursor = nextPageCursor(page.items.assets, page.nextCursor?.assets);
+    let assetCursor = nextPageCursor(
+      page.items.assets,
+      page.nextCursor?.assets,
+      TWIN.QUERY_PAGE_LIMIT,
+    );
 
     while (assetCursor) {
       const assetPage = await this.client.instances.query(
@@ -414,10 +402,19 @@ class CdfThreeDModelRepository implements ThreeDModelRepository {
       );
 
       assets.push(...(assetPage.items.assets ?? []));
-      assetCursor = nextPageCursor(assetPage.items.assets, assetPage.nextCursor?.assets);
+
+      assetCursor = nextPageCursor(
+        assetPage.items.assets,
+        assetPage.nextCursor?.assets,
+        TWIN.QUERY_PAGE_LIMIT,
+      );
     }
 
-    return { cadNodes, assets, nextCursor: nextPageCursor(cadNodes, page.nextCursor?.cadNodes) };
+    return {
+      cadNodes,
+      assets,
+      nextCursor: nextPageCursor(cadNodes, page.nextCursor?.cadNodes, TWIN.QUERY_PAGE_LIMIT),
+    };
   }
 }
 

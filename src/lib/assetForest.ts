@@ -1,5 +1,6 @@
 import type { AssetBranchItem, AssetIdentifier, AssetListItem } from '../types/asset';
 
+import { compareNames } from './compareNames';
 import { getInstanceKey } from './instanceKey';
 
 type AssetForest = {
@@ -12,7 +13,7 @@ const NO_CHILDREN: AssetListItem[] = [];
 const sortKey = (asset: AssetListItem): string => asset.name ?? asset.externalId;
 
 const byName = (first: AssetListItem, second: AssetListItem): number =>
-  sortKey(first).localeCompare(sortKey(second), undefined, { sensitivity: 'base' });
+  compareNames(sortKey(first), sortKey(second));
 
 const toListItem = ({ parent: _parent, ...asset }: AssetBranchItem): AssetListItem => asset;
 

@@ -1,5 +1,6 @@
 import type { Box3, Color, Vector3 } from 'three';
 
+import { NO_SCENE_MODEL_LOADED_MESSAGE } from '../../constants/threeD';
 import { TwinLoadPhase } from '../../enums/twinLoadPhase';
 import { TwinModelKind } from '../../enums/twinModelKind';
 import type { TwinNodeSelection, TwinSceneCamera, TwinSceneContent } from '../../types/scene';
@@ -12,7 +13,9 @@ import type {
   TwinModelPort,
   TwinViewerPort,
   ViewerOffset,
+  ViewerPick,
 } from '../../types/twinViewer';
+import { toError } from '../toError';
 
 import { isBoxFramed } from './isBoxFramed';
 import { topCenter } from './topCenter';
@@ -29,12 +32,8 @@ export type TwinRuntimeOptions = {
 const VISIBLE = 'visible';
 const FULFILLED = 'fulfilled';
 const REJECTED = 'rejected';
-const NO_MODEL_LOADED = 'No model of the scene could be loaded.';
 const HIDDEN = 'hidden';
 const FOCUS_SETTLE_FRAMES = 2;
-
-const toError = (error: unknown): Error =>
-  error instanceof Error ? error : new Error(String(error));
 
 export class TwinRuntime {
   private readonly viewer: TwinViewerPort;
@@ -60,7 +59,7 @@ export class TwinRuntime {
   private isGhosted = false;
   private selection?: TwinNodeSelection;
   private selectedBox?: Box3;
-  private clickedPoint?: { revisionId: number; treeIndex: number; point: Vector3 };
+  private clickedPoint?: ViewerPick;
   private selectionPoint?: Vector3;
   private loadToken = 0;
   private selectToken = 0;
@@ -143,7 +142,9 @@ export class TwinRuntime {
       if (loaded.length === 0) {
         const failure = results.find((result) => result.status === REJECTED);
 
-        throw failure?.status === REJECTED ? failure.reason : new Error(NO_MODEL_LOADED);
+        throw failure?.status === REJECTED
+          ? failure.reason
+          : new Error(NO_SCENE_MODEL_LOADED_MESSAGE);
       }
 
       this.models = new Map(loaded.map((model) => [model.revisionId, model]));

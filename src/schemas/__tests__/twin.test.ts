@@ -3,22 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   CadNodePropertiesSchema,
   DescribablePropertiesSchema,
-  InstanceReferenceSchema,
   LinkedAssetPropertiesSchema,
 } from '../twin';
 
 const REVISION = { space: 'cdf_cdm_3d', externalId: 'cog_3d_revision_11' };
 const OBJECT = { space: 'energy_instances', externalId: 'object-60' };
-
-describe('InstanceReferenceSchema', () => {
-  it('keeps only the space and external id', () => {
-    expect(InstanceReferenceSchema.parse({ ...OBJECT, version: 3 })).toEqual(OBJECT);
-  });
-
-  it('refuses a reference without an external id', () => {
-    expect(InstanceReferenceSchema.safeParse({ space: OBJECT.space }).success).toBe(false);
-  });
-});
 
 describe('CadNodePropertiesSchema', () => {
   it('reads the node id from its text reference and keeps each revision at its position', () => {
@@ -49,6 +38,10 @@ describe('CadNodePropertiesSchema', () => {
 });
 
 describe('DescribablePropertiesSchema', () => {
+  it('reads a name that is not text as none', () => {
+    expect(DescribablePropertiesSchema.parse({ name: 42 }).name).toBeNull();
+  });
+
   it('keeps the text tags and aliases and reads a blank name as none', () => {
     const properties = DescribablePropertiesSchema.parse({
       name: '   ',
@@ -57,7 +50,7 @@ describe('DescribablePropertiesSchema', () => {
       aliases: 'pump',
     });
 
-    expect(properties).toEqual({ name: undefined, description: '', tags: ['P-201A'], aliases: [] });
+    expect(properties).toEqual({ name: null, description: '', tags: ['P-201A'], aliases: [] });
   });
 
   it('refuses properties that are not a record', () => {

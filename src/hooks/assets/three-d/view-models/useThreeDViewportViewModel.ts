@@ -4,6 +4,7 @@ import { DOCUMENT_CLASS_ATTRIBUTE } from '../../../../constants/threeD';
 import { TwinLoadPhase } from '../../../../enums/twinLoadPhase';
 import { placeAnchoredCallout, readViewerInsets } from '../../../../lib/placeAnchoredCallout';
 import { readSceneBackground } from '../../../../lib/sceneBackground';
+import { toError } from '../../../../lib/toError';
 import { TwinRuntime } from '../../../../lib/twin/twinRuntime';
 import type { TwinNodeSelection, TwinSceneContent } from '../../../../types/scene';
 import type { TwinPick } from '../../../../types/twin';
@@ -84,8 +85,7 @@ export function useThreeDViewportViewModel({
         setRuntime(runtimeInUse);
       })
       .catch((error: unknown) => {
-        if (!isCancelled)
-          setRendererError(error instanceof Error ? error : new Error(String(error)));
+        if (!isCancelled) setRendererError(toError(error));
       });
 
     return () => {

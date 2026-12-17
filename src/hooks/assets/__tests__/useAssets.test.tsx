@@ -46,7 +46,7 @@ describe(useAssets.name, () => {
     });
 
     await waitFor(() => expect(result.current.data).toEqual(page));
-    expect(mockContext.listAssets).toHaveBeenCalledWith('current-cursor');
+    expect(mockContext.listAssets).toHaveBeenCalledWith({ cursor: 'current-cursor' });
   });
 
   it('reports a failed load as an error', async () => {
@@ -90,7 +90,7 @@ describe(useAssets.name, () => {
     });
 
     await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(mockContext.listAssets).toHaveBeenCalledWith(undefined);
+    expect(mockContext.listAssets).toHaveBeenCalledWith({ cursor: undefined });
     expect(mockContext.searchAssets).not.toHaveBeenCalled();
   });
 

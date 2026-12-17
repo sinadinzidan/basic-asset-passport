@@ -8,14 +8,14 @@ import {
   CASE_TITLE_MAX_LENGTH,
 } from '../constants/cases';
 
+import { AssetIdentifierSchema } from './asset';
 import { OptionalTextSchema } from './text';
 
 const PROPERTIES = MODEL.properties.case;
 
-const InstanceReferenceSchema = z.object({
-  space: z.string().min(1),
-  externalId: z.string().min(1),
-});
+const InstanceReferenceSchema = AssetIdentifierSchema.refine(
+  ({ space, externalId }) => space !== '' && externalId !== '',
+);
 
 export const CasePropertiesSchema = z.object({
   [PROPERTIES.title]: OptionalTextSchema,

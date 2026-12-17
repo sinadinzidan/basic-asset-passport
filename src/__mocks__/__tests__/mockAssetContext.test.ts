@@ -85,7 +85,7 @@ describe(makeMockAssetContext.name, () => {
     let cursor: string | undefined;
 
     do {
-      const page = await createAssetService(client).listAssets(cursor);
+      const page = await createAssetService(client).listAssets({ cursor });
 
       externalIds.push(...page.items.map((item) => item.externalId));
       cursor = page.nextCursor ?? undefined;
@@ -817,11 +817,10 @@ describe(`${makeMockAssetContext.name} plants`, () => {
   });
 
   it('lists only the assets of a plant', async () => {
-    const page = await createAssetService(makeMockAssetContext(0)).listAssets(
-      undefined,
-      100,
-      'North Plant',
-    );
+    const page = await createAssetService(makeMockAssetContext(0)).listAssets({
+      pageSize: 100,
+      plantName: 'North Plant',
+    });
 
     expect(page.items.length).toBeGreaterThan(0);
     expect(new Set(page.items.map((asset) => asset.plantName))).toEqual(new Set(['North Plant']));
@@ -840,7 +839,9 @@ describe(`${makeMockAssetContext.name} plants`, () => {
 
 describe(`${makeMockAssetContext.name} hierarchy`, () => {
   it('lists only the top-level assets', async () => {
-    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets(undefined, 100);
+    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets({
+      pageSize: 100,
+    });
 
     expect(page.items.map((asset) => asset.externalId)).toEqual([
       'FLOC-1001',
@@ -853,17 +854,18 @@ describe(`${makeMockAssetContext.name} hierarchy`, () => {
   });
 
   it('lists only the top-level assets of a plant', async () => {
-    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets(
-      undefined,
-      100,
-      'North Plant',
-    );
+    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets({
+      pageSize: 100,
+      plantName: 'North Plant',
+    });
 
     expect(page.items.map((asset) => asset.externalId)).toEqual(['FLOC-1001', 'FLOC-1004']);
   });
 
   it('counts the children of each top-level asset', async () => {
-    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets(undefined, 100);
+    const page = await createAssetService(makeMockAssetContext(0)).listRootAssets({
+      pageSize: 100,
+    });
 
     expect(page.items.map((asset) => asset.childCount)).toEqual([1, 1, 1, 1, 1, 1]);
   });
@@ -1062,7 +1064,7 @@ async function listEveryAsset(client: AssetContextType) {
   let cursor: string | undefined;
 
   do {
-    const page = await createAssetService(client).listAssets(cursor);
+    const page = await createAssetService(client).listAssets({ cursor });
 
     assets.push(...page.items);
     cursor = page.nextCursor ?? undefined;

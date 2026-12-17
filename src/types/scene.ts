@@ -24,4 +24,6 @@ export type TwinSceneContext = { assets: TwinSceneAsset[]; mappings: TwinSceneMa
 
 export type TwinNodeSelection = { revisionId: number; nodeId: number };
 
+export type TwinTreeIndexLocation = { revisionId: number; treeIndex: number };
+
 export type TwinSceneContent = Pick<TwinScene, 'models' | 'camera'>;

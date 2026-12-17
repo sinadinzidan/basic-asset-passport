@@ -1,3 +1,7 @@
+import { CaseRangePreset } from '../enums/caseRangePreset';
+
+import { MS_PER_DAY } from './time';
+
 export const CASE_EXTERNAL_ID_PREFIX = 'case-';
 
 export const CASE_QUERY_LIMIT = 100;
@@ -29,19 +33,19 @@ export const CASE_INVALID_MESSAGE = `A case needs a title of up to ${CASE_TITLE_
 export const CASE_NO_SERIES_MESSAGE = 'Show at least one series in the chart to create a case.';
 export const CASE_CREATED_MESSAGE = 'Case created.';
 
-const MS_PER_HOUR = 3_600_000;
-const HOURS_PER_DAY = 24;
-const MS_PER_DAY = HOURS_PER_DAY * MS_PER_HOUR;
 const DAYS_PER_WEEK = 7;
 const DAYS_PER_MONTH = 30;
 
-export const CASE_RANGE_DURATION_MS = {
-  LAST_DAY: MS_PER_DAY,
-  LAST_WEEK: DAYS_PER_WEEK * MS_PER_DAY,
-  LAST_MONTH: DAYS_PER_MONTH * MS_PER_DAY,
-} as const;
+export const CASE_RANGE_DURATION_MS: Record<CaseRangePreset, number> = {
+  [CaseRangePreset.LAST_DAY]: MS_PER_DAY,
+  [CaseRangePreset.LAST_WEEK]: DAYS_PER_WEEK * MS_PER_DAY,
+  [CaseRangePreset.LAST_MONTH]: DAYS_PER_MONTH * MS_PER_DAY,
+};
 
 export const CASE_PICKER_FORMAT = 'DD MMM YYYY HH:mm';
+export const CASE_TIME_LOCALE = 'en-GB';
+export const CASE_TIME_ZONE = 'UTC';
+export const CASE_TIME_ZONE_SUFFIX = ' UTC';
 
 export const CALLOUT_CASE_HINT =
   'Pick the time series and the time range the case is about, then who should look into it.';

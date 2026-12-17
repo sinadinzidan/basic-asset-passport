@@ -70,6 +70,6 @@ export function useAssetThreeDViewModel(asset: AssetInstanceDetails) {
     isGhosted,
     toggleGhost,
     resolveHover: (revisionId: number, treeIndex: number) =>
-      findSceneHoverTarget(context, revisionId, treeIndex),
+      findSceneHoverTarget(context, { revisionId, treeIndex }),
   };
 }

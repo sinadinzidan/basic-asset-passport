@@ -9,7 +9,12 @@ import {
   AgentReplyResponseSchema,
   AgentSchema,
 } from '../agent';
-import { AssetIdentifierSchema, AssetListPropertiesSchema } from '../asset';
+import {
+  AssetChildCountGroupSchema,
+  AssetIdentifierSchema,
+  AssetListPropertiesSchema,
+  AssetPlantGroupSchema,
+} from '../asset';
 import { DocumentPropertiesSchema, UploadLinkResponseSchema } from '../document';
 import { RetryAfterErrorSchema } from '../httpError';
 import { NavigationStateSchema } from '../navigation';
@@ -65,6 +70,34 @@ describe('AssetIdentifierSchema', () => {
 
   it('rejects an identifier without an external ID', () => {
     expect(AssetIdentifierSchema.safeParse({ space: 's' }).success).toBe(false);
+  });
+});
+
+describe('AssetChildCountGroupSchema', () => {
+  it('reads the parent and the count of its children', () => {
+    const group = AssetChildCountGroupSchema.parse({
+      group: { parent: { space: 's', externalId: 'x' } },
+      aggregates: [{ aggregate: 'count', property: 'externalId', value: 3 }],
+    });
+
+    expect(group.group.parent).toEqual({ space: 's', externalId: 'x' });
+    expect(group.aggregates[0].value).toBe(3);
+  });
+
+  it('rejects a group without a parent or a count', () => {
+    expect(AssetChildCountGroupSchema.safeParse({ group: {}, aggregates: [] }).success).toBe(false);
+  });
+});
+
+describe('AssetPlantGroupSchema', () => {
+  it('reads the plant name', () => {
+    expect(AssetPlantGroupSchema.parse({ group: { plantName: 'Ruwais' } })).toEqual({
+      group: { plantName: 'Ruwais' },
+    });
+  });
+
+  it.each([[''], ['   '], [7]])('rejects the plant name %j', (plantName) => {
+    expect(AssetPlantGroupSchema.safeParse({ group: { plantName } }).success).toBe(false);
   });
 });
 

@@ -358,7 +358,7 @@ describe(Assets.name, () => {
     await userEvent.click(nextButton);
 
     expect(await screen.findByText('Page 2')).toBeInTheDocument();
-    expect(assetsContext.listAssets).toHaveBeenLastCalledWith('cursor-2');
+    expect(assetsContext.listAssets).toHaveBeenLastCalledWith({ cursor: 'cursor-2' });
     expect(api.syncInternalState).toHaveBeenLastCalledWith(
       JSON.stringify({
         selectedAsset: null,
@@ -378,7 +378,7 @@ describe(Assets.name, () => {
     });
 
     expect(await screen.findByText('Page 3')).toBeInTheDocument();
-    expect(assetsContext.listAssets).toHaveBeenCalledWith('cursor-3');
+    expect(assetsContext.listAssets).toHaveBeenCalledWith({ cursor: 'cursor-3' });
   });
 
   it('goes back one page from a restored page', async () => {
@@ -398,7 +398,7 @@ describe(Assets.name, () => {
     await userEvent.click(previousButton);
 
     expect(await screen.findByText('Page 2')).toBeInTheDocument();
-    expect(assetsContext.listAssets).toHaveBeenLastCalledWith('cursor-2');
+    expect(assetsContext.listAssets).toHaveBeenLastCalledWith({ cursor: 'cursor-2' });
   });
 
   it('goes back to the first page when the search changes', async () => {
@@ -423,7 +423,7 @@ describe(Assets.name, () => {
   });
 
   it('returns to the first page when a restored page cannot be loaded', async () => {
-    vi.mocked(assetsContext.listAssets).mockImplementation((cursor) =>
+    vi.mocked(assetsContext.listAssets).mockImplementation(({ cursor } = {}) =>
       cursor ? Promise.reject(new Error('stale cursor')) : Promise.resolve(makeAssetPage()),
     );
     const initialState = JSON.stringify({

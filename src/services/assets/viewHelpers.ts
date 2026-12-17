@@ -87,8 +87,8 @@ export function isNodeInstance(item: NodeOrEdge): item is NodeInstance {
 }
 
 export function getNodeViewProperties(
-  node: NodeInstance,
+  instance: NodeOrEdge,
   view: ViewIdentity,
 ): Record<string, unknown> | undefined {
-  return node.properties?.[view.space]?.[`${view.externalId}/${view.version}`];
+  return instance.properties?.[view.space]?.[`${view.externalId}/${view.version}`];
 }

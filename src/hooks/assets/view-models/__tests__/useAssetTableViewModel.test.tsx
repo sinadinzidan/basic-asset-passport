@@ -65,7 +65,7 @@ describe(useAssetTableViewModel.name, () => {
     const { result } = renderViewModel({ assetTableCursors: ['cursor-2', 'cursor-3'] });
 
     await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(assetService.listAssets).toHaveBeenCalledWith('cursor-3');
+    expect(assetService.listAssets).toHaveBeenCalledWith({ cursor: 'cursor-3' });
     expect(result.current.pageNumber).toBe(3);
     expect(result.current.isOnLaterPage).toBe(true);
   });

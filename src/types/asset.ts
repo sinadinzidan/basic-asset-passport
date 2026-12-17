@@ -27,3 +27,13 @@ export type AssetInstanceDetails = {
 export type AssetPage = LimitedList<AssetListItem> & {
   nextCursor: string | null;
 };
+
+export type AssetPageOptions = {
+  cursor?: string;
+  pageSize?: number;
+  plantName?: string;
+};
+
+export type RootAssetPageOptions = AssetPageOptions & {
+  treeTop?: AssetIdentifier | null;
+};

@@ -43,7 +43,7 @@ describe(useAssetFeed.name, () => {
 
     await waitFor(() => expect(result.current.items).toEqual([FIRST]));
 
-    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, PAGE_SIZE, undefined, null);
+    expect(service.listRootAssets).toHaveBeenCalledWith({ pageSize: PAGE_SIZE, treeTop: null });
     expect(service.searchAssets).not.toHaveBeenCalled();
   });
 
@@ -63,7 +63,11 @@ describe(useAssetFeed.name, () => {
 
     // Assert
     await waitFor(() => expect(result.current.items).toEqual([FIRST, SECOND]));
-    expect(service.listRootAssets).toHaveBeenLastCalledWith('cursor-2', PAGE_SIZE, undefined, null);
+    expect(service.listRootAssets).toHaveBeenLastCalledWith({
+      cursor: 'cursor-2',
+      pageSize: PAGE_SIZE,
+      treeTop: null,
+    });
     expect(service.listRootAssets).toHaveBeenCalledTimes(2);
     expect(result.current.canSeeMore).toBe(false);
   });
@@ -104,7 +108,11 @@ describe(useAssetFeed.name, () => {
     );
 
     await waitFor(() => expect(result.current.items).toEqual([FIRST]));
-    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, PAGE_SIZE, 'Ruwais', null);
+    expect(service.listRootAssets).toHaveBeenCalledWith({
+      pageSize: PAGE_SIZE,
+      plantName: 'Ruwais',
+      treeTop: null,
+    });
     expect(service.findTreeTop).toHaveBeenCalledWith('Ruwais');
 
     rerender({ searchText: 'pump' });
@@ -121,7 +129,7 @@ describe(useAssetFeed.name, () => {
     });
 
     await waitFor(() => expect(result.current.items).toEqual([FIRST]));
-    expect(service.listRootAssets).toHaveBeenCalledWith(undefined, PAGE_SIZE, undefined, SITE);
+    expect(service.listRootAssets).toHaveBeenCalledWith({ pageSize: PAGE_SIZE, treeTop: SITE });
   });
 
   it('searches without finding the top of the hierarchy', async () => {
@@ -182,7 +190,11 @@ describe(useAssetFeed.name, () => {
     // Assert
     await waitFor(() => expect(result.current.items).toEqual([FIRST, SECOND]));
     expect(service.listRootAssets).toHaveBeenCalledTimes(3);
-    expect(service.listRootAssets).toHaveBeenLastCalledWith('cursor-2', PAGE_SIZE, undefined, null);
+    expect(service.listRootAssets).toHaveBeenLastCalledWith({
+      cursor: 'cursor-2',
+      pageSize: PAGE_SIZE,
+      treeTop: null,
+    });
   });
 
   it('reports a failed first read and retries it', async () => {

@@ -2,7 +2,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { AssetsView, DEFAULT_ASSETS_VIEW } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
-import { DEFAULT_NAVIGATION_STATE } from '../lib/navigationState';
+import { compactNavigationState, DEFAULT_NAVIGATION_STATE } from '../lib/navigationState';
 import type { NavigationState, NavigationStore } from '../types/navigation';
 
 type NavigationStoreOptions = {
@@ -16,43 +16,7 @@ export function createNavigationStore({
 }: NavigationStoreOptions = {}): StoreApi<NavigationStore> {
   return createStore<NavigationStore>()((set, get) => {
     function update(patch: Partial<NavigationState>): void {
-      const {
-        timeseriesChart,
-        searchQuery,
-        assetTableCursors,
-        isAssistantOpen,
-        assetsView,
-        twinScene,
-        twinRevisionId,
-        twinNodeId,
-        twinExpandedAssets,
-        isTwinGhost,
-        isTwinThreeDOnly,
-        threeDAsset,
-        twinDiagram,
-        ...rest
-      } = {
-        ...get().navigationState,
-        ...patch,
-      };
-
-      const navigationState: NavigationState = {
-        ...rest,
-        ...(searchQuery ? { searchQuery } : {}),
-        ...(timeseriesChart ? { timeseriesChart } : {}),
-        ...(assetTableCursors && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
-        ...(isAssistantOpen ? { isAssistantOpen } : {}),
-        ...(assetsView === AssetsView.THREE_D ? { assetsView } : {}),
-        ...(twinScene ? { twinScene } : {}),
-        ...(twinRevisionId !== undefined && twinNodeId !== undefined
-          ? { twinRevisionId, twinNodeId }
-          : {}),
-        ...(twinExpandedAssets && twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
-        ...(isTwinGhost ? { isTwinGhost } : {}),
-        ...(isTwinThreeDOnly ? { isTwinThreeDOnly } : {}),
-        ...(threeDAsset ? { threeDAsset } : {}),
-        ...(twinDiagram ? { twinDiagram } : {}),
-      };
+      const navigationState = compactNavigationState({ ...get().navigationState, ...patch });
 
       set({ navigationState });
       onChange?.(navigationState);

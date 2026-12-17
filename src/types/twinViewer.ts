@@ -26,6 +26,7 @@ export type ViewerOffset = { offsetX: number; offsetY: number };
 
 export type ScreenPoint = { x: number; y: number };
 export type ScreenSize = { width: number; height: number };
+export type ViewerInsets = { left: number; right: number };
 
 export type CalloutPlacer = (
   element: HTMLElement,

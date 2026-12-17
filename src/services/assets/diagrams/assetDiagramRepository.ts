@@ -16,6 +16,7 @@ import {
   DIAGRAM_QUERY_LIMIT,
   REJECTED_ANNOTATION_STATUS,
 } from '../../../constants/diagrams';
+import { inBatches } from '../../../lib/inBatches';
 import { getInstanceKey } from '../../../lib/instanceKey';
 import {
   DiagramAnnotationPropertiesSchema,
@@ -28,6 +29,7 @@ import type {
   DiagramDrawing,
   DiagramPages,
 } from '../../../types/assetDiagram';
+import { toAssetReference } from '../assetFilter';
 import { getNodeViewProperties, isNodeInstance } from '../viewHelpers';
 
 export interface AssetDiagramRepository {
@@ -67,7 +69,7 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
     if (assets.length === 0) return [];
 
     const edges = await this.queryAnnotations({
-      in: { property: [...CDM.edgeEndNodeProperty], values: assets.map(toIdentifier) },
+      in: { property: [...CDM.edgeEndNodeProperty], values: assets.map(toAssetReference) },
     });
 
     const pagesByFile = new Map<string, { file: AssetIdentifier; pages: Set<number> }>();
@@ -77,7 +79,7 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
 
       if (!box) continue;
 
-      const file = toIdentifier(edge.startNode);
+      const file = toAssetReference(edge.startNode);
       const entry = pagesByFile.get(getInstanceKey(file)) ?? { file, pages: new Set<number>() };
 
       entry.pages.add(box.page);
@@ -107,7 +109,7 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
 
   loadDiagram = async (file: AssetIdentifier): Promise<DiagramDrawing> => {
     const edges = await this.queryAnnotations({
-      equals: { property: [...CDM.edgeStartNodeProperty], value: toIdentifier(file) },
+      equals: { property: [...CDM.edgeStartNodeProperty], value: toAssetReference(file) },
     });
 
     return {
@@ -151,13 +153,11 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
   private async readFileNames(files: AssetIdentifier[]): Promise<Map<string, string>> {
     const names = new Map<string, string>();
 
-    for (let start = 0; start < files.length; start += DIAGRAM_QUERY_LIMIT) {
-      const batch = files.slice(start, start + DIAGRAM_QUERY_LIMIT);
-
+    for (const batch of inBatches(files, DIAGRAM_QUERY_LIMIT)) {
       const response = await this.client.instances.query({
         with: {
           [FILE_RESULT]: {
-            nodes: { filter: { instanceReferences: batch.map(toIdentifier) } },
+            nodes: { filter: { instanceReferences: batch.map(toAssetReference) } },
             limit: batch.length,
           },
         },
@@ -193,15 +193,9 @@ function isAssetLink(edge: EdgeDefinition): boolean {
   return edge.type.externalId.toLowerCase().includes(ASSET_LINK_TYPE_PART);
 }
 
-function toIdentifier({ space, externalId }: AssetIdentifier): AssetIdentifier {
-  return { space, externalId };
-}
-
 function toDiagramBox(edge: EdgeDefinition): DiagramBox | null {
   const properties = DiagramAnnotationPropertiesSchema.parse(
-    edge.properties?.[ANNOTATION_VIEW.space]?.[
-      `${ANNOTATION_VIEW.externalId}/${ANNOTATION_VIEW.version}`
-    ] ?? {},
+    getNodeViewProperties(edge, ANNOTATION_VIEW) ?? {},
   );
 
   if (properties.status === REJECTED_ANNOTATION_STATUS) return null;
@@ -224,7 +218,7 @@ function toDiagramBox(edge: EdgeDefinition): DiagramBox | null {
     y: Math.min(startNodeYMin, startNodeYMax),
     width: Math.abs(startNodeXMax - startNodeXMin),
     height: Math.abs(startNodeYMax - startNodeYMin),
-    asset: toIdentifier(edge.endNode),
+    asset: toAssetReference(edge.endNode),
     text: properties.startNodeText,
   };
 }

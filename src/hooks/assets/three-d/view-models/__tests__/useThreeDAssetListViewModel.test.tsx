@@ -159,12 +159,10 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
 
-    expect(service.listRootAssets).toHaveBeenCalledWith(
-      undefined,
-      ASSET_LIST_PAGE_SIZE,
-      undefined,
-      null,
-    );
+    expect(service.listRootAssets).toHaveBeenCalledWith({
+      pageSize: ASSET_LIST_PAGE_SIZE,
+      treeTop: null,
+    });
     expect(result.current.canSeeMore).toBe(true);
   });
 
@@ -182,12 +180,11 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     // Assert
     await waitFor(() => expect(result.current.assets).toEqual([PUMP, VALVE]));
-    expect(service.listRootAssets).toHaveBeenLastCalledWith(
-      'cursor-2',
-      ASSET_LIST_PAGE_SIZE,
-      undefined,
-      null,
-    );
+    expect(service.listRootAssets).toHaveBeenLastCalledWith({
+      cursor: 'cursor-2',
+      pageSize: ASSET_LIST_PAGE_SIZE,
+      treeTop: null,
+    });
   });
 
   it('searches with the register search and saves a new one', async () => {
@@ -207,12 +204,11 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
     expect(result.current.isPlantShown).toBe(false);
-    expect(service.listRootAssets).toHaveBeenCalledWith(
-      undefined,
-      ASSET_LIST_PAGE_SIZE,
-      'Ruwais',
-      null,
-    );
+    expect(service.listRootAssets).toHaveBeenCalledWith({
+      pageSize: ASSET_LIST_PAGE_SIZE,
+      plantName: 'Ruwais',
+      treeTop: null,
+    });
   });
 
   it('waits for the plants before it reads the assets of the scene', () => {
@@ -229,12 +225,10 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
     expect(result.current.isPlantShown).toBe(true);
-    expect(service.listRootAssets).toHaveBeenCalledWith(
-      undefined,
-      ASSET_LIST_PAGE_SIZE,
-      undefined,
-      null,
-    );
+    expect(service.listRootAssets).toHaveBeenCalledWith({
+      pageSize: ASSET_LIST_PAGE_SIZE,
+      treeTop: null,
+    });
   });
 
   it('lists every asset when the plants cannot be read', async () => {
@@ -244,12 +238,10 @@ describe(useThreeDAssetListViewModel.name, () => {
 
     await waitFor(() => expect(result.current.assets).toEqual([PUMP]));
     expect(result.current.isPlantShown).toBe(true);
-    expect(service.listRootAssets).toHaveBeenCalledWith(
-      undefined,
-      ASSET_LIST_PAGE_SIZE,
-      undefined,
-      null,
-    );
+    expect(service.listRootAssets).toHaveBeenCalledWith({
+      pageSize: ASSET_LIST_PAGE_SIZE,
+      treeTop: null,
+    });
   });
 
   it('shows the top-level assets as a tree and search matches as a flat list', async () => {

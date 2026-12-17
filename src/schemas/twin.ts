@@ -1,30 +1,28 @@
 import { z } from 'zod';
 
+import { AssetIdentifierSchema } from './asset';
 import { listOfKnown } from './list';
+import { OptionalTextSchema } from './text';
 
-const hasText = (text: string): boolean => text.trim().length > 0;
-
-const OptionalTextSchema = z.string().refine(hasText).optional().catch(undefined);
-
-export const InstanceReferenceSchema = z.object({ space: z.string(), externalId: z.string() });
+const NameSchema = OptionalTextSchema.catch(null);
 
 export const CadNodePropertiesSchema = z.object({
-  object3D: InstanceReferenceSchema,
+  object3D: AssetIdentifierSchema,
   cadNodeReference: z.coerce.number().int(),
-  revisions: z.array(InstanceReferenceSchema.optional().catch(undefined)).catch([]),
+  revisions: z.array(AssetIdentifierSchema.optional().catch(undefined)).catch([]),
   treeIndexes: listOfKnown(z.number()),
   subTreeSizes: listOfKnown(z.number()),
 });
 
 export const DescribablePropertiesSchema = z.object({
-  name: OptionalTextSchema,
+  name: NameSchema,
   description: z.string().optional().catch(undefined),
   tags: listOfKnown(z.string()),
   aliases: listOfKnown(z.string()),
 });
 
 export const LinkedAssetPropertiesSchema = DescribablePropertiesSchema.extend({
-  object3D: InstanceReferenceSchema,
+  object3D: AssetIdentifierSchema,
 });
 
 export type DescribableProperties = z.infer<typeof DescribablePropertiesSchema>;
@@ -34,7 +32,7 @@ const OptionalCoordinateSchema = z.number().optional().catch(undefined);
 
 export const ScenePropertiesSchema = z
   .object({
-    name: OptionalTextSchema,
+    name: NameSchema,
     cameraTranslationX: CoordinateSchema,
     cameraTranslationY: CoordinateSchema,
     cameraTranslationZ: CoordinateSchema,
@@ -46,6 +44,7 @@ export const ScenePropertiesSchema = z
     cameraTargetZ: OptionalCoordinateSchema,
   })
   .catch({
+    name: null,
     cameraTranslationX: 0,
     cameraTranslationY: 0,
     cameraTranslationZ: 0,

@@ -57,7 +57,7 @@ export function useThreeDViewModel() {
   const isLoadingAssets =
     scenesState.isPending || (sceneModels.length > 0 && contextState.isPending);
 
-  const pickedAsset = findSelectedAsset(assets, twinRevisionId, twinNodeId);
+  const pickedAsset = findSelectedAsset(assets, { revisionId: twinRevisionId, nodeId: twinNodeId });
   const pickedModel = sceneModels.find((model) => model.revisionId === pickedAsset?.revisionId);
 
   const pickedPassportAsset = usePassportAsset(pickedAsset);
@@ -84,9 +84,7 @@ export function useThreeDViewModel() {
   }
 
   function selectNode(pick: TwinPick | undefined): void {
-    selectAsset(
-      pick === undefined ? undefined : findSceneAsset(context, pick.revisionId, pick.treeIndex),
-    );
+    selectAsset(pick === undefined ? undefined : findSceneAsset(context, pick));
   }
 
   function selectScene(key: string): void {
@@ -129,7 +127,7 @@ export function useThreeDViewModel() {
     selectedNode: toNodeSelection(pickedAsset),
     selectNode,
     resolveHover: (revisionId: number, treeIndex: number) =>
-      findSceneHoverTarget(context, revisionId, treeIndex),
+      findSceneHoverTarget(context, { revisionId, treeIndex }),
 
     assets,
     assetCount: assets.length,

@@ -1,9 +1,11 @@
 import { MODEL } from '../../../config/model';
-import { compactTag } from '../../../lib/twin/twinRules';
+import { SINGLE_ROW_LIMIT } from '../../../constants/cdfApi';
+import { compactTag } from '../../../lib/compactTag';
 import type { AssetIdentifier } from '../../../types/asset';
 import type { AssetContextType } from '../../../types/assetContext';
 import type { PassportAssetReference } from '../../../types/passportAsset';
 import { createAssetService, type AssetService } from '../asset';
+import { matchNode, toAssetReference } from '../assetFilter';
 import { findAssetPassportView, isNodeInstance, toViewReference } from '../viewHelpers';
 
 export interface PassportAssetLookupService {
@@ -39,13 +41,12 @@ class CdfPassportAssetLookupService implements PassportAssetLookupService {
         .some((candidate) => wanted.includes(candidate)),
     );
 
-    return match ? { space: match.space, externalId: match.externalId } : null;
+    return match ? toAssetReference(match) : null;
   };
 
-  private async findSameInstance({
-    space,
-    externalId,
-  }: AssetIdentifier): Promise<AssetIdentifier | null> {
+  private async findSameInstance(
+    assetIdentifier: AssetIdentifier,
+  ): Promise<AssetIdentifier | null> {
     const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
     const viewReference = toViewReference(assetView);
 
@@ -54,14 +55,10 @@ class CdfPassportAssetLookupService implements PassportAssetLookupService {
         asset: {
           nodes: {
             filter: {
-              and: [
-                { equals: { property: ['node', 'space'], value: space } },
-                { equals: { property: ['node', 'externalId'], value: externalId } },
-                { hasData: [viewReference] },
-              ],
+              and: [...matchNode(assetIdentifier), { hasData: [viewReference] }],
             },
           },
-          limit: 1,
+          limit: SINGLE_ROW_LIMIT,
         },
       },
       select: {
@@ -71,7 +68,7 @@ class CdfPassportAssetLookupService implements PassportAssetLookupService {
 
     const node = (response.items.asset ?? []).find(isNodeInstance);
 
-    return node ? { space: node.space, externalId: node.externalId } : null;
+    return node ? toAssetReference(node) : null;
   }
 }
 

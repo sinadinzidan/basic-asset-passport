@@ -1,12 +1,6 @@
-import type { CogniteClient } from '@cognite/sdk';
 import { createContext, useContext } from 'react';
 
-import type { AssetDiagramRepository } from '../../../services/assets/diagrams/assetDiagramRepository';
-
-export type DiagramContextType = {
-  repository: AssetDiagramRepository;
-  fileClient?: CogniteClient;
-};
+import type { DiagramContextType } from '../../../types/assetDiagram';
 
 export const DiagramContext = createContext<DiagramContextType | null>(null);
 

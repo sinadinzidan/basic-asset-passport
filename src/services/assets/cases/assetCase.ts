@@ -4,6 +4,8 @@ import { INSTANCE_TYPE_NODE } from '../../../constants/cdfApi';
 import { CaseStatus, isCaseStatus } from '../../../enums/caseStatus';
 import { normalizeNewAssetCase } from '../../../lib/caseInput';
 import { getRequestLimit, toLimitedList } from '../../../lib/limitedList';
+import { readProfileAuthor } from '../../../lib/readProfileAuthor';
+import { readTimeMs } from '../../../lib/readTimeMs';
 import { CasePropertiesSchema } from '../../../schemas/case';
 import type { AssetIdentifier } from '../../../types/asset';
 import type { AssetContextType } from '../../../types/assetContext';
@@ -100,7 +102,7 @@ class CdfAssetCaseService implements AssetCaseService {
   ): Promise<void> => {
     const newCase = normalizeNewAssetCase(input);
     const caseView = await findAssetPassportView(this.client, MODEL.views.case);
-    const author = await readAuthor(this.client);
+    const author = await readProfileAuthor(this.client);
 
     await this.client.instances.upsert({
       items: [
@@ -116,7 +118,10 @@ class CdfAssetCaseService implements AssetCaseService {
                 [PROPERTIES.description]: newCase.description,
                 [PROPERTIES.status]: CaseStatus.OPEN,
                 [PROPERTIES.assignee]: newCase.assignee,
-                ...(author ?? {}),
+                ...(author && {
+                  [PROPERTIES.createdBy]: author.name,
+                  [PROPERTIES.createdById]: author.userIdentifier,
+                }),
                 [PROPERTIES.createdAt]: new Date(this.deps.now()).toISOString(),
                 [PROPERTIES.rangeStart]: new Date(newCase.rangeStart).toISOString(),
                 [PROPERTIES.rangeEnd]: new Date(newCase.rangeEnd).toISOString(),
@@ -164,23 +169,4 @@ function toAssetCase(node: NodeInstance, view: ViewIdentity): AssetCase {
     rangeEnd: readTimeMs(properties[PROPERTIES.rangeEnd]),
     timeseries: properties[PROPERTIES.timeseries],
   };
-}
-
-function readTimeMs(timestamp: string | null): number | null {
-  const timeMs = timestamp === null ? Number.NaN : Date.parse(timestamp);
-
-  return Number.isNaN(timeMs) ? null : timeMs;
-}
-
-async function readAuthor(client: AssetContextType): Promise<Record<string, string> | null> {
-  try {
-    const profile = await client.profiles.me();
-    const name = profile.displayName?.trim() || profile.email?.trim();
-
-    return name
-      ? { [PROPERTIES.createdBy]: name, [PROPERTIES.createdById]: profile.userIdentifier }
-      : null;
-  } catch {
-    return null;
-  }
 }

@@ -154,7 +154,7 @@ describe(AssetTable.name, () => {
     renderTable({ assetTableCursors: ['cursor-2', 'cursor-3'] });
 
     expect(await screen.findByText('Page 3')).toBeInTheDocument();
-    expect(mockContext.listAssets).toHaveBeenLastCalledWith('cursor-3');
+    expect(mockContext.listAssets).toHaveBeenLastCalledWith({ cursor: 'cursor-3' });
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Previous page' })).toBeEnabled(),
     );
@@ -164,7 +164,7 @@ describe(AssetTable.name, () => {
     renderTable();
 
     expect(await screen.findByText('Page 1')).toBeInTheDocument();
-    expect(mockContext.listAssets).toHaveBeenLastCalledWith(undefined);
+    expect(mockContext.listAssets).toHaveBeenLastCalledWith({ cursor: undefined });
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
   });
 
