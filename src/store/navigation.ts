@@ -2,10 +2,8 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { AssetsView, DEFAULT_ASSETS_VIEW } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
-import { TwinCanvas } from '../enums/twinCanvas';
-import { getInstanceKey } from '../lib/instanceKey';
 import { DEFAULT_NAVIGATION_STATE } from '../lib/navigationState';
-import type { NavigationState, NavigationStore, TwinCanvasDiagram } from '../types/navigation';
+import type { NavigationState, NavigationStore } from '../types/navigation';
 
 type NavigationStoreOptions = {
   initialState?: NavigationState;
@@ -30,8 +28,6 @@ export function createNavigationStore({
         twinExpandedAssets,
         isTwinGhost,
         isTwinThreeDOnly,
-        twinCanvas,
-        twinCanvasDiagrams,
         threeDAsset,
         twinDiagram,
         ...rest
@@ -54,8 +50,6 @@ export function createNavigationStore({
         ...(twinExpandedAssets && twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
         ...(isTwinGhost ? { isTwinGhost } : {}),
         ...(isTwinThreeDOnly ? { isTwinThreeDOnly } : {}),
-        ...(twinCanvas === TwinCanvas.PID ? { twinCanvas } : {}),
-        ...(twinCanvasDiagrams && twinCanvasDiagrams.length > 0 ? { twinCanvasDiagrams } : {}),
         ...(threeDAsset ? { threeDAsset } : {}),
         ...(twinDiagram ? { twinDiagram } : {}),
       };
@@ -160,26 +154,6 @@ export function createNavigationStore({
 
           update({ isTwinThreeDOnly: isThreeDOnly });
         },
-        changeTwinCanvas: (twinCanvas) => {
-          if (twinCanvas === (get().navigationState.twinCanvas ?? TwinCanvas.THREE_D)) return;
-
-          update({ twinCanvas });
-        },
-        addTwinCanvasDiagrams: (diagrams) => {
-          const current = get().navigationState.twinCanvasDiagrams ?? [];
-          const next = mergeCanvasDiagrams(current, diagrams);
-
-          if (JSON.stringify(next) === JSON.stringify(current)) return;
-
-          update({ twinCanvasDiagrams: next });
-        },
-        removeTwinCanvasDiagram: (diagram) =>
-          update({
-            twinCanvasDiagrams: (get().navigationState.twinCanvasDiagrams ?? []).filter(
-              (known) => getInstanceKey(known) !== getInstanceKey(diagram),
-            ),
-          }),
-        clearTwinCanvasDiagrams: () => update({ twinCanvasDiagrams: undefined }),
         showAssetInThreeD: (assetIdentifier) =>
           update({
             selectedAsset: null,
@@ -211,24 +185,4 @@ export function createNavigationStore({
       },
     };
   });
-}
-
-function mergeCanvasDiagrams(
-  current: TwinCanvasDiagram[],
-  added: TwinCanvasDiagram[],
-): TwinCanvasDiagram[] {
-  const merged = new Map(current.map((diagram) => [getInstanceKey(diagram), diagram]));
-
-  added.forEach((diagram) => {
-    const key = getInstanceKey(diagram);
-    const known = merged.get(key);
-
-    const pages = [...new Set([...(known?.pages ?? []), ...diagram.pages])].sort(
-      (left, right) => left - right,
-    );
-
-    merged.set(key, { space: diagram.space, externalId: diagram.externalId, pages });
-  });
-
-  return [...merged.values()];
 }

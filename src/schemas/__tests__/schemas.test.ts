@@ -235,8 +235,6 @@ describe('NavigationStateSchema', () => {
       twinExpandedAssets: ['s:FLOC-1'],
       isTwinGhost: true,
       isTwinThreeDOnly: true,
-      twinCanvas: 'PID',
-      twinCanvasDiagrams: [{ space: 'f', externalId: 'PID-1', pages: [1, 2] }],
       threeDAsset: { space: 's', externalId: 'y' },
     };
 
@@ -259,8 +257,6 @@ describe('NavigationStateSchema', () => {
         twinExpandedAssets: ['s:FLOC-1', ''],
         isTwinGhost: 'yes',
         isTwinThreeDOnly: 'yes',
-        twinCanvas: 'NOPE',
-        twinCanvasDiagrams: [{ space: 'f', externalId: 'PID-1', pages: [] }],
         threeDAsset: 'x',
       }),
     ).toEqual({
@@ -270,7 +266,6 @@ describe('NavigationStateSchema', () => {
       assetTableCursors: [],
       twinScene: '',
       twinExpandedAssets: [],
-      twinCanvasDiagrams: [],
     });
   });
 

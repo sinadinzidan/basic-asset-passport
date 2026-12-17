@@ -127,17 +127,18 @@ describe(createAssetDiagramRepository.name, () => {
     });
 
     it('reads the drawing names 1,000 at a time', async () => {
-      const drawings = Array.from({ length: 1001 }, (_value, index) => ({
-        file: { space: 'file-space', externalId: `PID-${index}` },
-        pages: [1],
-      }));
+      const annotations = Array.from({ length: 1001 }, (_value, index) =>
+        makeAnnotation(`a${index}`, { space: 'file-space', externalId: `PID-${index}` }, ASSET),
+      );
 
-      query.mockResolvedValue(makeQueryResponse({ files: [] }));
+      query
+        .mockResolvedValueOnce(makeQueryResponse({ annotations }))
+        .mockResolvedValue(makeQueryResponse({ files: [] }));
 
-      const diagrams = await createAssetDiagramRepository(client).nameDiagrams(drawings);
+      const diagrams = await createAssetDiagramRepository(client).findAssetDiagrams([ASSET]);
 
-      expect(query).toHaveBeenCalledTimes(2);
-      expect(query.mock.calls[1]?.[0].with.files).toMatchObject({ limit: 1 });
+      expect(query).toHaveBeenCalledTimes(3);
+      expect(query.mock.calls[2]?.[0].with.files).toMatchObject({ limit: 1 });
       expect(diagrams).toHaveLength(1001);
     });
 

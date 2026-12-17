@@ -158,32 +158,6 @@ describe(TwinRuntime.name, () => {
     expect(viewer.fitToBox).toHaveBeenLastCalledWith(NODE_BOX);
   });
 
-  it('zooms to an asset picked while the viewer is hidden once it shows again', async () => {
-    // Arrange
-    const runtime = new TwinRuntime(options);
-
-    await runtime.load(SCENE);
-    const tick = vi.mocked(frames.request).mock.calls[0][0];
-
-    tick(16);
-    tick(32);
-    vi.mocked(viewer.viewportSize).mockReturnValue({ width: 0, height: 0 });
-    tick(48);
-
-    // Act
-    await runtime.selectNode(SELECTION);
-    const zoomedWhileHidden = vi.mocked(viewer.fitToBox).mock.calls.length;
-
-    vi.mocked(viewer.viewportSize).mockReturnValue(VIEWPORT);
-    tick(64);
-    tick(80);
-
-    // Assert
-    expect(zoomedWhileHidden).toBe(0);
-    expect(viewer.fitToBox).toHaveBeenCalledTimes(1);
-    expect(viewer.fitToBox).toHaveBeenCalledWith(NODE_BOX);
-  });
-
   it('says a scene with no model is not supported', async () => {
     await new TwinRuntime(options).load({ models: [] });
 

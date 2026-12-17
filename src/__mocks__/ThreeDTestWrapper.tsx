@@ -17,14 +17,12 @@ import { UseAssetFeedContext, type AssetFeedService } from '../hooks/assets/useA
 import { UseChildAssetsContext } from '../hooks/assets/useChildAssets';
 import { UsePlantNamesContext } from '../hooks/assets/usePlantNames';
 import { NavigationStoreContext } from '../hooks/general/useNavigationState';
-import { getInstanceKey } from '../lib/instanceKey';
 import type { AssetDetailsService } from '../services/assets/assetDetails';
 import type { AssetDiagramRepository } from '../services/assets/diagrams/assetDiagramRepository';
 import type { PassportAssetLookupService } from '../services/assets/three-d/passportAssetLookup';
 import type { SceneRepository } from '../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../services/assets/three-d/threeDModelRepository';
 import type { AssetTimeseriesService } from '../services/assets/timeseries/assetTimeseries';
-import type { AssetDiagram, DiagramPages } from '../types/assetDiagram';
 import type { NavigationStore } from '../types/navigation';
 import type { ThreeDContextType } from '../types/threeDContext';
 import type { TimeseriesContextType } from '../types/timeseries';
@@ -34,6 +32,10 @@ import { makeMockClient } from './cogniteClient';
 import { makeLimitedList } from './lists';
 import { makeNavigationStore } from './navigation';
 import { makeThreeDClient, THREE_D_TEST_PROJECT } from './threeD';
+
+const NO_PLANT_NAMES = {
+  createAssetService: () => ({ listPlantNames: () => Promise.resolve([]) }),
+};
 
 export type ThreeDTestOptions = {
   client?: ThreeDContextType;
@@ -45,7 +47,6 @@ export type ThreeDTestOptions = {
   timeseriesService?: Partial<AssetTimeseriesService>;
   timeseriesClient?: TimeseriesContextType;
   diagramRepository?: Partial<AssetDiagramRepository>;
-  plantNames?: string[];
   now?: number;
   store?: StoreApi<NavigationStore>;
 };
@@ -65,7 +66,6 @@ export function makeThreeDWrapper({
     getTrends: () => Promise.resolve([]),
   },
   diagramRepository = {},
-  plantNames = [],
   now = THREE_D_TEST_NOW,
   store = makeNavigationStore(),
 }: ThreeDTestOptions = {}): ComponentType<{ children: ReactNode }> {
@@ -102,22 +102,10 @@ export function makeThreeDWrapper({
       ...timeseriesService,
     }),
   };
-  const plants = {
-    createAssetService: () => ({ listPlantNames: () => Promise.resolve(plantNames) }),
-  };
   const clock = { now: () => now };
   const diagrams = {
     repository: {
-      findAssetDiagrams: () => Promise.resolve<AssetDiagram[]>([]),
-      nameDiagrams: (found: DiagramPages[]) =>
-        Promise.resolve(
-          found.map(({ file, pages }) => ({
-            key: getInstanceKey(file),
-            file,
-            name: file.externalId,
-            pages,
-          })),
-        ),
+      findAssetDiagrams: () => Promise.resolve([]),
       loadDiagram: () => new Promise<never>(() => undefined),
       ...diagramRepository,
     },
@@ -131,7 +119,7 @@ export function makeThreeDWrapper({
             <UseAssetDetailsContext.Provider value={details}>
               <UseAssetFeedContext.Provider value={assetPages}>
                 <UseChildAssetsContext.Provider value={childAssets}>
-                  <UsePlantNamesContext.Provider value={plants}>
+                  <UsePlantNamesContext.Provider value={NO_PLANT_NAMES}>
                     <ThreeDClientContext.Provider value={client}>
                       <UseTwinScenesContext.Provider value={scenes}>
                         <UseTwinSceneContextContext.Provider value={models}>

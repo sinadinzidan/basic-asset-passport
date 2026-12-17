@@ -4,7 +4,7 @@ import { getInstanceKey } from '../lib/instanceKey';
 import type { AssetDiagramRepository } from '../services/assets/diagrams/assetDiagramRepository';
 import type { NodeInstance } from '../services/assets/viewHelpers';
 import type { AssetIdentifier } from '../types/asset';
-import type { AssetDiagram, DiagramBox, DiagramDrawing, DiagramPages } from '../types/assetDiagram';
+import type { AssetDiagram, DiagramBox, DiagramDrawing } from '../types/assetDiagram';
 
 import { MOCK_ASSETS, MOCK_RMDM_VIEW_SPACE, MOCK_VIEW_VERSION } from './mockAssetData';
 
@@ -52,24 +52,18 @@ type MockDrawing = {
 export function makeMockDiagramRepository(): AssetDiagramRepository {
   const drawings = makeMockDrawings();
 
-  function findDiagrams(assets: AssetIdentifier[]): AssetDiagram[] {
-    const wanted = new Set(assets.map(getInstanceKey));
-
-    return drawings
-      .filter(({ drawing }) => drawing.boxes.some((box) => wanted.has(getInstanceKey(box.asset))))
-      .map(({ diagram }) => diagram);
-  }
-
   return {
-    findAssetDiagrams: (assets: AssetIdentifier[]) => Promise.resolve(findDiagrams(assets)),
-    nameDiagrams: (found: DiagramPages[]) =>
-      Promise.resolve(
-        found.flatMap(({ file }) =>
-          drawings.flatMap(({ diagram }) =>
-            diagram.key === getInstanceKey(file) ? [diagram] : [],
-          ),
-        ),
-      ),
+    findAssetDiagrams: (assets: AssetIdentifier[]) => {
+      const wanted = new Set(assets.map(getInstanceKey));
+
+      return Promise.resolve(
+        drawings
+          .filter(({ drawing }) =>
+            drawing.boxes.some((box) => wanted.has(getInstanceKey(box.asset))),
+          )
+          .map(({ diagram }) => diagram),
+      );
+    },
     loadDiagram: (file: AssetIdentifier) => {
       const match = drawings.find(({ diagram }) => diagram.key === getInstanceKey(file));
 

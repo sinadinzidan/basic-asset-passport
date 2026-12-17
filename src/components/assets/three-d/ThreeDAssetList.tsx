@@ -40,7 +40,6 @@ import { cn } from '../../../lib/utils';
 import type { AssetIdentifier, AssetListItem } from '../../../types/asset';
 import { LoadingNotice, RetryAlert, ShowMoreButton } from '../../general';
 import { AssetSearchField } from '../AssetSearchField';
-import { AddAssetDiagramsButton } from '../diagrams/AddAssetDiagramsButton';
 
 type ThreeDAssetListProps = {
   selectedAsset?: AssetIdentifier;
@@ -273,7 +272,6 @@ function ThreeDAssetNode({
             </span>
           ) : null}
         </button>
-        <AddAssetDiagramsButton asset={asset} name={name} />
       </div>
       {tree && isExpanded && tree.childrenOf ? (
         <ThreeDLocalAssetChildren

@@ -45,17 +45,9 @@ describe(MockAppContent.name, () => {
 
   it('says plainly in the 3D view that the dummy data has no 3D model', async () => {
     renderContent();
-    await userEvent.click(
-      within(await screen.findByRole('tablist', { name: 'Asset view' })).getByRole('tab', {
-        name: '3D',
-      }),
-    );
+    await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
 
-    expect(
-      within(await screen.findByRole('tablist', { name: 'Asset view' })).getByRole('tab', {
-        name: '3D',
-      }),
-    ).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('combobox', { name: 'Scene' })).toHaveTextContent(
       'Mock scene (no 3D model)',
     );
@@ -67,11 +59,7 @@ describe(MockAppContent.name, () => {
 
   it('lists the top-level dummy register assets beside the viewer', async () => {
     renderContent();
-    await userEvent.click(
-      within(await screen.findByRole('tablist', { name: 'Asset view' })).getByRole('tab', {
-        name: '3D',
-      }),
-    );
+    await userEvent.click(await screen.findByRole('tab', { name: '3D' }));
 
     expect(await screen.findByRole('button', { name: /^Cooling Water Pump 6/ })).toBeVisible();
     expect(
@@ -85,11 +73,7 @@ describe(MockAppContent.name, () => {
     const user = userEvent.setup();
 
     renderContent();
-    await user.click(
-      within(await screen.findByRole('tablist', { name: 'Asset view' })).getByRole('tab', {
-        name: '3D',
-      }),
-    );
+    await user.click(await screen.findByRole('tab', { name: '3D' }));
     await user.click(await screen.findByRole('button', { name: FIRST_ASSET_BUTTON }));
 
     const callout = await screen.findByRole('group', { name: 'CDF asset Cooling Water Pump 1' });

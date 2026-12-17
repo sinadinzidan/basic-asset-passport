@@ -12,10 +12,10 @@ import { INSTANCE_TYPE_EDGE, VIEW_SOURCE_TYPE } from '../../../constants/cdfApi'
 import {
   DIAGRAM_FIRST_PAGE,
   DIAGRAM_MAX_QUERY_PAGES,
+  DIAGRAM_NAME_LOCALE,
   DIAGRAM_QUERY_LIMIT,
   REJECTED_ANNOTATION_STATUS,
 } from '../../../constants/diagrams';
-import { compareDiagramNames } from '../../../lib/diagramNames';
 import { getInstanceKey } from '../../../lib/instanceKey';
 import {
   DiagramAnnotationPropertiesSchema,
@@ -32,7 +32,6 @@ import { getNodeViewProperties, isNodeInstance } from '../viewHelpers';
 
 export interface AssetDiagramRepository {
   findAssetDiagrams(assets: AssetIdentifier[]): Promise<AssetDiagram[]>;
-  nameDiagrams(found: DiagramPages[]): Promise<AssetDiagram[]>;
   loadDiagram(file: AssetIdentifier): Promise<DiagramDrawing>;
 }
 
@@ -56,6 +55,7 @@ const ANNOTATION_RESULT = 'annotations';
 const FILE_RESULT = 'files';
 const ASSET_LINK_TYPE_PART = 'asset';
 const ANNOTATION_PROPERTIES = Object.values(CDM.properties.diagramAnnotation);
+const DIAGRAM_NAME_COLLATOR = new Intl.Collator(DIAGRAM_NAME_LOCALE);
 
 class CdfAssetDiagramRepository implements AssetDiagramRepository {
   constructor(private readonly client: DiagramQueryClient) {}
@@ -90,7 +90,7 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
     }));
   };
 
-  nameDiagrams = async (found: DiagramPages[]): Promise<AssetDiagram[]> => {
+  private nameDiagrams = async (found: DiagramPages[]): Promise<AssetDiagram[]> => {
     if (found.length === 0) return [];
 
     const names = await this.readFileNames(found.map(({ file }) => file));
@@ -102,7 +102,7 @@ class CdfAssetDiagramRepository implements AssetDiagramRepository {
         name: names.get(getInstanceKey(file)) ?? file.externalId,
         pages,
       }))
-      .sort((first, second) => compareDiagramNames(first.name, second.name));
+      .sort((first, second) => DIAGRAM_NAME_COLLATOR.compare(first.name, second.name));
   };
 
   loadDiagram = async (file: AssetIdentifier): Promise<DiagramDrawing> => {

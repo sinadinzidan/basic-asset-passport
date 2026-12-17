@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import { AssetsView } from '../enums/assetsView';
 import { AssetTab } from '../enums/assetTab';
-import { TwinCanvas } from '../enums/twinCanvas';
 
 import { AssetIdentifierSchema } from './asset';
 
@@ -24,10 +23,6 @@ export const NavigationStateSchema = z.object({
   twinExpandedAssets: z.array(z.string().min(1)).catch([]),
   isTwinGhost: z.literal(true).optional().catch(undefined),
   isTwinThreeDOnly: z.literal(true).optional().catch(undefined),
-  twinCanvas: z.enum(TwinCanvas).optional().catch(undefined),
-  twinCanvasDiagrams: z
-    .array(AssetIdentifierSchema.extend({ pages: z.array(z.number().int().positive()).min(1) }))
-    .catch([]),
   threeDAsset: AssetIdentifierSchema.optional().catch(undefined),
   twinDiagram: AssetIdentifierSchema.extend({ page: z.number().int().positive() })
     .optional()

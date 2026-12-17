@@ -10,7 +10,6 @@ type DiagramBoxOverlayProps = {
   page: number;
   isSelectedAsset: (asset: AssetIdentifier) => boolean;
   onBoxClick: (box: DiagramBox, anchor: Element) => void;
-  shouldScrollToSelected?: boolean;
 };
 
 const SCROLL_OPTIONS: ScrollIntoViewOptions = { block: 'center', inline: 'center' };
@@ -20,15 +19,14 @@ export function DiagramBoxOverlay({
   page,
   isSelectedAsset,
   onBoxClick,
-  shouldScrollToSelected = true,
 }: DiagramBoxOverlayProps) {
   const selectedReference = useRef<HTMLButtonElement | null>(null);
   const pageBoxes = boxes.filter((box) => box.page === page);
   const firstSelectedKey = pageBoxes.find((box) => isSelectedAsset(box.asset))?.key;
 
   useEffect(() => {
-    if (shouldScrollToSelected) selectedReference.current?.scrollIntoView(SCROLL_OPTIONS);
-  }, [firstSelectedKey, page, shouldScrollToSelected]);
+    selectedReference.current?.scrollIntoView(SCROLL_OPTIONS);
+  }, [firstSelectedKey, page]);
 
   function handleClick(event: MouseEvent<HTMLButtonElement>): void {
     const box = pageBoxes.find((candidate) => candidate.key === event.currentTarget.dataset.key);

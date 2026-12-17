@@ -19,7 +19,6 @@ import {
 } from '../../../../__mocks__/threeD';
 import { makeThreeDWrapper, type ThreeDTestOptions } from '../../../../__mocks__/ThreeDTestWrapper';
 import { AssetsView } from '../../../../enums/assetsView';
-import { TwinCanvas } from '../../../../enums/twinCanvas';
 import type { AssetDetailsService } from '../../../../services/assets/assetDetails';
 import type { SceneRepository } from '../../../../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../../../../services/assets/three-d/threeDModelRepository';
@@ -81,49 +80,8 @@ describe(ThreeDView.name, () => {
     renderView();
 
     expect(await screen.findByRole('heading', { name: 'Asset register' })).toBeInTheDocument();
-    const assetView = within(screen.getByRole('tablist', { name: 'Asset view' }));
-
-    expect(assetView.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
-    expect(assetView.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'false');
-  });
-
-  it('switches the viewer card between the 3D and the P&ID canvas', async () => {
-    renderView();
-
-    const canvasSwitch = within(await screen.findByRole('tablist', { name: 'Viewer canvas' }));
-
-    expect(await screen.findByRole('toolbar', { name: '3D view tools' })).toBeInTheDocument();
-
-    await userEvent.click(canvasSwitch.getByRole('tab', { name: 'P&ID' }));
-
-    expect(screen.getByRole('region', { name: 'P&ID canvas' })).toBeInTheDocument();
-    expect(screen.queryByRole('toolbar', { name: '3D view tools' })).not.toBeInTheDocument();
-    expect(store.getState().navigationState.twinCanvas).toBe(TwinCanvas.PID);
-
-    await userEvent.click(canvasSwitch.getByRole('tab', { name: '3D' }));
-
-    expect(screen.queryByRole('region', { name: 'P&ID canvas' })).not.toBeInTheDocument();
-    expect(screen.getByRole('toolbar', { name: '3D view tools' })).toBeInTheDocument();
-  });
-
-  it('offers to add the P&IDs of each listed asset while the P&ID canvas is open', async () => {
-    renderView();
-
-    expect(await screen.findByRole('button', { name: /^Export pump A/ })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Add P&IDs of Export pump A to the canvas' }),
-    ).not.toBeInTheDocument();
-
-    await userEvent.click(
-      within(screen.getByRole('tablist', { name: 'Viewer canvas' })).getByRole('tab', {
-        name: 'P&ID',
-      }),
-    );
-
-    expect(
-      screen.getByRole('button', { name: 'Add P&IDs of Export pump A to the canvas' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('The P&ID canvas is empty')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'false');
   });
 
   it('puts the asset list on the side of the viewer', async () => {
