@@ -14,6 +14,7 @@ import { Box3, Color, type Vector3 } from 'three';
 
 import { LOADING_INDICATOR_OPACITY, TWIN } from '../../../constants/threeD';
 import { TwinModelKind } from '../../../enums/twinModelKind';
+import { readAlignedBoxes } from '../../../lib/twin/readAlignedBoxes';
 import { buildModelMatrix, toViewerCamera } from '../../../lib/twin/sceneTransform';
 import type { TwinSceneCamera, TwinSceneModel } from '../../../types/scene';
 import type { TwinModelReference } from '../../../types/twin';
@@ -51,6 +52,10 @@ class RevealTwinModel implements TwinModelPort {
 
   getNodeBox(treeIndex: number): Promise<Box3> {
     return this.cadModel.getBoundingBoxByTreeIndex(treeIndex);
+  }
+
+  getNodeBoxes(nodeIds: number[]): Promise<Box3[]> {
+    return readAlignedBoxes(nodeIds, (ids) => this.cadModel.getBoundingBoxesByNodeIds(ids));
   }
 
   async getSubtreeRange(treeIndex: number): Promise<TreeIndexRange> {

@@ -17,6 +17,7 @@ import {
   ASSET_TREE_MAX_DEPTH,
 } from '../../constants/assets';
 import { COUNT_PROPERTY, INSTANCE_TYPE_NODE, SINGLE_ROW_LIMIT } from '../../constants/cdfApi';
+import { isHighCriticality } from '../../lib/assetCriticality';
 import { compactTag } from '../../lib/compactTag';
 import { inBatches } from '../../lib/inBatches';
 import { getInstanceKey } from '../../lib/instanceKey';
@@ -60,6 +61,11 @@ export interface AssetService {
     labels?: string[],
     plantName?: string,
   ): Promise<AssetBranchItem[]>;
+  listHighCriticalityAssets(
+    assets: AssetIdentifier[],
+    labels?: string[],
+    plantName?: string,
+  ): Promise<AssetListItem[]>;
 }
 
 class CdfAssetService implements AssetService {
@@ -193,6 +199,20 @@ class CdfAssetService implements AssetService {
     }
 
     return [...found.values()];
+  };
+
+  listHighCriticalityAssets = async (
+    assets: AssetIdentifier[],
+    labels: string[] = [],
+    plantName?: string,
+  ): Promise<AssetListItem[]> => {
+    const assetView = await findAssetPassportView(this.client, MODEL.views.asset);
+    const byReference = await this.readAssetsByReference(assetView, uniqueAssets(assets));
+    const byLabel = await this.readAssetsByLabel(assetView, labels, plantName);
+
+    return uniqueAssets([...byReference, ...byLabel]).filter(({ abcIndicatorName }) =>
+      isHighCriticality(abcIndicatorName),
+    );
   };
 
   private readAssetsByReference = async (
@@ -392,7 +412,7 @@ function toBranchItems(nodes: NodeOrEdge[], assetView: ViewDefinition): AssetBra
   }));
 }
 
-function uniqueAssets(assets: AssetIdentifier[]): AssetIdentifier[] {
+function uniqueAssets<Asset extends AssetIdentifier>(assets: Asset[]): Asset[] {
   return [...new Map(assets.map((asset) => [getInstanceKey(asset), asset])).values()];
 }
 

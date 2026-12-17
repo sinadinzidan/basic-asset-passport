@@ -212,6 +212,69 @@ describe(useThreeDViewportViewModel.name, () => {
     expect(runtime.dispose).toHaveBeenCalled();
   });
 
+  it('hands the runtime the criticality pins and the layer that holds them', async () => {
+    // Arrange
+    const runtime = makeRuntime();
+    const deps: UseThreeDViewportViewModelContextType = {
+      createTwinRuntime: vi.fn(() => runtime),
+      createMutationObserver: vi.fn(() => ({ observe: vi.fn(), disconnect: vi.fn() })),
+    };
+    const pins = [{ key: '1:2', revisionId: 1, nodeId: 2 }];
+    const layer = document.createElement('div');
+    const ThreeDWrapper = makeThreeDWrapper({ client: makeThreeDClient(viewer) });
+    const { result } = renderHook(
+      () =>
+        useThreeDViewportViewModel({
+          isGhosted: false,
+          hasCallout: false,
+          criticalityPins: pins,
+        }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <ThreeDWrapper>
+            <UseThreeDViewportViewModelContext.Provider value={deps}>
+              {children}
+            </UseThreeDViewportViewModelContext.Provider>
+          </ThreeDWrapper>
+        ),
+      },
+    );
+
+    // Act
+    act(() => result.current.setContainerElement(document.createElement('div')));
+    act(() => result.current.setCriticalityLayerElement(layer));
+
+    // Assert
+    await waitFor(() => expect(runtime.setCriticalityPins).toHaveBeenCalledWith(pins));
+    expect(runtime.setCriticalityLayer).toHaveBeenLastCalledWith(layer);
+  });
+
+  it('hands the runtime no pins when there are none to show', async () => {
+    const runtime = makeRuntime();
+    const deps: UseThreeDViewportViewModelContextType = {
+      createTwinRuntime: vi.fn(() => runtime),
+      createMutationObserver: vi.fn(() => ({ observe: vi.fn(), disconnect: vi.fn() })),
+    };
+    const ThreeDWrapper = makeThreeDWrapper({ client: makeThreeDClient(viewer) });
+    const { result } = renderHook(
+      () => useThreeDViewportViewModel({ isGhosted: false, hasCallout: false }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <ThreeDWrapper>
+            <UseThreeDViewportViewModelContext.Provider value={deps}>
+              {children}
+            </UseThreeDViewportViewModelContext.Provider>
+          </ThreeDWrapper>
+        ),
+      },
+    );
+
+    act(() => result.current.setContainerElement(document.createElement('div')));
+
+    await waitFor(() => expect(runtime.setCriticalityPins).toHaveBeenCalledWith([]));
+    expect(runtime.setCriticalityLayer).toHaveBeenLastCalledWith(undefined);
+  });
+
   function renderViewport(
     props: Partial<Parameters<typeof useThreeDViewportViewModel>[0]> = {},
     client = makeThreeDClient(viewer),
@@ -237,6 +300,8 @@ function makeRuntime() {
     setCallout: vi.fn(),
     setHoverResolver: vi.fn(),
     setHoverLabel: vi.fn(),
+    setCriticalityLayer: vi.fn(),
+    setCriticalityPins: vi.fn(),
     setBackground: vi.fn(),
     focusSelection: vi.fn(),
     focusModel: vi.fn(),

@@ -118,6 +118,11 @@ export function createNavigationStore({
 
           update({ isTwinThreeDOnly: isThreeDOnly });
         },
+        changeTwinCriticalityHidden: (isHidden) => {
+          if (isHidden === Boolean(get().navigationState.isTwinCriticalityHidden)) return;
+
+          update({ isTwinCriticalityHidden: isHidden });
+        },
         showAssetInThreeD: (assetIdentifier) =>
           update({
             selectedAsset: null,

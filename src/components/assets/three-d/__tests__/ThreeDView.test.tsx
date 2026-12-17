@@ -19,6 +19,7 @@ import {
 } from '../../../../__mocks__/threeD';
 import { makeThreeDWrapper, type ThreeDTestOptions } from '../../../../__mocks__/ThreeDTestWrapper';
 import { AssetsView } from '../../../../enums/assetsView';
+import type { SceneCriticalityService } from '../../../../hooks/assets/three-d/useSceneCriticalityPins';
 import type { AssetDetailsService } from '../../../../services/assets/assetDetails';
 import type { SceneRepository } from '../../../../services/assets/three-d/sceneRepository';
 import type { ThreeDModelRepository } from '../../../../services/assets/three-d/threeDModelRepository';
@@ -31,6 +32,7 @@ describe(ThreeDView.name, () => {
   let sceneRepository: SceneRepository;
   let modelRepository: ThreeDModelRepository;
   let assetDetailsService: AssetDetailsService;
+  let criticalityService: SceneCriticalityService;
   let store: StoreApi<NavigationStore>;
 
   beforeEach(() => {
@@ -61,6 +63,7 @@ describe(ThreeDView.name, () => {
         Promise.resolve(makeInstanceDetails({ externalId: 'P-201A', properties: [] })),
       ),
     };
+    criticalityService = { listHighCriticalityAssets: vi.fn(() => Promise.resolve([])) };
     store = makeNavigationStore({ assetsView: AssetsView.THREE_D });
   });
 
@@ -300,6 +303,68 @@ describe(ThreeDView.name, () => {
     expect(await screen.findByText('1 model · 1 asset')).toBeInTheDocument();
   });
 
+  describe('criticality pins', () => {
+    const PIN_NAME = 'Open Export pump A, A - High criticality';
+
+    beforeEach(() => {
+      vi.mocked(criticalityService.listHighCriticalityAssets).mockResolvedValue([REGISTER_PUMP]);
+    });
+
+    it('pins the high-criticality assets of the scene when the view opens', async () => {
+      renderView();
+
+      const pin = await screen.findByRole('button', { name: PIN_NAME });
+
+      expect(pin).toHaveTextContent('Export pump A');
+      expect(screen.getByRole('button', { name: /Criticality/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('picks the asset of a clicked pin and opens its callout instead of the pin', async () => {
+      renderView();
+
+      await userEvent.click(await screen.findByRole('button', { name: PIN_NAME }));
+
+      expect(await screen.findByRole('group', { name: 'CDF asset P-201A' })).toBeInTheDocument();
+      expect(store.getState().navigationState).toMatchObject({
+        twinRevisionId: 111,
+        twinNodeId: 61,
+      });
+      expect(screen.queryByRole('button', { name: PIN_NAME })).not.toBeInTheDocument();
+    });
+
+    it('hides the pins from the toolbar and keeps that in the shared state', async () => {
+      renderView();
+
+      await screen.findByRole('button', { name: PIN_NAME });
+      await userEvent.click(screen.getByRole('button', { name: /Criticality/ }));
+
+      expect(screen.queryByRole('button', { name: PIN_NAME })).not.toBeInTheDocument();
+      expect(store.getState().navigationState.isTwinCriticalityHidden).toBe(true);
+    });
+
+    it('says the pins could not be read, in a corner of the viewer, and retries', async () => {
+      vi.mocked(criticalityService.listHighCriticalityAssets)
+        .mockRejectedValueOnce(new Error('429 Too Many Requests'))
+        .mockResolvedValue([REGISTER_PUMP]);
+
+      renderView();
+
+      const title = await screen.findByText('Criticality pins unavailable');
+      const notice = title.closest<HTMLElement>('[data-twin-notice]');
+
+      expect(notice).not.toBeNull();
+      expect(screen.getByRole('toolbar', { name: '3D view tools' })).toBeInTheDocument();
+
+      if (notice) await userEvent.click(within(notice).getByRole('button', { name: 'Retry' }));
+
+      expect(await screen.findByRole('button', { name: PIN_NAME })).toBeInTheDocument();
+      expect(screen.queryByText('Criticality pins unavailable')).not.toBeInTheDocument();
+    });
+  });
+
   function renderView(
     passportAssetLookup: ThreeDTestOptions['passportAssetLookup'] = {},
     timeseriesService: ThreeDTestOptions['timeseriesService'] = {},
@@ -312,6 +377,7 @@ describe(ThreeDView.name, () => {
         assetDetailsService,
         passportAssetLookup,
         timeseriesService,
+        criticalityService,
         assetFeedService: {
           listRootAssets: () => Promise.resolve(makeAssetPage([REGISTER_PUMP])),
         },

@@ -5,6 +5,10 @@ import type { StoreApi } from 'zustand';
 
 import { DiagramContext } from '../hooks/assets/diagrams/useDiagramContext';
 import { UsePassportAssetContext } from '../hooks/assets/three-d/usePassportAsset';
+import {
+  UseSceneCriticalityPinsContext,
+  type SceneCriticalityService,
+} from '../hooks/assets/three-d/useSceneCriticalityPins';
 import { ThreeDClientContext } from '../hooks/assets/three-d/useThreeDClient';
 import { UseTwinSceneContextContext } from '../hooks/assets/three-d/useTwinSceneContext';
 import { UseTwinScenesContext } from '../hooks/assets/three-d/useTwinScenes';
@@ -47,6 +51,7 @@ export type ThreeDTestOptions = {
   timeseriesService?: Partial<AssetTimeseriesService>;
   timeseriesClient?: TimeseriesContextType;
   diagramRepository?: Partial<AssetDiagramRepository>;
+  criticalityService?: Partial<SceneCriticalityService>;
   now?: number;
   store?: StoreApi<NavigationStore>;
 };
@@ -66,6 +71,7 @@ export function makeThreeDWrapper({
     getTrends: () => Promise.resolve([]),
   },
   diagramRepository = {},
+  criticalityService = {},
   now = THREE_D_TEST_NOW,
   store = makeNavigationStore(),
 }: ThreeDTestOptions = {}): ComponentType<{ children: ReactNode }> {
@@ -102,6 +108,12 @@ export function makeThreeDWrapper({
       ...timeseriesService,
     }),
   };
+  const criticality = {
+    createAssetService: (): SceneCriticalityService => ({
+      listHighCriticalityAssets: () => Promise.resolve([]),
+      ...criticalityService,
+    }),
+  };
   const clock = { now: () => now };
   const diagrams = {
     repository: {
@@ -120,23 +132,25 @@ export function makeThreeDWrapper({
               <UseAssetFeedContext.Provider value={assetPages}>
                 <UseChildAssetsContext.Provider value={childAssets}>
                   <UsePlantNamesContext.Provider value={NO_PLANT_NAMES}>
-                    <ThreeDClientContext.Provider value={client}>
-                      <UseTwinScenesContext.Provider value={scenes}>
-                        <UseTwinSceneContextContext.Provider value={models}>
-                          <UsePassportAssetContext.Provider value={lookups}>
-                            <UseAssetTimeseriesContext.Provider value={series}>
-                              <TimeseriesClientContext.Provider value={timeseriesClient}>
-                                <UseTimeseriesTrendsContext.Provider value={clock}>
-                                  <DiagramContext.Provider value={diagrams}>
-                                    <TooltipProvider>{children}</TooltipProvider>
-                                  </DiagramContext.Provider>
-                                </UseTimeseriesTrendsContext.Provider>
-                              </TimeseriesClientContext.Provider>
-                            </UseAssetTimeseriesContext.Provider>
-                          </UsePassportAssetContext.Provider>
-                        </UseTwinSceneContextContext.Provider>
-                      </UseTwinScenesContext.Provider>
-                    </ThreeDClientContext.Provider>
+                    <UseSceneCriticalityPinsContext.Provider value={criticality}>
+                      <ThreeDClientContext.Provider value={client}>
+                        <UseTwinScenesContext.Provider value={scenes}>
+                          <UseTwinSceneContextContext.Provider value={models}>
+                            <UsePassportAssetContext.Provider value={lookups}>
+                              <UseAssetTimeseriesContext.Provider value={series}>
+                                <TimeseriesClientContext.Provider value={timeseriesClient}>
+                                  <UseTimeseriesTrendsContext.Provider value={clock}>
+                                    <DiagramContext.Provider value={diagrams}>
+                                      <TooltipProvider>{children}</TooltipProvider>
+                                    </DiagramContext.Provider>
+                                  </UseTimeseriesTrendsContext.Provider>
+                                </TimeseriesClientContext.Provider>
+                              </UseAssetTimeseriesContext.Provider>
+                            </UsePassportAssetContext.Provider>
+                          </UseTwinSceneContextContext.Provider>
+                        </UseTwinScenesContext.Provider>
+                      </ThreeDClientContext.Provider>
+                    </UseSceneCriticalityPinsContext.Provider>
                   </UsePlantNamesContext.Provider>
                 </UseChildAssetsContext.Provider>
               </UseAssetFeedContext.Provider>

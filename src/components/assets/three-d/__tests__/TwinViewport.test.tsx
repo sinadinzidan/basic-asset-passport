@@ -8,6 +8,7 @@ import { buildFakeTwinViewer } from '../../../../__mocks__/fakeTwinViewer';
 import { makeThreeDClient } from '../../../../__mocks__/threeD';
 import { makeThreeDWrapper } from '../../../../__mocks__/ThreeDTestWrapper';
 import { TwinModelKind } from '../../../../enums/twinModelKind';
+import type { CriticalityPin, TwinCriticalityControls } from '../../../../types/twin';
 import type { TwinViewerPort } from '../../../../types/twinViewer';
 import { TwinViewport } from '../TwinViewport';
 
@@ -239,6 +240,85 @@ describe(TwinViewport.name, () => {
     expect(label).toHaveAttribute('aria-hidden');
   });
 
+  describe('criticality pins', () => {
+    it('pins the high-criticality assets over the model, as buttons named after the asset', async () => {
+      // Arrange
+      const pins = [buildPin(1, 'Feed pump'), buildPin(2, 'Inlet separator')];
+
+      vi.mocked(viewer.projectToScreen).mockImplementation((point) => ({
+        x: point.x / 10,
+        y: 0.5,
+      }));
+
+      // Act
+      renderViewport({ criticality: buildCriticality({ pins }) });
+
+      // Assert
+      const feedPump = await screen.findByRole('button', {
+        name: 'Open Feed pump, A - High criticality',
+      });
+
+      expect(
+        screen.getByRole('button', { name: 'Open Inlet separator, A - High criticality' }),
+      ).toBeInTheDocument();
+      expect(within(feedPump).getByText('A - High criticality')).toBeInTheDocument();
+      expect(feedPump.style.transform).toBe('translate(120px, 300px)');
+    });
+
+    it('picks the asset of a clicked pin', async () => {
+      const onPick = vi.fn();
+      const pin = buildPin(1, 'Feed pump');
+
+      renderViewport({ criticality: buildCriticality({ pins: [pin], onPick }) });
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Open Feed pump, A - High criticality' }),
+      );
+
+      expect(onPick).toHaveBeenCalledWith(pin);
+    });
+
+    it('switches the pins from a pressed toolbar button', async () => {
+      const onToggle = vi.fn();
+
+      renderViewport({ criticality: buildCriticality({ onToggle }) });
+
+      const toggle = await screen.findByRole('button', { name: /Criticality/ });
+
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+      await userEvent.click(toggle);
+
+      expect(onToggle).toHaveBeenCalledOnce();
+    });
+
+    it('shows the toolbar button as not pressed while the pins are hidden', async () => {
+      renderViewport({ criticality: buildCriticality({ isShown: false }) });
+
+      expect(await screen.findByRole('button', { name: /Criticality/ })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+    });
+
+    it('has no criticality button or pins without criticality controls', async () => {
+      const { container } = renderViewport();
+
+      await screen.findByRole('toolbar');
+
+      expect(screen.queryByRole('button', { name: /Criticality/ })).not.toBeInTheDocument();
+      expect(container.querySelector('[data-twin-criticality-pins]')).toBeNull();
+    });
+
+    it('shows a notice in a corner of the viewer', async () => {
+      renderViewport({ notice: <p>Pins unavailable</p> });
+
+      const notice = await screen.findByText('Pins unavailable');
+
+      expect(notice.closest('[data-twin-notice]')).not.toBeNull();
+    });
+  });
+
   it('disposes the viewer on unmount', async () => {
     const { unmount } = renderViewport();
 
@@ -285,5 +365,29 @@ function buildProps(
     onToggleGhost: vi.fn(),
     onPick: vi.fn(),
     ...extra,
+  };
+}
+
+function buildPin(nodeId: number, name: string): CriticalityPin {
+  return {
+    key: `${MODEL.revisionId}:${nodeId}`,
+    assetKey: `reg:FLOC-${nodeId}`,
+    revisionId: MODEL.revisionId,
+    nodeId,
+    treeIndex: nodeId,
+    name,
+    criticality: 'A - High criticality',
+  };
+}
+
+function buildCriticality(
+  overrides: Partial<TwinCriticalityControls> = {},
+): TwinCriticalityControls {
+  return {
+    pins: [],
+    isShown: true,
+    onToggle: vi.fn(),
+    onPick: vi.fn(),
+    ...overrides,
   };
 }

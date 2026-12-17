@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { MODEL } from '../../../../config/model';
 import { FindAssetStatus } from '../../../../enums/findAssetStatus';
@@ -12,20 +12,37 @@ import {
 } from '../../../../lib/twin/sceneRules';
 import type { AssetIdentifier } from '../../../../types/asset';
 import type { SceneAssetKeys, TwinSceneAsset } from '../../../../types/scene';
-import type { TwinPick } from '../../../../types/twin';
+import type { CriticalityPin, TwinPick } from '../../../../types/twin';
 import { useNavigationState } from '../../../general/useNavigationState';
 import { useAssetDetails } from '../../useAssetDetails';
 import { usePassportAsset } from '../usePassportAsset';
+import { useSceneCriticalityPins } from '../useSceneCriticalityPins';
+import { useScenePlant } from '../useScenePlant';
 import { useTwinSceneState } from '../useTwinSceneState';
+
+const NO_CRITICALITY_PINS: CriticalityPin[] = [];
 
 export function useThreeDViewModel() {
   const twinRevisionId = useNavigationState((store) => store.navigationState.twinRevisionId);
   const twinNodeId = useNavigationState((store) => store.navigationState.twinNodeId);
   const threeDAsset = useNavigationState((store) => store.navigationState.threeDAsset);
-  const { changeTwinPick, resolveThreeDAsset, selectAsset } = useNavigationState(
-    (store) => store.actions,
+  const isCriticalityShown = useNavigationState(
+    (store) => !store.navigationState.isTwinCriticalityHidden,
   );
+  const { changeTwinPick, resolveThreeDAsset, selectAsset, changeTwinCriticalityHidden } =
+    useNavigationState((store) => store.actions);
   const sceneState = useTwinSceneState();
+  const scenePlant = useScenePlant(sceneState.scene?.name);
+  const criticality = useSceneCriticalityPins({
+    sceneKey: sceneState.scene?.key,
+    assets: sceneState.context.assets,
+    plantName: scenePlant.plantName,
+    isEnabled:
+      isCriticalityShown &&
+      !sceneState.isLoadingAssets &&
+      !sceneState.hasAssetsFailed &&
+      !scenePlant.isPending,
+  });
   const pickedPassportAsset = usePassportAsset(
     findSelectedAsset(sceneState.context.assets, {
       revisionId: twinRevisionId,
@@ -58,6 +75,16 @@ export function useThreeDViewModel() {
       : undefined;
   const matchedRevisionId = pendingMatch?.revisionId;
   const matchedNodeId = pendingMatch?.nodeId;
+  const criticalityPins = useMemo(
+    () =>
+      isCriticalityShown
+        ? (criticality.data ?? []).filter(
+            (pin) =>
+              pin.revisionId !== pickedAsset?.revisionId || pin.nodeId !== pickedAsset.nodeId,
+          )
+        : NO_CRITICALITY_PINS,
+    [isCriticalityShown, criticality.data, pickedAsset],
+  );
   const hasSceneView = sceneState.scene !== undefined && !sceneState.isSceneModelListEmpty;
   const finding = getFinding({
     asset: threeDAsset,
@@ -73,6 +100,14 @@ export function useThreeDViewModel() {
 
   function pickNode(pick: TwinPick | undefined): void {
     pickAsset(pick === undefined ? undefined : findSceneAsset(context, pick));
+  }
+
+  function pickCriticalityPin(pin: CriticalityPin): void {
+    changeTwinPick({ revisionId: pin.revisionId, nodeId: pin.nodeId });
+  }
+
+  function toggleCriticality(): void {
+    changeTwinCriticalityHidden(isCriticalityShown);
   }
 
   function closeCallout(): void {
@@ -110,6 +145,13 @@ export function useThreeDViewModel() {
     selectedNode: toNodeSelection(pickedAsset),
     pickNode,
     resolveHover: sceneState.resolveHover,
+    isCriticalityShown,
+    toggleCriticality,
+    criticalityPins,
+    pickCriticalityPin,
+    criticalityError: isCriticalityShown ? (criticality.error ?? undefined) : undefined,
+    retryCriticality: criticality.retry,
+    isRetryingCriticality: criticality.isFetching,
     assets,
     assetCount: assets.length,
     isLoadingAssets: sceneState.isLoadingAssets,

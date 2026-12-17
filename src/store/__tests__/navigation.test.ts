@@ -480,6 +480,24 @@ describe(createNavigationStore.name, () => {
     expect(store.getState().navigationState).not.toHaveProperty('isTwinThreeDOnly');
   });
 
+  it('hides the criticality pins and leaves the flag out when they are shown again', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinCriticalityHidden(true);
+    expect(store.getState().navigationState.isTwinCriticalityHidden).toBe(true);
+
+    store.getState().actions.changeTwinCriticalityHidden(false);
+    expect(store.getState().navigationState).not.toHaveProperty('isTwinCriticalityHidden');
+  });
+
+  it('does not report the criticality pins when they are already as asked', () => {
+    const store = makeStore();
+
+    store.getState().actions.changeTwinCriticalityHidden(false);
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('does not report X-ray when it is already as asked', () => {
     const store = makeStore();
 

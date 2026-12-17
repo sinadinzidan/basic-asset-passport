@@ -12,7 +12,7 @@ import {
   type TwinRuntimeOptions,
 } from '../../../../lib/twin/twinRuntime';
 import type { TwinNodeSelection, TwinSceneContent } from '../../../../types/scene';
-import type { TwinPick } from '../../../../types/twin';
+import type { CriticalityPinAnchor, TwinPick } from '../../../../types/twin';
 import type { HoverResolver } from '../../../../types/twinViewer';
 import { useThreeDClient } from '../useThreeDClient';
 
@@ -24,6 +24,8 @@ type ViewportRuntime = Pick<
   | 'setCallout'
   | 'setHoverResolver'
   | 'setHoverLabel'
+  | 'setCriticalityLayer'
+  | 'setCriticalityPins'
   | 'setBackground'
   | 'focusSelection'
   | 'focusModel'
@@ -51,7 +53,10 @@ type UseThreeDViewportViewModelProps = {
   hasCallout: boolean;
   onPick?: (pick: TwinPick | undefined) => void;
   resolveHover?: HoverResolver;
+  criticalityPins?: CriticalityPinAnchor[];
 };
+
+const NO_CRITICALITY_PINS: CriticalityPinAnchor[] = [];
 
 export function useThreeDViewportViewModel({
   scene,
@@ -60,6 +65,7 @@ export function useThreeDViewportViewModel({
   hasCallout,
   onPick,
   resolveHover,
+  criticalityPins = NO_CRITICALITY_PINS,
 }: UseThreeDViewportViewModelProps) {
   const { createTwinRuntime, createMutationObserver } = useContext(
     UseThreeDViewportViewModelContext,
@@ -69,6 +75,7 @@ export function useThreeDViewportViewModel({
   const [containerElement, setContainerElement] = useState<HTMLElement | null>(null);
   const [calloutElement, setCalloutElement] = useState<HTMLElement | null>(null);
   const [hoverLabelElement, setHoverLabelElement] = useState<HTMLElement | null>(null);
+  const [criticalityLayerElement, setCriticalityLayerElement] = useState<HTMLElement | null>(null);
   const [runtime, setRuntime] = useState<ViewportRuntime | undefined>(undefined);
   const [phase, setPhase] = useState(TwinLoadPhase.IDLE);
   const [loadError, setLoadError] = useState<Error | undefined>(undefined);
@@ -169,10 +176,19 @@ export function useThreeDViewportViewModel({
     runtime?.setHoverLabel(hoverLabelElement ?? undefined);
   }, [runtime, hoverLabelElement]);
 
+  useEffect(() => {
+    runtime?.setCriticalityLayer(criticalityLayerElement ?? undefined);
+  }, [runtime, criticalityLayerElement]);
+
+  useEffect(() => {
+    runtime?.setCriticalityPins(criticalityPins);
+  }, [runtime, criticalityPins]);
+
   return {
     setContainerElement,
     setCalloutElement,
     setHoverLabelElement,
+    setCriticalityLayerElement,
     phase,
     isReady,
     isCalloutAnchored: isReady && hasCalloutToShow,

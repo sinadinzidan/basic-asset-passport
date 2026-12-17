@@ -1,6 +1,7 @@
 import {
   formatChildAssetCount,
   formatChildAssetsToggleLabel,
+  formatCriticalityPinLabel,
   formatFindingAssetMessage,
   formatNoAssetMatchMessage,
   formatAssetInSceneMessage,
@@ -105,5 +106,13 @@ describe(formatChildAssetCount.name, () => {
 
   it('names several child assets', () => {
     expect(formatChildAssetCount(3)).toBe('3 child assets');
+  });
+});
+
+describe(formatCriticalityPinLabel.name, () => {
+  it('names the asset and its criticality', () => {
+    expect(formatCriticalityPinLabel('Feed pump', 'A - High criticality')).toBe(
+      'Open Feed pump, A - High criticality',
+    );
   });
 });

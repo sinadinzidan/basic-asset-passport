@@ -31,6 +31,9 @@ export const formatAssetInSceneMessage = (assetName: string, sceneName: string):
 export const formatAssetNotInSceneMessage = (assetName: string, sceneName: string): string =>
   `${assetName} is not in ${sceneName}. Pick another scene.`;
 
+export const formatCriticalityPinLabel = (assetName: string, criticality: string): string =>
+  `Open ${assetName}, ${criticality}`;
+
 export const formatOpenChartLabel = (seriesName: string): string =>
   `Open ${seriesName} in the trend chart`;
 

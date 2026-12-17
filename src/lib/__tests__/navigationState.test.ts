@@ -264,6 +264,21 @@ describe(parseNavigationState.name, () => {
     expect(parseNavigationState(JSON.stringify({ isTwinGhost }))).not.toHaveProperty('isTwinGhost');
   });
 
+  it('restores hidden criticality pins', () => {
+    expect(parseNavigationState(JSON.stringify({ isTwinCriticalityHidden: true }))).toMatchObject({
+      isTwinCriticalityHidden: true,
+    });
+  });
+
+  it.each([false, 'true', 1, null])(
+    'shows the criticality pins for %j, the default',
+    (isTwinCriticalityHidden) => {
+      expect(parseNavigationState(JSON.stringify({ isTwinCriticalityHidden }))).not.toHaveProperty(
+        'isTwinCriticalityHidden',
+      );
+    },
+  );
+
   it('restores the asset waiting to be shown in 3D', () => {
     const initialState = JSON.stringify({
       assetsView: AssetsView.THREE_D,

@@ -629,6 +629,165 @@ describe('listAssetBranches', () => {
   });
 });
 
+describe('listHighCriticalityAssets', () => {
+  const HIGH = 'A - High criticality';
+  let client: CogniteClient;
+
+  beforeEach(() => {
+    client = makeOfflineSdkClient();
+  });
+
+  it('reads the 3D assets by instance reference, then the plant page by page filtered only on its name', async () => {
+    // Arrange
+    stubModelViews(client, [treeView]);
+    const scenePump = { space: 'instances', externalId: 'FLOC-2' };
+    const motor = { space: 'plant-data', externalId: 'MOTOR-1' };
+    const query = vi
+      .spyOn(client.instances, 'query')
+      .mockResolvedValueOnce(
+        makeQueryResponse({
+          assets: [makeNodeInstance(treeView, scenePump, { name: 'Pump', abcIndicatorName: HIGH })],
+        }),
+      )
+      .mockResolvedValueOnce(
+        makeQueryResponse(
+          {
+            assets: [makeNodeInstance(treeView, VALVE_STATION, { name: 'Valve' })],
+          },
+          { assets: 'cursor-2' },
+        ),
+      )
+      .mockResolvedValueOnce(
+        makeQueryResponse({
+          assets: [makeNodeInstance(treeView, motor, { name: 'Motor 1', abcIndicatorName: HIGH })],
+        }),
+      );
+
+    // Act
+    const assets = await createAssetService(client).listHighCriticalityAssets(
+      [scenePump, scenePump],
+      ['MOTOR 1'],
+      'Ruwais',
+    );
+
+    // Assert
+    expect(query).toHaveBeenCalledTimes(3);
+    expect(query.mock.calls[0]?.[0].with.assets).toEqual({
+      nodes: {
+        filter: { and: [{ hasData: [assetReference] }, { instanceReferences: [scenePump] }] },
+      },
+      limit: 1,
+    });
+    expect(query.mock.calls[1]?.[0].with.assets).toEqual({
+      nodes: {
+        filter: {
+          and: [
+            { hasData: [assetReference] },
+            { equals: { property: PLANT_PATH, value: 'Ruwais' } },
+          ],
+        },
+      },
+      limit: 1000,
+    });
+    expect(query.mock.calls[1]?.[0].select.assets?.sources?.[0]?.properties).toContain(
+      'abcIndicatorName',
+    );
+    expect(query.mock.calls[2]?.[0].cursors).toEqual({ assets: 'cursor-2' });
+    expect(
+      assets.map(({ externalId, name, abcIndicatorName }) => ({
+        externalId,
+        name,
+        abcIndicatorName,
+      })),
+    ).toEqual([
+      { externalId: 'FLOC-2', name: 'Pump', abcIndicatorName: HIGH },
+      { externalId: 'MOTOR-1', name: 'Motor 1', abcIndicatorName: HIGH },
+    ]);
+  });
+
+  it('keeps only the assets of high criticality, each once', async () => {
+    stubModelViews(client, [treeView]);
+    const medium = { space: 'instances', externalId: 'FLOC-3' };
+
+    vi.spyOn(client.instances, 'query')
+      .mockResolvedValueOnce(
+        makeQueryResponse({
+          assets: [
+            makeNodeInstance(treeView, PUMP_PARENT, { name: 'P-101', abcIndicatorName: HIGH }),
+            makeNodeInstance(treeView, medium, {
+              name: 'V-9',
+              abcIndicatorName: 'B - Medium criticality',
+            }),
+            makeNodeInstance(treeView, VALVE_STATION, { name: 'K-1' }),
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        makeQueryResponse({
+          assets: [
+            makeNodeInstance(treeView, PUMP_PARENT, { name: 'P-101', abcIndicatorName: HIGH }),
+          ],
+        }),
+      );
+
+    const assets = await createAssetService(client).listHighCriticalityAssets(
+      [PUMP_PARENT, medium, VALVE_STATION],
+      ['P-101'],
+    );
+
+    expect(assets.map((asset) => asset.externalId)).toEqual(['FLOC-1']);
+  });
+
+  it('does not read the parents of the assets', async () => {
+    stubModelViews(client, [treeView]);
+    const query = vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({
+        assets: [
+          makeNodeInstance(treeView, VALVE_STATION, {
+            name: 'Valve',
+            abcIndicatorName: HIGH,
+            parent: PUMP_PARENT,
+          }),
+        ],
+      }),
+    );
+
+    await createAssetService(client).listHighCriticalityAssets([VALVE_STATION]);
+
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not query for no 3D assets and no labels', async () => {
+    stubModelViews(client, [treeView]);
+    const query = vi.spyOn(client.instances, 'query');
+
+    await expect(createAssetService(client).listHighCriticalityAssets([], [])).resolves.toEqual([]);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('fails when CDF rejects a read', async () => {
+    stubModelViews(client, [treeView]);
+    vi.spyOn(client.instances, 'query').mockRejectedValue(new Error('429 Too Many Requests'));
+
+    await expect(
+      createAssetService(client).listHighCriticalityAssets([VALVE_STATION]),
+    ).rejects.toThrow('429 Too Many Requests');
+  });
+
+  it('fails when a criticality is not text', async () => {
+    stubModelViews(client, [treeView]);
+    vi.spyOn(client.instances, 'query').mockResolvedValue(
+      makeQueryResponse({
+        assets: [makeNodeInstance(treeView, VALVE_STATION, { abcIndicatorName: 7 })],
+      }),
+    );
+
+    await expect(
+      createAssetService(client).listHighCriticalityAssets([VALVE_STATION]),
+    ).rejects.toThrow();
+  });
+});
+
 describe('listChildAssets', () => {
   let client: CogniteClient;
 

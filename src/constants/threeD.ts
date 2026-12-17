@@ -32,6 +32,19 @@ export const CALLOUT_LAYOUT = {
   STEM_LENGTH: 28,
 } as const;
 
+export const CRITICALITY_PIN = {
+  MAX_VISIBLE: 40,
+  BOX_BATCH_SIZE: 1000,
+  SPACING_PX: 4,
+} as const;
+
+export const CRITICALITY_PIN_ATTRIBUTE = 'data-criticality-pin';
+export const CRITICALITY_PIN_STALE_TIME_MS = 300_000;
+export const CRITICALITY_PINS_LABEL = 'Criticality: pin the high-criticality assets';
+export const CRITICALITY_PINS_FAILED_TITLE = 'Criticality pins unavailable';
+export const CRITICALITY_PINS_FAILED_DESCRIPTION =
+  'The criticality of the assets in this scene could not be read.';
+
 export const NO_VIEWER_INSETS: ViewerInsets = { left: 0, right: 0 };
 
 export const THREE_D_QUERY_STALE_TIME_MS = Infinity;

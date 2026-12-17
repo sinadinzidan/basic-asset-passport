@@ -88,14 +88,37 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   the matching assets of that tree by name, functional location or plant, as a flat list. It is
   loading while the scene's 3D model is read; a failed read shows the reason and Retry; with no
   linked asset it says "No register asset is linked to the 3D model of this scene."
+- Criticality pins: when the 3D view opens, each register asset of high criticality (class A of its
+  criticality, for example "A - High criticality") that is in the open scene gets a pin over its 3D
+  object: a label with the asset's name and the same criticality pill as the asset page, above a short
+  leader line ending in a small diamond at the centre of the object. A register asset is in the scene
+  the same way as for "Only assets in 3D" (same instance as a 3D-linked asset, or a name or external ID
+  equal to a 3D asset's name, external ID or tag, ignoring case and punctuation), and the data is read
+  the same cheap way: the 3D-linked instances by instance reference (batches of 1,000), then the
+  scene's plant 1,000 assets a page by cursor filtered only on `plantName` (at most 100 pages, one
+  request at a time), matching names and criticality in the browser; no name or criticality filter is
+  sent to CDF. It is kept for 5 minutes. When several 3D objects match one asset the largest is
+  pinned, and an object gets one pin. The object boxes are read once per pin, 1,000 a request.
+  To keep the model readable at most 40 pins show at once: of the pins whose object is in front of the
+  camera and inside the view, the nearest to the camera come first, and a pin whose label would cover
+  one already placed is skipped. They are laid out again whenever the camera or the view size changes.
+  The pin of the picked asset is hidden while its callout is open. A pin is a button ("Open <name>,
+  <criticality>"), reachable with the keyboard; clicking it picks that asset exactly like clicking it in
+  the model (highlight, zoom, callout). A "Criticality" switch in the viewer's tools (next to X-ray,
+  pressed while on) shows or hides the pins; it is on by default. While the pins load nothing shows;
+  when they cannot be read, a small "Criticality pins unavailable" notice with the reason and Retry
+  sits in the bottom-left corner of the viewer and the 3D view stays usable. The asset page's 3D tab
+  has no pins.
 - Host-synced: the scene, the pick, the expanded asset rows (cleared when the scene changes), the
-  "Only assets in 3D" switch, the asset being found, X-ray, the trend chart opened from the
+  "Only assets in 3D" switch, the asset being found, X-ray, the criticality pins switch (stored only
+  when the pins are hidden), the trend chart opened from the
   callout (with its setup; it reopens once the picked asset is found in the register) and the open P&ID with its page, which a reload or a shared link reopens only
   together with the pick or the asset being found.
 - Mock mode: no 3D scene is faked. The scene "Mock scene (no 3D model)" holds the
   mock passport assets except every fifth one (FLOC-1005, 1010, 1015, 1020 and 1025), which
   shows the not-in-scene card; the viewport says "3D view unavailable"
-  with the reason, and a picked asset's callout is docked in the viewport. "Show in P&ID" uses four mock
+  with the reason, and a picked asset's callout is docked in the viewport (so no criticality pin shows;
+  every third mock asset is "A - High criticality"). "Show in P&ID" uses four mock
   drawings served by the app (`public/mock-diagrams/`): "P&ID 0001 · Utility overview" with the first four
   assets on a P&ID, and one per plant ("P&ID G307 · North Plant process" and so on) with that plant's assets.
   Every seventh asset (Gas Compressor 7, Separator Vessel 14 and Cooling Water Pump 21) is on no P&ID.

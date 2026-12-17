@@ -1,11 +1,17 @@
 import { Toolbar } from '@cognite/aura/components/toolbar';
-import { IconFocusCentered, IconGhost2, IconHome } from '@tabler/icons-react';
+import {
+  IconFocusCentered,
+  IconGhost2,
+  IconHome,
+  IconMapPinExclamation,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 
 import {
   CAD_ONLY_DESCRIPTION,
   CAD_ONLY_TITLE,
   CONNECTION_HINT,
+  CRITICALITY_PINS_LABEL,
   FIT_SCENE_LABEL,
   RENDERER_FAILED_DESCRIPTION,
   RENDERER_FAILED_TITLE,
@@ -19,11 +25,12 @@ import { LoadingNoticeVariant } from '../../../enums/loadingNoticeVariant';
 import { TwinLoadPhase } from '../../../enums/twinLoadPhase';
 import { useThreeDViewportViewModel } from '../../../hooks/assets/three-d/view-models/useThreeDViewportViewModel';
 import type { TwinNodeSelection, TwinSceneContent } from '../../../types/scene';
-import type { TwinPick } from '../../../types/twin';
+import type { TwinCriticalityControls, TwinPick } from '../../../types/twin';
 import type { HoverResolver } from '../../../types/twinViewer';
 import { EmptyStateMessage, IconActionButton, LoadingNotice, RetryAlert } from '../../general';
 
 import { CalloutAnchor } from './CalloutAnchor';
+import { TwinCriticalityPins } from './TwinCriticalityPins';
 
 type TwinViewportProps = {
   scene?: TwinSceneContent;
@@ -33,7 +40,9 @@ type TwinViewportProps = {
   onPick?: (pick: TwinPick | undefined) => void;
   callout?: ReactNode;
   overlay?: ReactNode;
+  notice?: ReactNode;
   resolveHover?: HoverResolver;
+  criticality?: TwinCriticalityControls;
 };
 
 const HOVER_LABEL_CLASSES =
@@ -49,12 +58,15 @@ export function TwinViewport({
   onPick,
   callout,
   overlay,
+  notice,
   resolveHover,
+  criticality,
 }: TwinViewportProps) {
   const {
     setContainerElement,
     setCalloutElement,
     setHoverLabelElement,
+    setCriticalityLayerElement,
     phase,
     isReady,
     isCalloutAnchored,
@@ -72,6 +84,7 @@ export function TwinViewport({
     hasCallout: callout !== undefined,
     onPick,
     resolveHover,
+    criticalityPins: criticality?.pins,
   });
 
   return (
@@ -82,6 +95,14 @@ export function TwinViewport({
       <div className="absolute inset-0">
         <div ref={setContainerElement} data-twin-canvas className="size-full" />
       </div>
+
+      {isReady && criticality ? (
+        <TwinCriticalityPins
+          pins={criticality.pins}
+          layerRef={setCriticalityLayerElement}
+          onPick={criticality.onPick}
+        />
+      ) : null}
 
       {isCalloutAnchored ? (
         <div
@@ -163,7 +184,20 @@ export function TwinViewport({
             isPressed={isGhosted}
             onClick={onToggleGhost}
           />
+          {criticality ? (
+            <IconActionButton
+              label={CRITICALITY_PINS_LABEL}
+              icon={<IconMapPinExclamation aria-hidden className="size-4" />}
+              isPressed={criticality.isShown}
+              onClick={criticality.onToggle}
+            />
+          ) : null}
         </Toolbar>
+      ) : null}
+      {notice ? (
+        <div data-twin-notice className="absolute bottom-3 left-3 z-20 max-w-sm">
+          {notice}
+        </div>
       ) : null}
       {overlay ? (
         <div

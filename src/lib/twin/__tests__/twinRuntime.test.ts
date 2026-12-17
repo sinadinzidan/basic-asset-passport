@@ -502,6 +502,157 @@ describe(TwinRuntime.name, () => {
     expect(frames.request).toHaveBeenCalledTimes(3);
   });
 
+  describe('criticality pins', () => {
+    it('places each pin over the centre of its object, read once per pin in one batch', async () => {
+      // Arrange
+      const runtime = new TwinRuntime(options);
+      const layer = buildPinLayer(['10:1', '10:2']);
+
+      vi.mocked(viewer.projectToScreen).mockImplementation(projectAlongTheWidth);
+      runtime.setCriticalityLayer(layer);
+      await runtime.load(SCENE);
+
+      // Act
+      runtime.setCriticalityPins([buildPin(1), buildPin(2)]);
+      await settle();
+      runtime.setCriticalityPins([buildPin(1), buildPin(2)]);
+      await settle();
+
+      // Assert
+      expect(model.getNodeBoxes).toHaveBeenCalledOnce();
+      expect(model.getNodeBoxes).toHaveBeenCalledWith([1, 2]);
+      expect(readPin(layer, '10:1').style.visibility).toBe('visible');
+      expect(readPin(layer, '10:1').style.transform).toBe('translate(16px, 300px)');
+      expect(readPin(layer, '10:2').style.transform).toBe('translate(32px, 300px)');
+    });
+
+    it('hides the pins whose object is behind the camera or outside the view', async () => {
+      const runtime = new TwinRuntime(options);
+      const layer = buildPinLayer(['10:1', '10:200']);
+
+      vi.mocked(viewer.projectToScreen).mockImplementation((point) =>
+        point.x > 100 ? { x: 2, y: 0.5 } : undefined,
+      );
+      runtime.setCriticalityLayer(layer);
+      await runtime.load(SCENE);
+      runtime.setCriticalityPins([buildPin(1), buildPin(200)]);
+      await settle();
+
+      expect(readPin(layer, '10:1').style.visibility).toBe('hidden');
+      expect(readPin(layer, '10:200').style.visibility).toBe('hidden');
+    });
+
+    it('keeps the nearer pin when two labels would overlap', async () => {
+      // Arrange
+      const runtime = new TwinRuntime(options);
+      const layer = buildPinLayer(['10:30', '10:31'], { width: 120, height: 40 });
+
+      vi.mocked(viewer.projectToScreen).mockImplementation(projectAlongTheWidth);
+      runtime.setCriticalityLayer(layer);
+      await runtime.load(SCENE);
+
+      // Act
+      runtime.setCriticalityPins([buildPin(30), buildPin(31)]);
+      await settle();
+
+      // Assert
+      expect(readPin(layer, '10:30').style.visibility).toBe('visible');
+      expect(readPin(layer, '10:31').style.visibility).toBe('hidden');
+    });
+
+    it('moves the pins with the camera', async () => {
+      const runtime = new TwinRuntime(options);
+      const layer = buildPinLayer(['10:1']);
+
+      vi.mocked(viewer.projectToScreen).mockImplementation(projectAlongTheWidth);
+      runtime.setCriticalityLayer(layer);
+      await runtime.load(SCENE);
+      runtime.setCriticalityPins([buildPin(1)]);
+      await settle();
+
+      vi.mocked(viewer.projectToScreen).mockReturnValue({ x: 0.5, y: 0.25 });
+      viewer.moveCamera();
+
+      expect(readPin(layer, '10:1').style.transform).toBe('translate(400px, 150px)');
+    });
+
+    it('hides a pin that is no longer asked for', async () => {
+      const runtime = new TwinRuntime(options);
+      const layer = buildPinLayer(['10:1']);
+
+      vi.mocked(viewer.projectToScreen).mockImplementation(projectAlongTheWidth);
+      runtime.setCriticalityLayer(layer);
+      await runtime.load(SCENE);
+      runtime.setCriticalityPins([buildPin(1)]);
+      await settle();
+
+      runtime.setCriticalityPins([]);
+
+      expect(readPin(layer, '10:1').style.visibility).toBe('hidden');
+    });
+
+    it('shows no pin whose object box cannot be read, and does not read it again', async () => {
+      const runtime = new TwinRuntime(options);
+      const layer = buildPinLayer(['10:1']);
+
+      vi.mocked(model.getNodeBoxes).mockRejectedValue(new Error('404 Not Found'));
+      vi.mocked(viewer.projectToScreen).mockImplementation(projectAlongTheWidth);
+      runtime.setCriticalityLayer(layer);
+      await runtime.load(SCENE);
+      runtime.setCriticalityPins([buildPin(1)]);
+      await settle();
+      runtime.setCriticalityPins([buildPin(1)]);
+      await settle();
+
+      expect(readPin(layer, '10:1').style.visibility).toBe('hidden');
+      expect(model.getNodeBoxes).toHaveBeenCalledOnce();
+    });
+
+    it('waits for the model before reading the boxes of the pins', async () => {
+      const runtime = new TwinRuntime(options);
+      const layer = buildPinLayer(['10:1']);
+
+      vi.mocked(viewer.projectToScreen).mockImplementation(projectAlongTheWidth);
+      runtime.setCriticalityLayer(layer);
+      runtime.setCriticalityPins([buildPin(1)]);
+      await settle();
+
+      expect(model.getNodeBoxes).not.toHaveBeenCalled();
+
+      await runtime.load(SCENE);
+      await settle();
+
+      expect(model.getNodeBoxes).toHaveBeenCalledWith([1]);
+      expect(readPin(layer, '10:1').style.visibility).toBe('visible');
+    });
+
+    it('lays the pins out again on a frame only when the view changed', async () => {
+      // Arrange
+      const runtime = new TwinRuntime(options);
+      const layer = buildPinLayer(['10:1']);
+
+      vi.mocked(viewer.projectToScreen).mockImplementation(projectAlongTheWidth);
+      runtime.setCriticalityLayer(layer);
+      await runtime.load(SCENE);
+      runtime.setCriticalityPins([buildPin(1)]);
+      await settle();
+      const tick = vi.mocked(frames.request).mock.calls[0][0];
+
+      vi.mocked(viewer.projectToScreen).mockClear();
+
+      // Act
+      tick(16);
+      const projectedOnQuietFrame = vi.mocked(viewer.projectToScreen).mock.calls.length;
+
+      vi.mocked(viewer.viewportSize).mockReturnValue({ width: 400, height: 300 });
+      tick(32);
+
+      // Assert
+      expect(projectedOnQuietFrame).toBe(0);
+      expect(readPin(layer, '10:1').style.transform).toBe('translate(8px, 150px)');
+    });
+  });
+
   it('repaints the background when the theme changes', () => {
     const runtime = new TwinRuntime(options);
 
@@ -536,6 +687,13 @@ const buildModel = (revisionId = 10): TwinModelPort => ({
   mapTreeIndexToNodeId: vi.fn((treeIndex: number) => Promise.resolve(9000 + treeIndex)),
   mapNodeIdToTreeIndex: vi.fn((nodeId: number) => Promise.resolve(nodeId - 9000)),
   getNodeBox: vi.fn(() => Promise.resolve(NODE_BOX)),
+  getNodeBoxes: vi.fn((nodeIds: number[]) =>
+    Promise.resolve(
+      nodeIds.map(
+        (nodeId) => new Box3(new Vector3(nodeId * 2 - 1, 0, 0), new Vector3(nodeId * 2 + 1, 2, 2)),
+      ),
+    ),
+  ),
   getSubtreeRange: vi.fn((treeIndex: number) => Promise.resolve({ from: treeIndex, count: 1 })),
   setHovered: vi.fn(),
   highlight: vi.fn(() => Promise.resolve()),
@@ -601,4 +759,44 @@ const buildViewer = (model: TwinModelPort): FakeViewer => {
 
 function spreadOverHalfTheScreen(point: Vector3): { x: number; y: number } {
   return { x: point.x / 20, y: point.y / 20 };
+}
+
+function projectAlongTheWidth(point: Vector3): { x: number; y: number } {
+  return { x: point.x / 100, y: 0.5 };
+}
+
+function buildPin(nodeId: number) {
+  return { key: `10:${nodeId}`, revisionId: 10, nodeId };
+}
+
+function buildPinLayer(keys: string[], size?: { width: number; height: number }): HTMLElement {
+  const layer = document.createElement('div');
+
+  for (const key of keys) {
+    const pin = document.createElement('button');
+
+    pin.setAttribute('data-criticality-pin', key);
+
+    if (size) {
+      Object.defineProperty(pin, 'offsetWidth', { value: size.width });
+      Object.defineProperty(pin, 'offsetHeight', { value: size.height });
+    }
+
+    layer.append(pin);
+  }
+
+  return layer;
+}
+
+function readPin(layer: HTMLElement, key: string): HTMLElement {
+  const pin = layer.querySelector<HTMLElement>(`[data-criticality-pin="${key}"]`);
+
+  if (!pin) throw new Error(`No pin ${key}`);
+
+  return pin;
+}
+
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }

@@ -10,6 +10,7 @@ export interface TwinModelPort {
   mapTreeIndexToNodeId(treeIndex: number): Promise<number>;
   mapNodeIdToTreeIndex(nodeId: number): Promise<number>;
   getNodeBox(treeIndex: number): Promise<Box3>;
+  getNodeBoxes(nodeIds: number[]): Promise<Box3[]>;
   getSubtreeRange(treeIndex: number): Promise<TreeIndexRange>;
   setHovered(range: TreeIndexRange | undefined): void;
   highlight(treeIndex: number | undefined): Promise<void>;
@@ -27,6 +28,10 @@ export type ViewerOffset = { offsetX: number; offsetY: number };
 export type ScreenPoint = { x: number; y: number };
 export type ScreenSize = { width: number; height: number };
 export type ViewerInsets = { left: number; right: number };
+
+export type PinCandidate = { key: string; point: ScreenPoint; distance: number; size: ScreenSize };
+export type PlacedPin = { key: string; point: ScreenPoint };
+export type PinRectangle = { left: number; top: number; right: number; bottom: number };
 
 export type CalloutPlacer = (
   element: HTMLElement,

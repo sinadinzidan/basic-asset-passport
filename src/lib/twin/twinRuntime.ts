@@ -1,23 +1,31 @@
-import type { Box3, Color, Vector3 } from 'three';
+import { Vector3, type Box3, type Color } from 'three';
 
-import { NO_SCENE_MODEL_LOADED_MESSAGE } from '../../constants/threeD';
+import {
+  CRITICALITY_PIN,
+  CRITICALITY_PIN_ATTRIBUTE,
+  NO_SCENE_MODEL_LOADED_MESSAGE,
+} from '../../constants/threeD';
 import { TwinLoadPhase } from '../../enums/twinLoadPhase';
 import { TwinModelKind } from '../../enums/twinModelKind';
 import type { TwinNodeSelection, TwinSceneCamera, TwinSceneContent } from '../../types/scene';
-import type { TwinHoverTarget, TwinPick } from '../../types/twin';
+import type { CriticalityPinAnchor, TwinHoverTarget, TwinPick } from '../../types/twin';
 import type {
   CalloutPlacer,
   FrameScheduler,
   HoverResolver,
+  PinCandidate,
+  ScreenSize,
   TreeIndexRange,
   TwinModelPort,
   TwinViewerPort,
   ViewerOffset,
   ViewerPick,
 } from '../../types/twinViewer';
+import { inBatches } from '../inBatches';
 import { toError } from '../toError';
 
 import { isBoxFramed } from './isBoxFramed';
+import { placeCriticalityPins } from './placeCriticalityPins';
 import { topCenter } from './topCenter';
 
 export type TwinRuntimeOptions = {
@@ -34,6 +42,8 @@ const FULFILLED = 'fulfilled';
 const REJECTED = 'rejected';
 const HIDDEN = 'hidden';
 const FOCUS_SETTLE_FRAMES = 2;
+const NO_PIN_SIZE: ScreenSize = { width: 0, height: 0 };
+const PIN_SELECTOR = `[${CRITICALITY_PIN_ATTRIBUTE}]`;
 
 export class TwinRuntime {
   private readonly viewer: TwinViewerPort;
@@ -67,6 +77,14 @@ export class TwinRuntime {
   private isFocusPending = false;
   private sizedFrames = 0;
   private isDisposed = false;
+  private criticalityLayer?: HTMLElement;
+  private criticalityPins: CriticalityPinAnchor[] = [];
+  private pinElements = new Map<string, HTMLElement>();
+  private readonly pinSizes = new Map<string, ScreenSize>();
+  private readonly pinAnchors = new Map<string, Vector3 | null>();
+  private readonly pendingPinKeys = new Set<string>();
+  private pinViewport?: ScreenSize;
+  private shouldLayOutPins = true;
 
   constructor(options: TwinRuntimeOptions) {
     this.viewer = options.viewer;
@@ -80,7 +98,10 @@ export class TwinRuntime {
       void this.handleClick(offsetX, offsetY);
     });
 
-    this.unsubscribeCamera = this.viewer.onCameraChange(() => this.positionOverlays());
+    this.unsubscribeCamera = this.viewer.onCameraChange(() => {
+      this.shouldLayOutPins = true;
+      this.positionOverlays();
+    });
 
     this.unsubscribePointer = this.viewer.onPointerMove((position) =>
       this.handlePointerMove(position),
@@ -99,6 +120,19 @@ export class TwinRuntime {
   setCallout(element: HTMLElement | undefined): void {
     this.callout = element;
     this.positionCallout();
+  }
+
+  setCriticalityLayer(element: HTMLElement | undefined): void {
+    this.criticalityLayer = element;
+    this.readPinElements();
+    this.layOutPins();
+  }
+
+  setCriticalityPins(pins: CriticalityPinAnchor[]): void {
+    this.criticalityPins = pins;
+    this.readPinElements();
+    this.layOutPins();
+    void this.resolvePinAnchors();
   }
 
   async load(scene: TwinSceneContent): Promise<void> {
@@ -155,6 +189,7 @@ export class TwinRuntime {
       this.sizedFrames = 0;
       this.startFrameLoop();
       this.onPhase(TwinLoadPhase.READY);
+      void this.resolvePinAnchors();
       await this.applySelection();
     } catch (error) {
       if (!this.isStale(token)) {
@@ -226,6 +261,8 @@ export class TwinRuntime {
     this.unsubscribePointer();
     this.callout = undefined;
     this.hoverLabel = undefined;
+    this.criticalityLayer = undefined;
+    this.pinElements = new Map();
     this.unloadModels();
     this.viewer.dispose();
   }
@@ -346,12 +383,142 @@ export class TwinRuntime {
     this.pickPoint = undefined;
     this.hovered = undefined;
     this.hoverPoint = undefined;
+    this.pinAnchors.clear();
+    this.pendingPinKeys.clear();
+    this.shouldLayOutPins = true;
     this.positionOverlays();
   }
 
   private positionOverlays(): void {
     this.positionCallout();
     this.positionHoverLabel();
+    this.positionCriticalityPins();
+  }
+
+  private readPinElements(): void {
+    const elements = this.criticalityLayer
+      ? [...this.criticalityLayer.querySelectorAll<HTMLElement>(PIN_SELECTOR)]
+      : [];
+
+    this.pinElements = new Map(
+      elements.flatMap((element) => {
+        const key = element.getAttribute(CRITICALITY_PIN_ATTRIBUTE);
+
+        return key ? [[key, element] as const] : [];
+      }),
+    );
+
+    this.pinElements.forEach((element, key) => {
+      if (!this.pinSizes.has(key)) {
+        this.pinSizes.set(key, { width: element.offsetWidth, height: element.offsetHeight });
+      }
+    });
+  }
+
+  private async resolvePinAnchors(): Promise<void> {
+    const token = this.loadToken;
+    const missingByRevision = new Map<number, CriticalityPinAnchor[]>();
+
+    for (const pin of this.criticalityPins) {
+      const isMissing =
+        this.models.has(pin.revisionId) &&
+        !this.pinAnchors.has(pin.key) &&
+        !this.pendingPinKeys.has(pin.key);
+
+      if (!isMissing) continue;
+
+      this.pendingPinKeys.add(pin.key);
+
+      missingByRevision.set(pin.revisionId, [
+        ...(missingByRevision.get(pin.revisionId) ?? []),
+        pin,
+      ]);
+    }
+
+    for (const [revisionId, pins] of missingByRevision) {
+      for (const batch of inBatches(pins, CRITICALITY_PIN.BOX_BATCH_SIZE)) {
+        const boxes = await this.readNodeBoxes(revisionId, batch);
+
+        if (this.isStale(token)) return;
+
+        batch.forEach((pin, index) => {
+          this.pendingPinKeys.delete(pin.key);
+          this.pinAnchors.set(pin.key, toPinAnchor(boxes[index]));
+        });
+
+        this.layOutPins();
+      }
+    }
+  }
+
+  private async readNodeBoxes(
+    revisionId: number,
+    pins: CriticalityPinAnchor[],
+  ): Promise<(Box3 | undefined)[]> {
+    const model = this.models.get(revisionId);
+
+    try {
+      return model ? await model.getNodeBoxes(pins.map((pin) => pin.nodeId)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private layOutPins(): void {
+    this.shouldLayOutPins = true;
+    this.positionCriticalityPins();
+  }
+
+  private positionCriticalityPins(): void {
+    if (this.pinElements.size === 0) return;
+
+    const viewport = this.viewer.viewportSize();
+
+    const hasViewportChanged =
+      viewport.width !== this.pinViewport?.width || viewport.height !== this.pinViewport.height;
+
+    if (!this.shouldLayOutPins && !hasViewportChanged) return;
+
+    this.shouldLayOutPins = false;
+    this.pinViewport = viewport;
+
+    const placed = new Map(
+      placeCriticalityPins(
+        this.readPinCandidates(viewport),
+        viewport,
+        CRITICALITY_PIN.MAX_VISIBLE,
+      ).map(({ key, point }) => [key, point]),
+    );
+
+    this.pinElements.forEach((element, key) => {
+      const point = placed.get(key);
+
+      element.style.visibility = point ? VISIBLE : HIDDEN;
+
+      if (point) element.style.transform = `translate(${point.x}px, ${point.y}px)`;
+    });
+  }
+
+  private readPinCandidates(viewport: ScreenSize): PinCandidate[] {
+    if (this.models.size === 0) return [];
+
+    const cameraPosition = this.viewer.getCameraPosition();
+
+    return this.criticalityPins.flatMap((pin) => {
+      const anchor = this.pinAnchors.get(pin.key);
+      const screen = anchor ? this.viewer.projectToScreen(anchor) : undefined;
+
+      if (!anchor || !screen || !this.pinElements.has(pin.key)) return [];
+
+      return [
+        {
+          key: pin.key,
+          point: { x: screen.x * viewport.width, y: screen.y * viewport.height },
+          distance: anchor.distanceTo(cameraPosition),
+          size: this.pinSizes.get(pin.key) ?? NO_PIN_SIZE,
+        },
+      ];
+    });
   }
 
   private handlePointerMove(position: ViewerOffset | undefined): void {
@@ -513,6 +680,10 @@ export class TwinRuntime {
 
     return width > 0 && height > 0;
   }
+}
+
+function toPinAnchor(box: Box3 | undefined): Vector3 | null {
+  return box && !box.isEmpty() ? box.getCenter(new Vector3()) : null;
 }
 
 export function createTwinRuntime(options: TwinRuntimeOptions): TwinRuntime {

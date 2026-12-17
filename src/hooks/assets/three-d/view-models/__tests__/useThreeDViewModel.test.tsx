@@ -3,7 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StoreApi } from 'zustand';
 
-import { makeInstanceDetails } from '../../../../../__mocks__/assets';
+import { makeAssetListItem, makeInstanceDetails } from '../../../../../__mocks__/assets';
 import { makeNavigationStore } from '../../../../../__mocks__/navigation';
 import {
   makeTwinScene,
@@ -21,6 +21,7 @@ import type { SceneRepository } from '../../../../../services/assets/three-d/sce
 import type { ThreeDModelRepository } from '../../../../../services/assets/three-d/threeDModelRepository';
 import type { NavigationState, NavigationStore } from '../../../../../types/navigation';
 import type { TwinAsset } from '../../../../../types/twin';
+import type { SceneCriticalityService } from '../../useSceneCriticalityPins';
 import { useThreeDViewModel } from '../useThreeDViewModel';
 
 const OFFSHORE_PLATFORM = makeTwinScene({
@@ -38,6 +39,7 @@ describe(useThreeDViewModel.name, () => {
   let sceneRepository: SceneRepository;
   let modelRepository: ThreeDModelRepository;
   let assetDetailsService: AssetDetailsService;
+  let criticalityService: SceneCriticalityService;
   let store: StoreApi<NavigationStore>;
 
   beforeEach(() => {
@@ -58,6 +60,11 @@ describe(useThreeDViewModel.name, () => {
         }),
       ),
     };
+    criticalityService = {
+      listHighCriticalityAssets: vi.fn(() =>
+        Promise.resolve([makeAssetListItem({ externalId: 'FLOC-61', name: 'P-201A' })]),
+      ),
+    };
     assetDetailsService = {
       getAssetDetails: vi.fn(() =>
         Promise.resolve(
@@ -76,6 +83,7 @@ describe(useThreeDViewModel.name, () => {
       sceneRepository,
       modelRepository,
       assetDetailsService,
+      criticalityService,
       passportAssetLookup: {
         findPassportAsset: () => Promise.resolve({ space: 'reg', externalId: 'A-60' }),
       },
@@ -394,6 +402,99 @@ describe(useThreeDViewModel.name, () => {
     act(() => result.current.toggleGhost());
     expect(result.current.isGhosted).toBe(false);
     expect(store.getState().navigationState).not.toHaveProperty('isTwinGhost');
+  });
+
+  describe('criticality pins', () => {
+    it('pins the high-criticality assets of the scene by default', async () => {
+      // Arrange
+      const { result } = renderViewModel();
+
+      // Act
+      await waitFor(() => expect(result.current.criticalityPins).toHaveLength(1));
+
+      // Assert
+      expect(result.current.isCriticalityShown).toBe(true);
+      expect(result.current.criticalityPins[0]).toMatchObject({
+        key: '111:61',
+        revisionId: 111,
+        nodeId: 61,
+        name: 'P-201A',
+        criticality: 'A - High criticality',
+      });
+      expect(criticalityService.listHighCriticalityAssets).toHaveBeenCalledOnce();
+    });
+
+    it('shows no pins and reads nothing while the pins are hidden', async () => {
+      const { result } = renderViewModel({ isTwinCriticalityHidden: true });
+
+      await waitFor(() => expect(result.current.assetCount).toBe(6));
+
+      expect(result.current.isCriticalityShown).toBe(false);
+      expect(result.current.criticalityPins).toEqual([]);
+      expect(criticalityService.listHighCriticalityAssets).not.toHaveBeenCalled();
+    });
+
+    it('hides and shows the pins and saves only the hidden state', async () => {
+      const { result } = renderViewModel();
+
+      await waitFor(() => expect(result.current.criticalityPins).toHaveLength(1));
+
+      act(() => result.current.toggleCriticality());
+      expect(result.current.isCriticalityShown).toBe(false);
+      expect(result.current.criticalityPins).toEqual([]);
+      expect(store.getState().navigationState.isTwinCriticalityHidden).toBe(true);
+
+      act(() => result.current.toggleCriticality());
+      expect(result.current.isCriticalityShown).toBe(true);
+      expect(store.getState().navigationState).not.toHaveProperty('isTwinCriticalityHidden');
+    });
+
+    it('picks the asset of a pin, like a click on it in the model, and hides its pin', async () => {
+      // Arrange
+      const { result } = renderViewModel();
+
+      await waitFor(() => expect(result.current.criticalityPins).toHaveLength(1));
+
+      // Act
+      act(() => result.current.pickCriticalityPin(result.current.criticalityPins[0]));
+
+      // Assert
+      expect(store.getState().navigationState).toMatchObject({
+        twinRevisionId: 111,
+        twinNodeId: 61,
+      });
+      expect(result.current.pickedAsset?.name).toBe('P-201A');
+      expect(result.current.criticalityPins).toEqual([]);
+    });
+
+    it('reports pins that cannot be read and retries them', async () => {
+      vi.mocked(criticalityService.listHighCriticalityAssets)
+        .mockRejectedValueOnce(new Error('429 Too Many Requests'))
+        .mockResolvedValue([makeAssetListItem({ externalId: 'FLOC-61', name: 'P-201A' })]);
+      const { result } = renderViewModel();
+
+      await waitFor(() =>
+        expect(result.current.criticalityError?.message).toBe('429 Too Many Requests'),
+      );
+      expect(result.current.criticalityPins).toEqual([]);
+
+      act(() => result.current.retryCriticality());
+
+      await waitFor(() => expect(result.current.criticalityPins).toHaveLength(1));
+      expect(result.current.criticalityError).toBeUndefined();
+    });
+
+    it('does not report a failure while the pins are hidden', async () => {
+      vi.mocked(criticalityService.listHighCriticalityAssets).mockRejectedValue(
+        new Error('429 Too Many Requests'),
+      );
+      const { result } = renderViewModel();
+
+      await waitFor(() => expect(result.current.criticalityError).toBeDefined());
+      act(() => result.current.toggleCriticality());
+
+      expect(result.current.criticalityError).toBeUndefined();
+    });
   });
 
   describe('an asset to show in 3D', () => {

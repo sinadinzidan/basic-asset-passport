@@ -11,6 +11,11 @@ export const buildFakeTwinViewer = (): TwinViewerPort => {
     mapTreeIndexToNodeId: vi.fn(() => Promise.resolve(1)),
     mapNodeIdToTreeIndex: vi.fn(() => Promise.resolve(1)),
     getNodeBox: vi.fn(() => Promise.resolve(new Box3())),
+    getNodeBoxes: vi.fn((nodeIds: number[]) =>
+      Promise.resolve(
+        nodeIds.map((nodeId) => new Box3(new Vector3(nodeId, 0, 0), new Vector3(nodeId + 1, 1, 1))),
+      ),
+    ),
     getSubtreeRange: vi.fn(() => Promise.resolve({ from: 1, count: 1 })),
     highlight: vi.fn(() => Promise.resolve()),
     setGhosted: vi.fn(),

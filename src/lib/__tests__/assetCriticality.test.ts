@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CriticalityTone } from '../../enums/criticalityTone';
-import { getCriticalityTone } from '../assetCriticality';
+import { getCriticalityTone, isHighCriticality } from '../assetCriticality';
 
 describe(getCriticalityTone.name, () => {
   it.each([
@@ -22,5 +22,22 @@ describe(getCriticalityTone.name, () => {
 
   it.each(['Unknown', 'ABC', 'D - Other', ''])('uses the neutral tone for "%s"', (criticality) => {
     expect(getCriticalityTone(criticality)).toBe(CriticalityTone.NEUTRAL);
+  });
+});
+
+describe(isHighCriticality.name, () => {
+  it.each(['A - High criticality', ' a', 'A'])('finds "%s" high', (criticality) => {
+    expect(isHighCriticality(criticality)).toBe(true);
+  });
+
+  it.each(['B - Medium criticality', 'C - Low criticality', 'Unknown', ''])(
+    'does not find "%s" high',
+    (criticality) => {
+      expect(isHighCriticality(criticality)).toBe(false);
+    },
+  );
+
+  it('does not find a missing criticality high', () => {
+    expect(isHighCriticality(null)).toBe(false);
   });
 });

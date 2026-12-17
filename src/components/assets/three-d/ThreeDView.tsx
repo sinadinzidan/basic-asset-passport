@@ -5,6 +5,8 @@ import { ESCAPE_KEY } from '../../../constants/keyboard';
 import {
   ASSETS_FAILED_TITLE,
   CONNECTION_HINT,
+  CRITICALITY_PINS_FAILED_DESCRIPTION,
+  CRITICALITY_PINS_FAILED_TITLE,
   NO_SCENE_MODELS_DESCRIPTION,
   NO_SCENE_MODELS_TITLE,
   NO_SCENES_DESCRIPTION,
@@ -139,6 +141,23 @@ export function ThreeDView() {
                   onPick={viewModel.pickNode}
                   resolveHover={viewModel.resolveHover}
                   overlay={findCard}
+                  criticality={{
+                    pins: viewModel.criticalityPins,
+                    isShown: viewModel.isCriticalityShown,
+                    onToggle: viewModel.toggleCriticality,
+                    onPick: viewModel.pickCriticalityPin,
+                  }}
+                  notice={
+                    viewModel.criticalityError ? (
+                      <RetryAlert
+                        title={CRITICALITY_PINS_FAILED_TITLE}
+                        description={CRITICALITY_PINS_FAILED_DESCRIPTION}
+                        reason={getErrorReason(viewModel.criticalityError)}
+                        isRetrying={viewModel.isRetryingCriticality}
+                        onRetry={viewModel.retryCriticality}
+                      />
+                    ) : undefined
+                  }
                   callout={
                     pickedAsset ? (
                       <TwinAssetCallout asset={pickedAsset} onClose={viewModel.closeCallout} />

@@ -52,6 +52,7 @@ export function parseNavigationState(initialState: string | undefined): Navigati
     twinExpandedAssets,
     isTwinGhost: parsed.data.isTwinGhost,
     isTwinThreeDOnly: parsed.data.isTwinThreeDOnly,
+    isTwinCriticalityHidden: parsed.data.isTwinCriticalityHidden,
     threeDAsset: isFindingAsset ? threeDAsset : undefined,
     twinDiagram: (hasThreeDPick || isFindingAsset) && !selectedAsset ? twinDiagram : undefined,
   });
@@ -69,6 +70,7 @@ export function compactNavigationState({
   twinExpandedAssets,
   isTwinGhost,
   isTwinThreeDOnly,
+  isTwinCriticalityHidden,
   threeDAsset,
   twinDiagram,
   ...rest
@@ -87,6 +89,7 @@ export function compactNavigationState({
     ...(twinExpandedAssets && twinExpandedAssets.length > 0 ? { twinExpandedAssets } : {}),
     ...(isTwinGhost ? { isTwinGhost } : {}),
     ...(isTwinThreeDOnly ? { isTwinThreeDOnly } : {}),
+    ...(isTwinCriticalityHidden ? { isTwinCriticalityHidden } : {}),
     ...(threeDAsset ? { threeDAsset } : {}),
     ...(twinDiagram ? { twinDiagram } : {}),
   };

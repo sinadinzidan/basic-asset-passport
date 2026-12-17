@@ -907,6 +907,23 @@ describe(`${makeMockAssetContext.name} hierarchy`, () => {
   });
 });
 
+describe(`${makeMockAssetContext.name} criticality`, () => {
+  it('finds the high-criticality assets, every third one, by instance reference', async () => {
+    const service = createAssetService(makeMockAssetContext(0));
+    const references = MOCK_ASSETS.map(({ space, externalId }) => ({ space, externalId }));
+
+    const assets = await service.listHighCriticalityAssets(references);
+
+    expect(assets.length).toBeGreaterThan(0);
+    expect(new Set(assets.map((asset) => asset.abcIndicatorName))).toEqual(
+      new Set(['A - High criticality']),
+    );
+    expect(assets.map((asset) => asset.externalId)).toEqual(
+      MOCK_ASSETS.filter((_asset, index) => index % 3 === 0).map((asset) => asset.externalId),
+    );
+  });
+});
+
 describe(`${makeMockAssetContext.name} sorting and paging`, () => {
   const firstAsset = {
     space: MOCK_ASSET_INSTANCE_SPACE,

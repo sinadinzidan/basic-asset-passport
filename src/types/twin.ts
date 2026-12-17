@@ -45,3 +45,19 @@ export type TwinPick = {
 };
 
 export type TwinHoverTarget = { revisionId: number; from: number; count: number; label: string };
+
+export type CriticalityPinAnchor = { key: string; revisionId: number; nodeId: number };
+
+export type CriticalityPin = CriticalityPinAnchor & {
+  assetKey: string;
+  treeIndex: number;
+  name: string;
+  criticality: string;
+};
+
+export type TwinCriticalityControls = {
+  pins: CriticalityPin[];
+  isShown: boolean;
+  onToggle: () => void;
+  onPick: (pin: CriticalityPin) => void;
+};

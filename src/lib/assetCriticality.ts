@@ -12,3 +12,7 @@ export function getCriticalityTone(criticality: string): CriticalityTone {
 
   return (letter && TONE_BY_CRITICALITY_CLASS[letter.toLowerCase()]) || CriticalityTone.NEUTRAL;
 }
+
+export function isHighCriticality(criticality: string | null): boolean {
+  return criticality !== null && getCriticalityTone(criticality) === CriticalityTone.ERROR;
+}
