@@ -13,7 +13,7 @@ describe(AssetsViewSwitch.name, () => {
 
     const tabs = screen.getAllByRole('tab');
 
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['List', '3D']);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['List', '3D', '3D (Reveal widget)']);
     expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: '3D' })).toHaveAttribute('aria-selected', 'false');
   });

@@ -123,6 +123,18 @@ the `Asset`, `Equipment` and `PI_Timeseries` views of the RMDM model and defines
   assets on a P&ID, and one per plant ("P&ID G307 · North Plant process" and so on) with that plant's assets.
   Every seventh asset (Gas Compressor 7, Separator Vessel 14 and Cooling Water Pump 21) is on no P&ID.
 
+### Experimental: Reveal widget engine
+
+- A removable spike. The Assets page header's view switch has a third option, "3D (Reveal widget)",
+  after "List" and "3D". It shows the same 3D view as "3D" (asset list, scene picker, callout, hover label,
+  X-ray, criticality pins and list-to-3D sync), but its 3D canvas is Cognite's `@cognite/reveal-widget`, and
+  the selected scene is loaded as a whole scene (skybox and ground plane included). "3D" keeps the current
+  viewer and is unchanged; "Show in 3D" from an asset page still opens "3D".
+- Host-synced like "3D": the chosen view, with its scene and pick, survives a reload and a shared link.
+- The widget's code loads only when its view is first opened. Its usage tracking (Mixpanel) is off.
+- In mock mode the view shows "3D view unavailable", like "3D".
+- How it is built and how to remove it: `src/features/reveal-widget/README.md`.
+
 ## Asset register
 
 - The first screen lists assets from the `Asset` view of the `dm_idi_asset_passport`

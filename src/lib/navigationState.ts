@@ -31,12 +31,9 @@ export function parseNavigationState(initialState: string | undefined): Navigati
   } = parsed.data;
 
   const hasThreeDPick =
-    assetsView === AssetsView.THREE_D && twinRevisionId !== undefined && twinNodeId !== undefined;
+    isThreeDView(assetsView) && twinRevisionId !== undefined && twinNodeId !== undefined;
 
-  const isFindingAsset =
-    (assetsView ?? DEFAULT_ASSETS_VIEW) === AssetsView.THREE_D &&
-    !selectedAsset &&
-    threeDAsset !== undefined;
+  const isFindingAsset = isThreeDView(assetsView) && !selectedAsset && threeDAsset !== undefined;
 
   return compactNavigationState({
     selectedAsset,
@@ -81,7 +78,7 @@ export function compactNavigationState({
     ...(timeseriesChart ? { timeseriesChart } : {}),
     ...(assetTableCursors && assetTableCursors.length > 0 ? { assetTableCursors } : {}),
     ...(isAssistantOpen ? { isAssistantOpen } : {}),
-    ...(assetsView === AssetsView.THREE_D ? { assetsView } : {}),
+    ...(isThreeDView(assetsView) ? { assetsView } : {}),
     ...(twinScene ? { twinScene } : {}),
     ...(twinRevisionId !== undefined && twinNodeId !== undefined
       ? { twinRevisionId, twinNodeId }
@@ -101,4 +98,8 @@ function readJson(text: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+function isThreeDView(assetsView: AssetsView | undefined): boolean {
+  return (assetsView ?? DEFAULT_ASSETS_VIEW) !== AssetsView.LIST;
 }

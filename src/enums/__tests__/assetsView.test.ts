@@ -14,7 +14,11 @@ describe(isAssetsView.name, () => {
 
 describe('ASSETS_VIEW_LABELS', () => {
   it('labels every view for display', () => {
-    expect(ASSETS_VIEW_LABELS).toEqual({ [AssetsView.THREE_D]: '3D', [AssetsView.LIST]: 'List' });
+    expect(ASSETS_VIEW_LABELS).toEqual({
+      [AssetsView.THREE_D]: '3D',
+      [AssetsView.THREE_D_WIDGET]: '3D (Reveal widget)',
+      [AssetsView.LIST]: 'List',
+    });
   });
 });
 
