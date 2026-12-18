@@ -136,7 +136,9 @@ camera and the scene background are all unverified.
    `src/components/assets/__tests__/AssetsViewSwitch.test.tsx` change the expected tabs back to
    `['List', '3D']`.
 
-6. `vite.config.ts`: delete `dedupe: ['three', '@cognite/reveal'],` under `resolve`.
+6. `vite.config.ts`: delete `dedupe: ['three', '@cognite/reveal'],` under `resolve`, and the
+   `include: [...]` line under `optimizeDeps` (it makes the dev server pre-bundle the widget packages at
+   start-up; without it the lazy view fails with "Failed to fetch dynamically imported module").
 
 7. `manifest.json`: delete the `{ "sources": ["https://*.cognitedata.com"], "directives": ["img-src"] }`
    entry, leaving `"network": []`.

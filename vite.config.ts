@@ -22,6 +22,7 @@ export default defineConfig({
   // Pre-bundling pdfjs-dist breaks its worker.
   optimizeDeps: {
     exclude: ['pdfjs-dist'],
+    include: ['@cognite/reveal-widget', '@cognite/reveal-components/ui/components'],
   },
   worker: {
     format: 'es',
