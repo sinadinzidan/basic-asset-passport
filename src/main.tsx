@@ -1,5 +1,4 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import React from 'react';
 import ReactDOM from 'react-dom/client';
 
 import App from './App.tsx';
@@ -47,13 +46,11 @@ async function bootstrap(container: HTMLElement): Promise<void> {
   const mockContexts = await loadMockContexts();
 
   ReactDOM.createRoot(container).render(
-    <React.StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <ErrorBoundary>
-          <App mockContexts={mockContexts} />
-        </ErrorBoundary>
-      </QueryClientProvider>
-    </React.StrictMode>,
+    <QueryClientProvider client={queryClient}>
+      <ErrorBoundary>
+        <App mockContexts={mockContexts} />
+      </ErrorBoundary>
+    </QueryClientProvider>,
   );
 }
 
