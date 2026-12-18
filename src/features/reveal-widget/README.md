@@ -54,6 +54,14 @@ selected scene falls back to `addResource({ type: 'cad', sourceType: 'classic', 
 and is placed with the scene transform the way the current viewer does it. The scene camera, fit and
 selection zoom are still applied by `TwinRuntime`.
 
+### Camera
+
+The scene camera is read and set through the widget's public `controller.cameraController`
+(`getCameraState` / `setCameraState`), which passes straight through to the viewer's camera manager.
+Fitting to models and to a selected asset's box still uses the viewer: the controller only fits to one
+whole model (`focusModel`) or to everything (`focusCameraAll`), not to a box with the app's padding and
+animation.
+
 ### Picking, hover, X-ray, selection
 
 The widget's public controller has no pick, hover, node-tree-index styling, X-ray, background,
@@ -72,6 +80,23 @@ changing the current viewer, which the spike must not do. If they move later, th
 of the `Cognite3DObject` bounding box (`xMin`..`zMax` of `cdf_cdm/Cognite3DObject/v1`, already in CDF
 coordinates), and note that `htmlOverlays` has no overlap culling and no nearest-40 limit, so a dense
 scene would show every pin at once.
+
+## Compared with the recommended setup
+
+The `reveal-3d` skill (`.claude/skills/reveal-3d`) describes the recommended way to embed the widget.
+The spike follows it for mounting (`viewerOptions={{ sdk, useCoreDm }}`, `appIdentifier`,
+`setControllerRef`, an explicit-height container, no extra Reveal provider), for the controller wrapper
+that tracks and removes every resource handle, for `addResource`, the camera, the Vite dedupe, the
+`img-src` allowance, lazy loading, and for running without `React.StrictMode` (removed from
+`src/main.tsx`, because in dev it tears the widget's viewer down mid-load).
+
+It departs from it on purpose in one way: it reads the widget's viewer with `useReveal()` from
+`@cognite/reveal-components`. The widget's public API, up to `1.53706.0`, has no click, pick, hover or
+camera-change event, so click-to-select and the hover label cannot be built without it. Highlight, X-ray
+and the pin and callout positions use the viewer for the same reason: the shared 3D view works in CAD
+tree indices and node ids, while `styleByInstance` and `htmlOverlays` work in asset/instance ids and
+would need the current viewer's code changed. Mixing the widget's own styling with direct viewer styling
+on the same model would also let one overwrite the other.
 
 ## Versions
 
@@ -147,7 +172,10 @@ camera and the scene background are all unverified.
 
 9. `SPEC.md`: delete the "Experimental: Reveal widget engine" section.
 
-10. Dependencies:
+10. `src/main.tsx`: optionally wrap the app in `<React.StrictMode>` again (and add `import React from
+    'react';`). It was removed for the widget; nothing else depends on it.
+
+11. Dependencies:
 
     ```bash
     npm uninstall @cognite/reveal-widget @cognite/reveal-components
@@ -156,5 +184,5 @@ camera and the scene background are all unverified.
     Keep `@cognite/aura` at `1.53555.0` (the app's tests pass on it), or return it to `^1.49537.0` with
     `npm install @cognite/aura@^1.49537.0` if the bump is not wanted.
 
-11. Run `npm run lint`, `npx prettier --check .`, `npx tsc --noEmit -p .`, `npm run build` and
+12. Run `npm run lint`, `npx prettier --check .`, `npx tsc --noEmit -p .`, `npm run build` and
     `npx vitest run`.
