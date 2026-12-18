@@ -48,6 +48,7 @@ const EXTERNAL_BOOLEAN_NAMES = [
   'enableSorting',
   'useFlexibleCameraManager',
   'logMetrics',
+  'useCoreDm',
 ];
 
 const sharedRules = {
