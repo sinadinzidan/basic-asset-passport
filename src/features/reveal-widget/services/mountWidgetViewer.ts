@@ -5,7 +5,7 @@ import { WIDGET_HOST_CLASS_NAME } from '../constants/revealWidget';
 import type {
   MountedWidgetViewer,
   WidgetEnvironment,
-  WidgetResourceController,
+  WidgetController,
   WidgetRevealViewer,
   WidgetViewerRequest,
 } from '../types/revealWidget';
@@ -45,7 +45,7 @@ export function mountWidgetViewer({
 
   return new Promise((resolve, reject) => {
     let viewer: WidgetRevealViewer | undefined;
-    let controller: WidgetResourceController | undefined;
+    let controller: WidgetController | undefined;
     let isSettled = false;
 
     const settle = () => {

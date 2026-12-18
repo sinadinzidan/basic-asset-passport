@@ -1,9 +1,4 @@
-import {
-  DefaultNodeAppearance,
-  NumericRange,
-  type CameraManager,
-  type CogniteCadModel,
-} from '@cognite/reveal';
+import { DefaultNodeAppearance, NumericRange, type CogniteCadModel } from '@cognite/reveal';
 import type { Reveal3DResourceHandle } from '@cognite/reveal-widget';
 import { Box3, Color, Quaternion, Vector2, Vector3 } from 'three';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +12,11 @@ import {
 import { TwinModelKind } from '../../../../enums/twinModelKind';
 import type { TwinScene } from '../../../../types/scene';
 import type { TwinModelPort } from '../../../../types/twinViewer';
-import type { MountedWidgetViewer, WidgetRevealViewer } from '../../types/revealWidget';
+import type {
+  MountedWidgetViewer,
+  WidgetCameraController,
+  WidgetRevealViewer,
+} from '../../types/revealWidget';
 import type { WidgetControllerSession } from '../widgetControllerSession';
 import { createWidgetTwinViewer, type WidgetTwinViewerOptions } from '../widgetTwinViewer';
 
@@ -30,6 +29,7 @@ describe(createWidgetTwinViewer.name, () => {
   let container: HTMLElement;
   let mounted: MountedWidgetViewer;
   let scene: TwinScene | undefined;
+  let cameraController: WidgetCameraController;
 
   beforeEach(() => {
     models = [];
@@ -51,7 +51,13 @@ describe(createWidgetTwinViewer.name, () => {
       dispose: vi.fn(),
     };
     container = document.createElement('div');
-    mounted = { viewer, controller: { addResource: vi.fn() }, host: container, unmount: vi.fn() };
+    cameraController = makeCameraController();
+    mounted = {
+      viewer,
+      controller: { addResource: vi.fn(), cameraController },
+      host: container,
+      unmount: vi.fn(),
+    };
     scene = makeTwinScene();
   });
 
@@ -230,15 +236,30 @@ describe(createWidgetTwinViewer.name, () => {
     expect(twinViewer.viewportSize()).toEqual({ width: 800, height: 600 });
   });
 
-  it('moves the camera and paints the background through the widget viewer', () => {
+  it('reads and sets the camera through the widget camera controller', () => {
+    const position = new Vector3(1, 2, 3);
+
+    vi.mocked(cameraController.getCameraState).mockReturnValue({
+      position,
+      target: new Vector3(),
+      rotation: new Quaternion(),
+    });
+
+    const twinViewer = createWidgetTwinViewer(makeOptions());
+
+    twinViewer.setCamera({ position: { x: 0, y: 0, z: 10 }, rotation: { x: 0, y: 0, z: 0 } });
+
+    expect(cameraController.setCameraState).toHaveBeenCalledTimes(1);
+    expect(twinViewer.getCameraPosition()).toBe(position);
+  });
+
+  it('fits to a box and paints the background through the widget viewer', () => {
     const twinViewer = createWidgetTwinViewer(makeOptions());
     const box = new Box3(new Vector3(), new Vector3(1, 1, 1));
 
-    twinViewer.setCamera({ position: { x: 0, y: 0, z: 10 }, rotation: { x: 0, y: 0, z: 0 } });
     twinViewer.fitToBox(box);
     twinViewer.setBackground(new Color(0x000000));
 
-    expect(viewer.cameraManager.setCameraState).toHaveBeenCalled();
     expect(viewer.fitCameraToBoundingBox).toHaveBeenCalledWith(
       box,
       expect.any(Number),
@@ -347,14 +368,6 @@ function makeViewer(readModels: () => CogniteCadModel[]): WidgetRevealViewer {
     getIntersectionFromPixel: vi.fn(() => Promise.resolve(null)),
     fitCameraToModels: vi.fn(),
     fitCameraToBoundingBox: vi.fn(),
-    cameraManager: {
-      getCameraState: vi.fn(() => ({
-        position: new Vector3(),
-        target: new Vector3(),
-        rotation: new Quaternion(),
-      })),
-      setCameraState: vi.fn(),
-    } as Partial<CameraManager> as CameraManager,
     setBackgroundColor: vi.fn(),
     on: vi.fn(),
     off: vi.fn(),
@@ -397,4 +410,15 @@ function makeForeignPort(): TwinModelPort {
 
 function pointer(target: HTMLElement, type: string, clientX: number, clientY: number): void {
   target.dispatchEvent(new PointerEvent(type, { clientX, clientY }));
+}
+
+function makeCameraController(): WidgetCameraController {
+  return {
+    getCameraState: vi.fn(() => ({
+      position: new Vector3(),
+      target: new Vector3(),
+      rotation: new Quaternion(),
+    })),
+    setCameraState: vi.fn(),
+  };
 }

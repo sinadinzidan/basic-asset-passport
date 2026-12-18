@@ -234,11 +234,13 @@ class WidgetTwinViewer implements TwinViewerPort {
   }
 
   getCameraPosition(): Vector3 {
-    return this.viewer.cameraManager.getCameraState().position;
+    return this.options.mounted.controller.cameraController.getCameraState().position;
   }
 
   setCamera(camera: TwinSceneCamera): void {
-    this.viewer.cameraManager.setCameraState(toViewerCamera(camera, CDF_TO_VIEWER_TRANSFORMATION));
+    this.options.mounted.controller.cameraController.setCameraState(
+      toViewerCamera(camera, CDF_TO_VIEWER_TRANSFORMATION),
+    );
   }
 
   fitToBox(box: Box3): void {
