@@ -14,6 +14,7 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+    dedupe: ['three', '@cognite/reveal'],
   },
   server: {
     port: 3001,
